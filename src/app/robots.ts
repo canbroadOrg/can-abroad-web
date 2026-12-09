@@ -1,12 +1,16 @@
 import type { MetadataRoute } from "next";
-import { siteConfig } from "@/config/site";
+import { getPublicSiteSettings } from "@/lib/queries/settings";
 
-export default function robots(): MetadataRoute.Robots {
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const { data: settings } = await getPublicSiteSettings();
+  const baseUrl = settings.siteUrl || "https://www.canbroadinfo.com";
+
   return {
     rules: {
       userAgent: "*",
       allow: "/",
+      disallow: ["/admin", "/api/"],
     },
-    sitemap: `${siteConfig.url}/sitemap.xml`,
+    sitemap: `${baseUrl}/sitemap.xml`,
   };
 }

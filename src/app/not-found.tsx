@@ -1,9 +1,10 @@
+import { PublicShell } from "@/components/layout/PublicShell";
 import { ButtonLink } from "@/components/ui/Button";
 import { PageBanner } from "@/components/ui/PageBanner";
 
 export default function NotFound() {
   return (
-    <>
+    <PublicShell>
       <PageBanner
         before="Page"
         highlight="Not Found"
@@ -14,7 +15,7 @@ export default function NotFound() {
       <section className="section-pad bg-white text-center">
         <div className="container">
           <p className="mx-auto max-w-xl text-lg text-muted">
-            Use the links below to continue exploring CANBROAD&rsquo;s 8 study destinations, 5 core
+            Use the links below to continue exploring CANBROAD&rsquo;s study destinations, core
             services, or reach our Calicut counselling team.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
@@ -30,6 +31,6 @@ export default function NotFound() {
           </div>
         </div>
       </section>
-    </>
+    </PublicShell>
   );
 }

@@ -1,16 +1,35 @@
 "use client";
 
 import { useSearchParams } from "next/navigation";
-import { destinations } from "@/data/destinations";
 import { EnquiryForm } from "@/components/forms/EnquiryForm";
+import type { PublicContactBundle } from "@/types";
+
+interface ContactEnquiryWrapperProps {
+  destinationsList: { slug: string; name: string }[];
+  studyLevelsList: string[];
+  contact: PublicContactBundle;
+}
 
 /** Reads optional ?destination=... query param safely inside <Suspense>. */
-export function ContactEnquiryWrapper() {
+export function ContactEnquiryWrapper({
+  destinationsList,
+  studyLevelsList,
+  contact,
+}: ContactEnquiryWrapperProps) {
   const searchParams = useSearchParams();
   const raw = searchParams.get("destination") ?? "";
   const matched =
-    destinations.find((d) => d.name.toLowerCase() === raw.toLowerCase() || d.slug === raw.toLowerCase())
-      ?.name ?? "";
+    destinationsList.find(
+      (d) => d.name.toLowerCase() === raw.toLowerCase() || d.slug === raw.toLowerCase(),
+    )?.name ?? "";
 
-  return <EnquiryForm defaultDestination={matched} source="contact-page" />;
+  return (
+    <EnquiryForm
+      defaultDestination={matched}
+      source="contact-page"
+      destinationsList={destinationsList}
+      studyLevelsList={studyLevelsList}
+      contact={contact}
+    />
+  );
 }

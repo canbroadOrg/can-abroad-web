@@ -4,19 +4,30 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, Filter, RotateCcw } from "lucide-react";
-import { studyAreas, studyLevels } from "@/data/catalog";
-import { destinations } from "@/data/destinations";
-import { intakes } from "@/data/intakes";
+import { ArrowRight, BookOpen, Calendar, Clock, Filter, GraduationCap, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ButtonLink } from "@/components/ui/Button";
+import type { CourseItem, Destination, IntakeInfo, StudyArea, StudyLevel } from "@/types";
+
+interface CourseExplorerProps {
+  destinations: Destination[];
+  studyAreas: StudyArea[];
+  studyLevels: StudyLevel[];
+  intakes: IntakeInfo[];
+  courses: CourseItem[];
+}
 
 /**
- * Interactive course-guidance explorer modelled on Sterling's /find-your-course filter UI.
- * Combines CANBROAD's verified 8 destinations, 5 study areas and UG/PG study levels
- * without inventing unverified individual university courses, ranks or fee rows.
+ * Interactive course-guidance explorer.
+ * Filters verified DB study levels, study areas, destinations, and any admin-published courses.
  */
-export function CourseExplorer() {
+export function CourseExplorer({
+  destinations,
+  studyAreas,
+  studyLevels,
+  intakes,
+  courses,
+}: CourseExplorerProps) {
   const searchParams = useSearchParams();
   const initialArea = searchParams.get("area") ?? "all";
   const initialDest = searchParams.get("country") ?? "all";
@@ -34,7 +45,7 @@ export function CourseExplorer() {
       selectedCountry === "all"
         ? destinations
         : destinations.filter((d) => d.slug === selectedCountry),
-    [selectedCountry],
+    [destinations, selectedCountry],
   );
 
   const activeAreas = useMemo(
@@ -42,14 +53,36 @@ export function CourseExplorer() {
       selectedArea === "all"
         ? studyAreas
         : studyAreas.filter((a) => a.slug === selectedArea),
-    [selectedArea],
+    [studyAreas, selectedArea],
   );
+
+  const filteredCourses = useMemo(
+    () =>
+      courses.filter((c) => {
+        if (selectedLevel !== "all" && c.studyLevelSlug !== selectedLevel && c.studyLevelName !== selectedLevel) {
+          return false;
+        }
+        if (selectedArea !== "all" && c.studyAreaSlug !== selectedArea) {
+          return false;
+        }
+        if (selectedCountry !== "all" && c.destinationSlug !== selectedCountry) {
+          return false;
+        }
+        return true;
+      }),
+    [courses, selectedLevel, selectedArea, selectedCountry],
+  );
+
+  const selectedLevelLabel =
+    selectedLevel === "all"
+      ? null
+      : studyLevels.find((l) => l.slug === selectedLevel || l.name === selectedLevel)?.name ?? selectedLevel;
 
   const hasFilter = selectedLevel !== "all" || selectedArea !== "all" || selectedCountry !== "all";
 
   return (
     <div>
-      {/* Pill filter controls (matching Sterling's Filter bar) */}
+      {/* Pill filter controls */}
       <div className="mt-10 space-y-6 rounded-3xl border border-line bg-surface p-6 md:mt-14 md:p-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-navy-deep">
@@ -93,18 +126,18 @@ export function CourseExplorer() {
               </button>
               {studyLevels.map((lvl) => (
                 <button
-                  key={lvl}
+                  key={lvl.slug}
                   type="button"
-                  aria-pressed={selectedLevel === lvl}
-                  onClick={() => setSelectedLevel(lvl)}
+                  aria-pressed={selectedLevel === lvl.slug}
+                  onClick={() => setSelectedLevel(lvl.slug)}
                   className={cn(
                     "min-h-11 rounded-full px-4 py-2 text-sm font-normal transition",
-                    selectedLevel === lvl
+                    selectedLevel === lvl.slug
                       ? "bg-navy text-white"
                       : "border border-line bg-white text-body hover:border-navy",
                   )}
                 >
-                  {lvl}
+                  {lvl.name}
                 </button>
               ))}
             </div>
@@ -160,7 +193,7 @@ export function CourseExplorer() {
               onChange={(e) => setSelectedCountry(e.target.value)}
               className="w-full rounded-xl border border-line bg-white px-4 py-2.5 text-base text-navy-deep outline-none focus:border-navy focus:ring-2 focus:ring-navy/20"
             >
-              <option value="all">All 8 Countries</option>
+              <option value="all">All {destinations.length} Countries</option>
               {destinations.map((d) => (
                 <option key={d.slug} value={d.slug}>
                   {d.name}
@@ -171,6 +204,89 @@ export function CourseExplorer() {
         </div>
       </div>
 
+      {/* Published courses section (only shown when courses exist in the database) */}
+      {courses.length > 0 && (
+        <div className="mt-10">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="!text-2xl !font-medium text-navy-deep">
+              Featured Courses ({filteredCourses.length})
+            </h3>
+          </div>
+
+          {filteredCourses.length > 0 ? (
+            <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {filteredCourses.map((course) => (
+                <article
+                  key={course.id}
+                  className="flex flex-col justify-between rounded-2xl border border-line bg-white p-6 shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lift"
+                >
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-surface px-3 py-1 text-xs font-medium text-navy">
+                        {course.studyLevelName}
+                      </span>
+                      <span className="rounded-full bg-brand-red/10 px-3 py-1 text-xs font-medium text-brand-red">
+                        {course.studyAreaLabel}
+                      </span>
+                    </div>
+                    <h4 className="mt-3 !text-xl !font-medium text-navy-deep">{course.title}</h4>
+                    <p className="mt-1 text-sm font-medium text-navy">
+                      {course.universityName
+                        ? `${course.universityName} · ${course.destinationName}`
+                        : course.destinationName}
+                    </p>
+                    <div className="mt-3 space-y-1 text-xs text-muted">
+                      {course.duration && (
+                        <p className="flex items-center gap-1.5">
+                          <Clock className="h-3.5 w-3.5 text-navy" aria-hidden="true" />
+                          <span>Duration: {course.duration}</span>
+                        </p>
+                      )}
+                      {course.intakeMonths && (
+                        <p className="flex items-center gap-1.5">
+                          <Calendar className="h-3.5 w-3.5 text-navy" aria-hidden="true" />
+                          <span>Intakes: {course.intakeMonths}</span>
+                        </p>
+                      )}
+                      {course.tuitionNote && (
+                        <p className="flex items-center gap-1.5">
+                          <GraduationCap className="h-3.5 w-3.5 text-navy" aria-hidden="true" />
+                          <span>{course.tuitionNote}</span>
+                        </p>
+                      )}
+                    </div>
+                    {course.description && (
+                      <p className="mt-3 line-clamp-3 text-sm text-body">{course.description}</p>
+                    )}
+                  </div>
+                  <div className="mt-5 flex items-center justify-between gap-2 border-t border-line pt-3">
+                    <Link
+                      href={`/destinations/${course.destinationSlug}`}
+                      className="inline-flex items-center gap-1 text-sm font-medium text-navy hover:text-brand-red"
+                    >
+                      <BookOpen className="h-4 w-4" aria-hidden="true" />
+                      {course.destinationName}
+                    </Link>
+                    <ButtonLink
+                      href={`/contact?destination=${encodeURIComponent(course.destinationName)}#enquiry`}
+                      variant="accent"
+                      size="sm"
+                    >
+                      Apply / Enquire
+                    </ButtonLink>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-6 rounded-2xl border border-line bg-surface p-6 text-sm text-muted">
+              No individual courses match the selected filters yet. Explore our country study
+              pathways below or contact our advisers for a tailored shortlist.
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Results count */}
       <p className="mt-8 text-sm text-muted">
         Showing guidance across{" "}
@@ -178,7 +294,7 @@ export function CourseExplorer() {
         {visibleDestinations.length === 1 ? "destination" : "destinations"} and{" "}
         <strong className="font-medium text-navy-deep">{activeAreas.length}</strong>{" "}
         {activeAreas.length === 1 ? "study area" : "study areas"}
-        {selectedLevel !== "all" ? ` (${selectedLevel})` : ""}. Specific course lists and entry
+        {selectedLevelLabel ? ` (${selectedLevelLabel})` : ""}. Specific course lists and entry
         requirements are matched individually by a CANBROAD Course Adviser.
       </p>
 
@@ -211,7 +327,7 @@ export function CourseExplorer() {
 
               <div className="flex flex-1 flex-col p-6">
                 <p className="text-xs font-medium tracking-wider text-brand-red uppercase">
-                  {selectedLevel === "all" ? "UG & PG Pathways" : selectedLevel}
+                  {selectedLevelLabel ?? "UG & PG Pathways"}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {activeAreas.map((area) => (
