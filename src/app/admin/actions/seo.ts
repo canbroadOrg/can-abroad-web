@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query } from "@/lib/db";
+import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, invalidatePublicCaches, pageMetaTag } from "@/lib/cache-tags";
 import { parsePositiveInt, validateImageUrl } from "@/lib/admin-validation";
 import type { ActionResult } from "./destinations";
@@ -14,6 +15,7 @@ export async function savePageMetadataAction(input: {
   seoDescription: string;
   ogImageUrl?: string | null;
   ogImageAlt?: string | null;
+  ogImagePublicId?: string | null;
   noIndex: boolean;
 }): Promise<ActionResult> {
   try {
@@ -41,6 +43,8 @@ export async function savePageMetadataAction(input: {
       if (imgErr) return { ok: false, message: imgErr };
     }
 
+    const ogImagePublicId = await resolvePublicIdForImageUrl(ogImageUrl, input.ogImagePublicId);
+
     interface Row extends RowDataPacket {
       route_path: string;
     }
@@ -52,9 +56,9 @@ export async function savePageMetadataAction(input: {
 
     await execute(
       `UPDATE page_metadata
-       SET seo_title = ?, seo_description = ?, og_image_url = ?, og_image_alt = ?, no_index = ?
+       SET seo_title = ?, seo_description = ?, og_image_url = ?, og_image_alt = ?, og_image_public_id = ?, no_index = ?
        WHERE id = ?`,
-      [seoTitle, seoDescription, ogImageUrl, ogImageAlt, noIndex, metaId],
+      [seoTitle, seoDescription, ogImageUrl, ogImageAlt, ogImagePublicId, noIndex, metaId],
     );
 
     const routePath = rows[0].route_path;

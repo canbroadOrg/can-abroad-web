@@ -1,6 +1,7 @@
 export interface ImageAsset {
   src: string;
   alt: string;
+  publicId?: string | null;
 }
 
 export interface DestinationSection {
@@ -228,6 +229,7 @@ export interface PageMetadataRecord {
   seoDescription: string;
   ogImageUrl: string | null;
   ogImageAlt: string | null;
+  ogImagePublicId?: string | null;
   noIndex: boolean;
 }
 
@@ -250,6 +252,7 @@ export interface PageSectionRecord {
   ctaSecondaryHref: string | null;
   imageUrl: string | null;
   imageAlt: string | null;
+  imagePublicId?: string | null;
   extraJson: Record<string, unknown> | null;
   isActive: boolean;
   displayOrder: number;

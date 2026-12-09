@@ -224,6 +224,7 @@ interface FormState {
   ctaSecondaryHref: string;
   imageUrl: string;
   imageAlt: string;
+  imagePublicId: string | null;
   paragraphs: string[];
   extraScalars: Record<string, string>;
   isActive: boolean;
@@ -256,6 +257,7 @@ function buildFormState(sec: PageSectionRecord): FormState {
     ctaSecondaryHref: sec.ctaSecondaryHref ?? "",
     imageUrl: sec.imageUrl ?? "",
     imageAlt: sec.imageAlt ?? "",
+    imagePublicId: sec.imagePublicId ?? null,
     paragraphs,
     extraScalars,
     isActive: sec.isActive,
@@ -354,6 +356,7 @@ export function PagesManager({
         ctaSecondaryHref: formState.ctaSecondaryHref,
         imageUrl: formState.imageUrl,
         imageAlt: formState.imageAlt,
+        imagePublicId: formState.imagePublicId,
         extraJson: Object.keys(nextExtra).length > 0 ? nextExtra : null,
         isActive: formState.isActive,
       });
@@ -774,10 +777,13 @@ export function PagesManager({
               {showField(editingSection.imageUrl) && (
                 <MediaPicker
                   label={labelFor("imageUrl")}
+                  category="pages"
                   value={formState.imageUrl}
                   altValue={formState.imageAlt}
+                  publicIdValue={formState.imagePublicId}
                   onChangeUrl={(url) => setFormState({ ...formState, imageUrl: url })}
                   onChangeAlt={(alt) => setFormState({ ...formState, imageAlt: alt })}
+                  onChangePublicId={(pid) => setFormState({ ...formState, imagePublicId: pid })}
                   assets={mediaAssets}
                   idPrefix={`page-sec-${editingSection.id}`}
                 />

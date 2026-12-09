@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { Service } from "@/types";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { cn } from "@/lib/utils";
 
 interface ServiceCardProps {
@@ -27,7 +28,7 @@ export function ServiceCard({ service, index, variant = "compact", className }: 
         </span>
         <div className={cn("relative w-full", variant === "compact" ? "h-40" : "h-52")}>
           <Image
-            src={service.image.src}
+            src={getOptimizedImageSrc(service.image.src, "logo")}
             alt={service.image.alt}
             fill
             sizes="(min-width: 1024px) 30vw, (min-width: 768px) 45vw, 100vw"

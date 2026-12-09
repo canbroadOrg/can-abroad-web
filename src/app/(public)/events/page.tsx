@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { CalendarDays, ExternalLink, MapPin, Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import { getActiveEvents } from "@/lib/queries/events";
@@ -82,7 +83,7 @@ export default async function EventsPage() {
                     {ev.image && (
                       <div className="relative h-56 bg-soft">
                         <Image
-                          src={ev.image.src}
+                          src={getOptimizedImageSrc(ev.image.src, "card")}
                           alt={ev.image.alt}
                           fill
                           sizes="(min-width: 1024px) 50vw, 100vw"

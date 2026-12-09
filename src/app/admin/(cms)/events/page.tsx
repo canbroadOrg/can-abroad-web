@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { getAllEventsForAdmin } from "@/lib/queries/events";
 import { getAllDestinationsForAdmin } from "@/lib/queries/destinations";
-import { listLocalMediaAssets } from "@/lib/media-library";
+import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { EventsManager } from "@/components/admin/editors/EventsManager";
 
@@ -11,7 +11,7 @@ async function EventsContent() {
   const [items, destinations, mediaAssets] = await Promise.all([
     getAllEventsForAdmin(),
     getAllDestinationsForAdmin(),
-    listLocalMediaAssets(),
+    listCombinedMediaAssets(),
   ]);
 
   return (

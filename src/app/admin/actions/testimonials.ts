@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query, withTransaction } from "@/lib/db";
+import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
   isValidSlug,
@@ -23,6 +24,7 @@ export async function saveTestimonialAction(input: {
   universityLabel?: string | null;
   photoUrl: string;
   photoAlt: string;
+  photoPublicId?: string | null;
   photoPosition: string;
   displayOrder: number;
   isActive: boolean;
@@ -47,6 +49,8 @@ export async function saveTestimonialAction(input: {
     const imgErr = validateImageUrl(photoUrl, true);
     if (imgErr) return { ok: false, message: imgErr };
 
+    const photoPublicId = await resolvePublicIdForImageUrl(photoUrl, input.photoPublicId);
+
     interface Row extends RowDataPacket {
       id: number;
     }
@@ -59,7 +63,7 @@ export async function saveTestimonialAction(input: {
       await execute(
         `UPDATE testimonials
          SET slug = ?, student_name = ?, quote = ?, destination_label = ?, university_label = ?,
-             photo_url = ?, photo_alt = ?, photo_position = ?, is_active = ?, display_order = ?
+             photo_url = ?, photo_alt = ?, photo_public_id = ?, photo_position = ?, is_active = ?, display_order = ?
          WHERE id = ?`,
         [
           slug,
@@ -69,6 +73,7 @@ export async function saveTestimonialAction(input: {
           universityLabel,
           photoUrl,
           photoAlt,
+          photoPublicId,
           photoPosition,
           isActive,
           displayOrder,
@@ -85,8 +90,8 @@ export async function saveTestimonialAction(input: {
 
     const res = await execute(
       `INSERT INTO testimonials
-        (slug, student_name, quote, destination_label, university_label, photo_url, photo_alt, photo_position, is_active, display_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (slug, student_name, quote, destination_label, university_label, photo_url, photo_alt, photo_public_id, photo_position, is_active, display_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         slug,
         studentName,
@@ -95,6 +100,7 @@ export async function saveTestimonialAction(input: {
         universityLabel,
         photoUrl,
         photoAlt,
+        photoPublicId,
         photoPosition,
         isActive,
         displayOrder,

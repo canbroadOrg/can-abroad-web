@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { getAllBlogPostsForAdmin } from "@/lib/queries/blogs";
-import { listLocalMediaAssets } from "@/lib/media-library";
+import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { BlogsManager } from "@/components/admin/editors/BlogsManager";
 
@@ -9,7 +9,7 @@ async function BlogsContent() {
   await requireAdmin();
   const [posts, mediaAssets] = await Promise.all([
     getAllBlogPostsForAdmin(),
-    listLocalMediaAssets(),
+    listCombinedMediaAssets(),
   ]);
 
   return (

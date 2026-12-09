@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { getAllPageMetadataForAdmin, getPageSectionsForAdmin } from "@/lib/queries/pages";
-import { listLocalMediaAssets } from "@/lib/media-library";
+import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { PagesManager } from "@/components/admin/editors/PagesManager";
 
@@ -14,7 +14,7 @@ async function PagesContent({
   const resolved = await searchParams;
   const [pages, mediaAssets] = await Promise.all([
     getAllPageMetadataForAdmin(),
-    listLocalMediaAssets(),
+    listCombinedMediaAssets(),
   ]);
 
   const validKeys = new Set(pages.map((p) => p.pageKey));

@@ -55,6 +55,7 @@ export function DestinationsManager({ initialItems, mediaAssets }: DestinationsM
     summary: "",
     imageUrl: "/images/destinations/united-kingdom.jpg",
     imageAlt: "",
+    imagePublicId: null as string | null,
     capital: "",
     language: "",
     currency: "",
@@ -76,6 +77,7 @@ export function DestinationsManager({ initialItems, mediaAssets }: DestinationsM
       summary: "",
       imageUrl: "/images/destinations/united-kingdom.jpg",
       imageAlt: "",
+      imagePublicId: null,
       capital: "",
       language: "",
       currency: "",
@@ -98,6 +100,7 @@ export function DestinationsManager({ initialItems, mediaAssets }: DestinationsM
       summary: d.summary,
       imageUrl: d.image.src,
       imageAlt: d.image.alt,
+      imagePublicId: d.image.publicId ?? null,
       capital: d.facts.capital,
       language: d.facts.language,
       currency: d.facts.currency,
@@ -480,8 +483,10 @@ export function DestinationsManager({ initialItems, mediaAssets }: DestinationsM
 
               <MediaPicker
                 label="Destination Card Image"
+                category="destinations"
                 value={formState.imageUrl}
                 altValue={formState.imageAlt}
+                publicIdValue={formState.imagePublicId}
                 assets={mediaAssets}
                 required
                 idPrefix="dest-modal"
@@ -492,6 +497,10 @@ export function DestinationsManager({ initialItems, mediaAssets }: DestinationsM
                 onChangeAlt={(alt) => {
                   setDirty(true);
                   setFormState((p) => ({ ...p, imageAlt: alt }));
+                }}
+                onChangePublicId={(pid) => {
+                  setDirty(true);
+                  setFormState((p) => ({ ...p, imagePublicId: pid }));
                 }}
               />
 

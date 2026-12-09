@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { getAllPartnerUniversitiesForAdmin } from "@/lib/queries/universities";
 import { getAllDestinationsForAdmin } from "@/lib/queries/destinations";
-import { listLocalMediaAssets } from "@/lib/media-library";
+import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { UniversitiesManager } from "@/components/admin/editors/UniversitiesManager";
 
@@ -11,7 +11,7 @@ async function UniversitiesContent() {
   const [items, destinations, mediaAssets] = await Promise.all([
     getAllPartnerUniversitiesForAdmin(),
     getAllDestinationsForAdmin(),
-    listLocalMediaAssets(),
+    listCombinedMediaAssets(),
   ]);
 
   return (

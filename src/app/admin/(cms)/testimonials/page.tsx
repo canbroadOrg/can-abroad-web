@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { getAllTestimonialsForAdmin } from "@/lib/queries/testimonials";
-import { listLocalMediaAssets } from "@/lib/media-library";
+import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { TestimonialsManager } from "@/components/admin/editors/TestimonialsManager";
 
@@ -9,7 +9,7 @@ async function TestimonialsContent() {
   await requireAdmin();
   const [items, mediaAssets] = await Promise.all([
     getAllTestimonialsForAdmin(),
-    listLocalMediaAssets(),
+    listCombinedMediaAssets(),
   ]);
 
   return (

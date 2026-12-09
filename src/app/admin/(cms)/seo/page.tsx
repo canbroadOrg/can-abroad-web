@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { getAllPageMetadataForAdmin } from "@/lib/queries/pages";
-import { listLocalMediaAssets } from "@/lib/media-library";
+import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SeoManager } from "@/components/admin/editors/SeoManager";
 
@@ -9,7 +9,7 @@ async function SeoContent() {
   await requireAdmin();
   const [items, mediaAssets] = await Promise.all([
     getAllPageMetadataForAdmin(),
-    listLocalMediaAssets(),
+    listCombinedMediaAssets(),
   ]);
 
   return (

@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query } from "@/lib/db";
+import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
   isValidSlug,
@@ -24,6 +25,7 @@ export async function saveUniversityAction(input: {
   websiteUrl?: string | null;
   logoUrl?: string | null;
   logoAlt?: string | null;
+  logoPublicId?: string | null;
   description?: string | null;
   isFeatured: boolean;
   isActive: boolean;
@@ -56,6 +58,8 @@ export async function saveUniversityAction(input: {
       if (logoErr) return { ok: false, message: logoErr };
     }
 
+    const logoPublicId = await resolvePublicIdForImageUrl(logoUrl, input.logoPublicId);
+
     interface ExistsRow extends RowDataPacket {
       id: number;
     }
@@ -79,7 +83,7 @@ export async function saveUniversityAction(input: {
       await execute(
         `UPDATE partner_universities
          SET slug = ?, name = ?, destination_id = ?, city = ?, website_url = ?,
-             logo_url = ?, logo_alt = ?, description = ?, is_featured = ?, is_active = ?, display_order = ?
+             logo_url = ?, logo_alt = ?, logo_public_id = ?, description = ?, is_featured = ?, is_active = ?, display_order = ?
          WHERE id = ?`,
         [
           slug,
@@ -89,6 +93,7 @@ export async function saveUniversityAction(input: {
           websiteUrl,
           logoUrl,
           logoAlt,
+          logoPublicId,
           description,
           isFeatured,
           isActive,
@@ -110,8 +115,8 @@ export async function saveUniversityAction(input: {
 
     const res = await execute(
       `INSERT INTO partner_universities
-        (slug, name, destination_id, city, website_url, logo_url, logo_alt, description, is_featured, is_active, display_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (slug, name, destination_id, city, website_url, logo_url, logo_alt, logo_public_id, description, is_featured, is_active, display_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         slug,
         name,
@@ -120,6 +125,7 @@ export async function saveUniversityAction(input: {
         websiteUrl,
         logoUrl,
         logoAlt,
+        logoPublicId,
         description,
         isFeatured,
         isActive,

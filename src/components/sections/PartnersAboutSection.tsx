@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { ButtonLink } from "@/components/ui/Button";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import type { PageSectionRecord, PublicSiteSettings, Stat } from "@/types";
@@ -62,7 +63,7 @@ export function PartnersAboutSection({
           <div className="grid overflow-hidden rounded-3xl border border-line bg-white shadow-card lg:grid-cols-2">
             <div className="relative min-h-[280px] bg-soft lg:min-h-[420px]">
               <Image
-                src={imageUrl}
+                src={getOptimizedImageSrc(imageUrl, "card")}
                 alt={imageAlt}
                 fill
                 sizes="(min-width: 1024px) 50vw, 100vw"

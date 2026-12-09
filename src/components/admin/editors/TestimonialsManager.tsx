@@ -46,6 +46,7 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
     universityLabel: "",
     photoUrl: "/images/testimonials/amal.png",
     photoAlt: "",
+    photoPublicId: null as string | null,
     photoPosition: "50% 25%",
     displayOrder: initialItems.length + 1,
     isActive: true,
@@ -61,6 +62,7 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
       universityLabel: "",
       photoUrl: "/images/testimonials/amal.png",
       photoAlt: "",
+      photoPublicId: null,
       photoPosition: "50% 25%",
       displayOrder: initialItems.length + 1,
       isActive: true,
@@ -78,6 +80,7 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
       universityLabel: t.universityLabel ?? "",
       photoUrl: t.photo.src,
       photoAlt: t.photo.alt,
+      photoPublicId: t.photo.publicId ?? null,
       photoPosition: t.photoPosition ?? "50% 25%",
       displayOrder: t.displayOrder ?? 1,
       isActive: t.isActive ?? true,
@@ -341,13 +344,16 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
 
               <MediaPicker
                 label="Student Portrait"
+                category="testimonials"
                 value={formState.photoUrl}
                 altValue={formState.photoAlt}
+                publicIdValue={formState.photoPublicId}
                 assets={mediaAssets}
                 required
                 idPrefix="test-modal"
                 onChangeUrl={(url) => setFormState((p) => ({ ...p, photoUrl: url }))}
                 onChangeAlt={(alt) => setFormState((p) => ({ ...p, photoAlt: alt }))}
+                onChangePublicId={(pid) => setFormState((p) => ({ ...p, photoPublicId: pid }))}
               />
 
               <div className="grid gap-4 sm:grid-cols-2">

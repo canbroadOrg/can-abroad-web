@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
 import { EnquiryForm } from "@/components/forms/EnquiryForm";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { WhatsAppIcon } from "@/components/ui/icons";
@@ -69,7 +70,7 @@ export function OfficeContactSection({
                 <div className="grid sm:grid-cols-[0.95fr_1.4fr]">
                   <div className="relative min-h-56 bg-soft">
                     <Image
-                      src={officeImage}
+                      src={getOptimizedImageSrc(officeImage, "card")}
                       alt={officeImageAlt}
                       fill
                       sizes="(min-width: 1024px) 24vw, 100vw"

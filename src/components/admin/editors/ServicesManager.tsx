@@ -58,6 +58,7 @@ export function ServicesManager({ initialServices, mediaAssets }: ServicesManage
     description: "",
     imageUrl: "/images/services/course-advice.jpg",
     imageAlt: "",
+    imagePublicId: null as string | null,
     seoTitle: "",
     seoDescription: "",
     displayOrder: initialServices.length + 1,
@@ -73,6 +74,7 @@ export function ServicesManager({ initialServices, mediaAssets }: ServicesManage
       description: "",
       imageUrl: "/images/services/course-advice.jpg",
       imageAlt: "",
+      imagePublicId: null,
       seoTitle: "",
       seoDescription: "",
       displayOrder: initialServices.length + 1,
@@ -90,6 +92,7 @@ export function ServicesManager({ initialServices, mediaAssets }: ServicesManage
       description: svc.description,
       imageUrl: svc.image.src,
       imageAlt: svc.image.alt,
+      imagePublicId: svc.image.publicId ?? null,
       seoTitle: svc.seoTitle ?? "",
       seoDescription: svc.seoDescription ?? "",
       displayOrder: svc.displayOrder ?? 1,
@@ -476,13 +479,16 @@ export function ServicesManager({ initialServices, mediaAssets }: ServicesManage
 
               <MediaPicker
                 label="Service Illustration / Image"
+                category="services"
                 value={formState.imageUrl}
                 altValue={formState.imageAlt}
+                publicIdValue={formState.imagePublicId}
                 assets={mediaAssets}
                 required
                 idPrefix="svc-modal"
                 onChangeUrl={(url) => setFormState((p) => ({ ...p, imageUrl: url }))}
                 onChangeAlt={(alt) => setFormState((p) => ({ ...p, imageAlt: alt }))}
+                onChangePublicId={(pid) => setFormState((p) => ({ ...p, imagePublicId: pid }))}
               />
 
               <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">

@@ -5,7 +5,7 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { getDestinationByIdForAdmin } from "@/lib/queries/destinations";
 import { getIntakeByDestinationIdForAdmin } from "@/lib/queries/intakes";
-import { listLocalMediaAssets } from "@/lib/media-library";
+import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { DestinationDetailEditor } from "@/components/admin/editors/DestinationDetailEditor";
 
@@ -24,7 +24,7 @@ async function DestinationDetailContent({
   const [destination, intake, mediaAssets] = await Promise.all([
     getDestinationByIdForAdmin(destId),
     getIntakeByDestinationIdForAdmin(destId),
-    listLocalMediaAssets(),
+    listCombinedMediaAssets(),
   ]);
 
   if (!destination) {

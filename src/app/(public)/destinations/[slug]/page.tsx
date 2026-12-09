@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Calendar, CheckCircle2, Globe, Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { buildMetadata } from "@/lib/metadata";
 import {
   getActiveDestinationSlugs,
@@ -90,7 +91,7 @@ async function DestinationDetailContent({
       <section className="relative bg-white pb-10 sm:pb-12">
         <div className="relative h-[280px] w-full overflow-hidden bg-navy-deep sm:h-[340px] md:h-[420px]">
           <Image
-            src={dest.image.src}
+            src={getOptimizedImageSrc(dest.image.src, "hero")}
             alt={dest.image.alt}
             fill
             priority

@@ -17,6 +17,7 @@ interface UniversityRow extends RowDataPacket {
   website_url: string | null;
   logo_url: string | null;
   logo_alt: string | null;
+  logo_public_id: string | null;
   description: string | null;
   is_featured: number;
   is_active: number;
@@ -34,7 +35,11 @@ function mapUniversity(row: UniversityRow): PartnerUniversity {
     city: row.city,
     websiteUrl: row.website_url,
     logo: row.logo_url
-      ? { src: row.logo_url, alt: row.logo_alt || `${row.name} logo` }
+      ? {
+          src: row.logo_url,
+          alt: row.logo_alt || `${row.name} logo`,
+          publicId: row.logo_public_id ?? null,
+        }
       : undefined,
     description: row.description,
     isFeatured: Boolean(row.is_featured),
@@ -50,7 +55,7 @@ async function fetchActiveUniversitiesCached(): Promise<PartnerUniversity[]> {
 
   const rows = await query<UniversityRow[]>(
     `SELECT u.id, u.slug, u.name, u.destination_id, d.name AS destination_name, d.slug AS destination_slug,
-            u.city, u.website_url, u.logo_url, u.logo_alt, u.description,
+            u.city, u.website_url, u.logo_url, u.logo_alt, u.logo_public_id, u.description,
             u.is_featured, u.is_active, u.display_order
      FROM partner_universities u
      INNER JOIN destinations d ON d.id = u.destination_id
@@ -77,7 +82,7 @@ export async function getActivePartnerUniversities(): Promise<QueryResult<Partne
 export async function getAllPartnerUniversitiesForAdmin(): Promise<PartnerUniversity[]> {
   const rows = await query<UniversityRow[]>(
     `SELECT u.id, u.slug, u.name, u.destination_id, d.name AS destination_name, d.slug AS destination_slug,
-            u.city, u.website_url, u.logo_url, u.logo_alt, u.description,
+            u.city, u.website_url, u.logo_url, u.logo_alt, u.logo_public_id, u.description,
             u.is_featured, u.is_active, u.display_order
      FROM partner_universities u
      INNER JOIN destinations d ON d.id = u.destination_id
@@ -91,7 +96,7 @@ export async function getPartnerUniversityByIdForAdmin(
 ): Promise<PartnerUniversity | null> {
   const rows = await query<UniversityRow[]>(
     `SELECT u.id, u.slug, u.name, u.destination_id, d.name AS destination_name, d.slug AS destination_slug,
-            u.city, u.website_url, u.logo_url, u.logo_alt, u.description,
+            u.city, u.website_url, u.logo_url, u.logo_alt, u.logo_public_id, u.description,
             u.is_featured, u.is_active, u.display_order
      FROM partner_universities u
      INNER JOIN destinations d ON d.id = u.destination_id

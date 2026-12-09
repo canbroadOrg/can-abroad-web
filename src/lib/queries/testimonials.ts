@@ -15,6 +15,7 @@ interface TestimonialRow extends RowDataPacket {
   university_label: string | null;
   photo_url: string;
   photo_alt: string;
+  photo_public_id: string | null;
   photo_position: string;
   is_active: number;
   display_order: number;
@@ -31,6 +32,7 @@ function mapTestimonial(row: TestimonialRow): Testimonial {
     photo: {
       src: row.photo_url,
       alt: row.photo_alt,
+      publicId: row.photo_public_id ?? null,
     },
     photoPosition: row.photo_position || "50% 25%",
     displayOrder: Number(row.display_order),
@@ -45,7 +47,7 @@ async function fetchActiveTestimonialsCached(): Promise<Testimonial[]> {
 
   const rows = await query<TestimonialRow[]>(
     `SELECT id, slug, student_name, quote, destination_label, university_label,
-            photo_url, photo_alt, photo_position, is_active, display_order
+            photo_url, photo_alt, photo_public_id, photo_position, is_active, display_order
      FROM testimonials
      WHERE is_active = 1
      ORDER BY display_order ASC, id ASC`,
@@ -70,7 +72,7 @@ export async function getActiveTestimonials(): Promise<QueryResult<Testimonial[]
 export async function getAllTestimonialsForAdmin(): Promise<Testimonial[]> {
   const rows = await query<TestimonialRow[]>(
     `SELECT id, slug, student_name, quote, destination_label, university_label,
-            photo_url, photo_alt, photo_position, is_active, display_order
+            photo_url, photo_alt, photo_public_id, photo_position, is_active, display_order
      FROM testimonials
      ORDER BY display_order ASC, id ASC`,
   );
@@ -80,7 +82,7 @@ export async function getAllTestimonialsForAdmin(): Promise<Testimonial[]> {
 export async function getTestimonialByIdForAdmin(id: number): Promise<Testimonial | null> {
   const rows = await query<TestimonialRow[]>(
     `SELECT id, slug, student_name, quote, destination_label, university_label,
-            photo_url, photo_alt, photo_position, is_active, display_order
+            photo_url, photo_alt, photo_public_id, photo_position, is_active, display_order
      FROM testimonials
      WHERE id = ?
      LIMIT 1`,

@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query, withTransaction } from "@/lib/db";
+import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, destinationTag, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
   isValidSlug,
@@ -27,6 +28,7 @@ export async function saveDestinationAction(input: {
   summary: string;
   imageUrl: string;
   imageAlt: string;
+  imagePublicId?: string | null;
   capital: string;
   language: string;
   currency: string;
@@ -65,6 +67,8 @@ export async function saveDestinationAction(input: {
     }
     if (!articleTitle) return { ok: false, message: "Guide article title is required." };
 
+    const imagePublicId = await resolvePublicIdForImageUrl(imageUrl, input.imagePublicId);
+
     interface SlugCheckRow extends RowDataPacket {
       id: number;
       slug: string;
@@ -90,7 +94,7 @@ export async function saveDestinationAction(input: {
       const oldSlug = existingById[0].slug;
       await execute(
         `UPDATE destinations
-         SET slug = ?, name = ?, cta_label = ?, summary = ?, image_url = ?, image_alt = ?,
+         SET slug = ?, name = ?, cta_label = ?, summary = ?, image_url = ?, image_alt = ?, image_public_id = ?,
              capital = ?, language = ?, currency = ?, article_title = ?,
              seo_title = ?, seo_description = ?, display_order = ?, is_active = ?
          WHERE id = ?`,
@@ -101,6 +105,7 @@ export async function saveDestinationAction(input: {
           summary,
           imageUrl,
           imageAlt,
+          imagePublicId,
           capital,
           language,
           currency,
@@ -146,9 +151,9 @@ export async function saveDestinationAction(input: {
 
     const res = await execute(
       `INSERT INTO destinations
-        (slug, name, cta_label, summary, image_url, image_alt, capital, language, currency,
+        (slug, name, cta_label, summary, image_url, image_alt, image_public_id, capital, language, currency,
          article_title, seo_title, seo_description, display_order, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         slug,
         name,
@@ -156,6 +161,7 @@ export async function saveDestinationAction(input: {
         summary,
         imageUrl,
         imageAlt,
+        imagePublicId,
         capital,
         language,
         currency,

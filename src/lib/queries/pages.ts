@@ -17,6 +17,7 @@ interface PageMetaRow extends RowDataPacket {
   seo_description: string;
   og_image_url: string | null;
   og_image_alt: string | null;
+  og_image_public_id: string | null;
   no_index: number;
 }
 
@@ -39,6 +40,7 @@ interface PageSectionRow extends RowDataPacket {
   cta_secondary_href: string | null;
   image_url: string | null;
   image_alt: string | null;
+  image_public_id: string | null;
   extra_json: string | null;
   is_active: number;
   display_order: number;
@@ -54,6 +56,7 @@ function mapMeta(row: PageMetaRow): PageMetadataRecord {
     seoDescription: row.seo_description,
     ogImageUrl: row.og_image_url,
     ogImageAlt: row.og_image_alt,
+    ogImagePublicId: row.og_image_public_id ?? null,
     noIndex: Boolean(row.no_index),
   };
 }
@@ -88,6 +91,7 @@ function mapSection(row: PageSectionRow): PageSectionRecord {
     ctaSecondaryHref: row.cta_secondary_href,
     imageUrl: row.image_url,
     imageAlt: row.image_alt,
+    imagePublicId: row.image_public_id ?? null,
     extraJson: parseExtraJson(row.extra_json),
     isActive: Boolean(row.is_active),
     displayOrder: Number(row.display_order),
@@ -100,7 +104,7 @@ async function fetchPageMetadataCached(routePath: string): Promise<PageMetadataR
   cacheTag(CACHE_TAGS.metadata, pageMetaTag(routePath));
 
   const rows = await query<PageMetaRow[]>(
-    `SELECT id, route_path, page_key, page_label, seo_title, seo_description, og_image_url, og_image_alt, no_index
+    `SELECT id, route_path, page_key, page_label, seo_title, seo_description, og_image_url, og_image_alt, og_image_public_id, no_index
      FROM page_metadata
      WHERE route_path = ?
      LIMIT 1`,
@@ -142,6 +146,7 @@ export async function buildRouteMetadataFromDb(
     description: data.seoDescription,
     path: data.routePath,
     image: data.ogImageUrl ?? undefined,
+    imageAlt: data.ogImageAlt ?? undefined,
     noIndex: data.noIndex,
   });
 }
@@ -155,7 +160,7 @@ async function fetchPageSectionsCached(pageKey: string): Promise<PageSectionReco
     `SELECT id, page_key, section_key, section_label, eyebrow, heading_before, heading_highlight,
             heading_after, heading_full, subtitle, body, body_secondary,
             cta_primary_label, cta_primary_href, cta_secondary_label, cta_secondary_href,
-            image_url, image_alt, extra_json, is_active, display_order
+            image_url, image_alt, image_public_id, extra_json, is_active, display_order
      FROM page_sections
      WHERE page_key = ? AND is_active = 1
      ORDER BY display_order ASC, id ASC`,
@@ -185,7 +190,7 @@ export async function getActivePageSections(
 
 export async function getAllPageMetadataForAdmin(): Promise<PageMetadataRecord[]> {
   const rows = await query<PageMetaRow[]>(
-    `SELECT id, route_path, page_key, page_label, seo_title, seo_description, og_image_url, og_image_alt, no_index
+    `SELECT id, route_path, page_key, page_label, seo_title, seo_description, og_image_url, og_image_alt, og_image_public_id, no_index
      FROM page_metadata
      ORDER BY id ASC`,
   );
@@ -197,7 +202,7 @@ export async function getPageSectionsForAdmin(pageKey: string): Promise<PageSect
     `SELECT id, page_key, section_key, section_label, eyebrow, heading_before, heading_highlight,
             heading_after, heading_full, subtitle, body, body_secondary,
             cta_primary_label, cta_primary_href, cta_secondary_label, cta_secondary_href,
-            image_url, image_alt, extra_json, is_active, display_order
+            image_url, image_alt, image_public_id, extra_json, is_active, display_order
      FROM page_sections
      WHERE page_key = ?
      ORDER BY display_order ASC, id ASC`,
@@ -211,7 +216,7 @@ export async function getPageSectionByIdForAdmin(id: number): Promise<PageSectio
     `SELECT id, page_key, section_key, section_label, eyebrow, heading_before, heading_highlight,
             heading_after, heading_full, subtitle, body, body_secondary,
             cta_primary_label, cta_primary_href, cta_secondary_label, cta_secondary_href,
-            image_url, image_alt, extra_json, is_active, display_order
+            image_url, image_alt, image_public_id, extra_json, is_active, display_order
      FROM page_sections
      WHERE id = ?
      LIMIT 1`,

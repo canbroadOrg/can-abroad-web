@@ -25,6 +25,7 @@ interface OfficeRow extends RowDataPacket {
   email: string | null;
   image_url: string;
   image_alt: string;
+  image_public_id: string | null;
   maps_search_url: string;
   maps_embed_url: string | null;
   is_primary: number;
@@ -58,6 +59,7 @@ function mapOffice(row: OfficeRow): OfficeLocation {
     image: {
       src: row.image_url,
       alt: row.image_alt,
+      publicId: row.image_public_id ?? null,
     },
     mapsSearchUrl: row.maps_search_url,
     mapsEmbedUrl: row.maps_embed_url,
@@ -77,7 +79,7 @@ async function fetchActiveOfficesCached(): Promise<OfficeLocation[]> {
             address_line_1, address_line_2, address_line_3,
             locality, region, postal_code, country_code,
             phone_primary, phone_secondary, email,
-            image_url, image_alt, maps_search_url, maps_embed_url,
+            image_url, image_alt, image_public_id, maps_search_url, maps_embed_url,
             is_primary, is_active, display_order
      FROM office_locations
      WHERE is_active = 1
@@ -115,7 +117,7 @@ export async function getAllOfficesForAdmin(): Promise<OfficeLocation[]> {
             address_line_1, address_line_2, address_line_3,
             locality, region, postal_code, country_code,
             phone_primary, phone_secondary, email,
-            image_url, image_alt, maps_search_url, maps_embed_url,
+            image_url, image_alt, image_public_id, maps_search_url, maps_embed_url,
             is_primary, is_active, display_order
      FROM office_locations
      ORDER BY is_primary DESC, display_order ASC, id ASC`,

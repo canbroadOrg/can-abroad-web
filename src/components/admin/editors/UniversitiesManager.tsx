@@ -43,6 +43,7 @@ export function UniversitiesManager({
     websiteUrl: "",
     logoUrl: "",
     logoAlt: "",
+    logoPublicId: null as string | null,
     description: "",
     isFeatured: false,
     isActive: true,
@@ -59,6 +60,7 @@ export function UniversitiesManager({
       websiteUrl: "",
       logoUrl: "",
       logoAlt: "",
+      logoPublicId: null,
       description: "",
       isFeatured: false,
       isActive: true,
@@ -77,6 +79,7 @@ export function UniversitiesManager({
       websiteUrl: uni.websiteUrl ?? "",
       logoUrl: uni.logo?.src ?? "",
       logoAlt: uni.logo?.alt ?? "",
+      logoPublicId: uni.logo?.publicId ?? null,
       description: uni.description ?? "",
       isFeatured: Boolean(uni.isFeatured),
       isActive: uni.isActive ?? true,
@@ -192,17 +195,35 @@ export function UniversitiesManager({
                         #{uni.displayOrder}
                       </td>
                       <td className="px-4 py-3">
-                        <p className="font-medium text-navy-deep">{uni.name}</p>
-                        {uni.websiteUrl && (
-                          <a
-                            href={uni.websiteUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-xs text-navy hover:underline"
-                          >
-                            {uni.websiteUrl}
-                          </a>
-                        )}
+                        <div className="flex items-center gap-3">
+                          {uni.logo?.src ? (
+                            <div className="h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-line bg-surface p-1">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={uni.logo.src}
+                                alt={uni.logo.alt}
+                                className="h-full w-full object-contain"
+                              />
+                            </div>
+                          ) : (
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface text-muted">
+                              <Building2 className="h-4 w-4" aria-hidden="true" />
+                            </div>
+                          )}
+                          <div>
+                            <p className="font-medium text-navy-deep">{uni.name}</p>
+                            {uni.websiteUrl && (
+                              <a
+                                href={uni.websiteUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-navy hover:underline"
+                              >
+                                {uni.websiteUrl}
+                              </a>
+                            )}
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-xs text-body">
                         {uni.city ? `${uni.city}, ${uni.country}` : uni.country}
@@ -415,13 +436,16 @@ export function UniversitiesManager({
 
               <MediaPicker
                 label="University Logo Path / URL (Optional)"
+                category="universities"
                 value={formState.logoUrl}
                 altValue={formState.logoAlt}
+                publicIdValue={formState.logoPublicId}
                 assets={mediaAssets}
                 required={false}
                 idPrefix="uni-modal"
                 onChangeUrl={(url) => setFormState((p) => ({ ...p, logoUrl: url }))}
                 onChangeAlt={(alt) => setFormState((p) => ({ ...p, logoAlt: alt }))}
+                onChangePublicId={(pid) => setFormState((p) => ({ ...p, logoPublicId: pid }))}
               />
 
               <div className="flex flex-wrap gap-6">

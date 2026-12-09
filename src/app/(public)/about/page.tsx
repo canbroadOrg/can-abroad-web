@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { CheckCircle2, Phone } from "lucide-react";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import { getActiveServices } from "@/lib/queries/services";
 import { getActiveStats } from "@/lib/queries/statistics";
@@ -88,7 +89,7 @@ export default async function AboutPage() {
           <div className="container">
             <div className="relative h-64 w-full overflow-hidden rounded-3xl border border-line shadow-card md:h-[400px]">
               <Image
-                src={featurePhoto.imageUrl ?? "/images/offices/counselling.jpg"}
+                src={getOptimizedImageSrc(featurePhoto.imageUrl ?? "/images/offices/counselling.jpg", "hero")}
                 alt={
                   featurePhoto.imageAlt ??
                   "CANBROAD adviser assisting a student with international education plans"

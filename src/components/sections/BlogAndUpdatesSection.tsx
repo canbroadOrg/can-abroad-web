@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { CalendarDays, MapPin } from "lucide-react";
 import { BlogCard } from "@/components/cards/BlogCard";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import type {
@@ -64,7 +65,7 @@ export function BlogAndUpdatesSection({
                 <article className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
                   <div className="relative h-52 border-b-8 border-brand-red">
                     <Image
-                      src={featuredEvent.image?.src || fallbackImage}
+                      src={getOptimizedImageSrc(featuredEvent.image?.src || fallbackImage, "card")}
                       alt={featuredEvent.image?.alt || featuredEvent.title}
                       fill
                       sizes="(min-width: 1024px) 32vw, 100vw"
@@ -123,7 +124,7 @@ export function BlogAndUpdatesSection({
                 <article className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
                   <div className="relative h-52 border-b-8 border-brand-red">
                     <Image
-                      src={fallbackImage}
+                      src={getOptimizedImageSrc(fallbackImage, "card")}
                       alt={fallbackImageAlt}
                       fill
                       sizes="(min-width: 1024px) 32vw, 100vw"

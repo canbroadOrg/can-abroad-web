@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, BookOpen, Calendar, Clock, Filter, GraduationCap, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { ButtonLink } from "@/components/ui/Button";
 import type { CourseItem, Destination, IntakeInfo, StudyArea, StudyLevel } from "@/types";
 
@@ -310,7 +311,7 @@ export function CourseExplorer({
               <div className="flex items-center gap-4 border-b border-line bg-white p-5">
                 <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded-xl bg-soft">
                   <Image
-                    src={dest.image.src}
+                    src={getOptimizedImageSrc(dest.image.src, "thumbnail")}
                     alt={dest.image.alt}
                     fill
                     sizes="80px"

@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
   Edit3,
   Eye,
+  ImagePlus,
   Plus,
   Search,
   Star,
@@ -53,6 +54,10 @@ export function BlogsManager({ initialPosts, mediaAssets }: BlogsManagerProps) {
   const [editorOpen, setEditorOpen] = useState(false);
   const [previewMode, setPreviewMode] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const [insertImageOpen, setInsertImageOpen] = useState(false);
+  const [inlineImageUrl, setInlineImageUrl] = useState("");
+  const [inlineImageAlt, setInlineImageAlt] = useState("");
+  const contentTextareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const [formState, setFormState] = useState({
     id: undefined as number | undefined,
@@ -63,6 +68,7 @@ export function BlogsManager({ initialPosts, mediaAssets }: BlogsManagerProps) {
     content: "",
     featuredImageUrl: "/images/blogs/benefits-of-studying-abroad.jpg",
     featuredImageAlt: "",
+    featuredImagePublicId: null as string | null,
     status: "published" as "draft" | "published" | "archived",
     isFeatured: false,
     publishedAt: "",
@@ -83,6 +89,7 @@ export function BlogsManager({ initialPosts, mediaAssets }: BlogsManagerProps) {
       content: "",
       featuredImageUrl: "/images/blogs/benefits-of-studying-abroad.jpg",
       featuredImageAlt: "",
+      featuredImagePublicId: null,
       status: "draft",
       isFeatured: false,
       publishedAt: "",
@@ -105,6 +112,7 @@ export function BlogsManager({ initialPosts, mediaAssets }: BlogsManagerProps) {
       content: post.content ?? "",
       featuredImageUrl: post.image.src,
       featuredImageAlt: post.image.alt,
+      featuredImagePublicId: post.image.publicId ?? null,
       status: post.status ?? "published",
       isFeatured: Boolean(post.isFeatured),
       publishedAt: post.publishedAt ? post.publishedAt.slice(0, 10) : "",
@@ -549,15 +557,79 @@ export function BlogsManager({ initialPosts, mediaAssets }: BlogsManagerProps) {
                 </div>
 
                 <div>
-                  <div className="mb-1 flex items-center justify-between">
+                  <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <label className="block text-xs font-medium text-navy-deep">
                       Full Article Body (Markdown supported — leave blank if pending)
                     </label>
-                    <span className="text-[11px] text-muted">
-                      Supports ## headings, **bold**, *italic*, - lists, &gt; quotes, [links](url)
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-[11px] text-muted">
+                        Supports ## headings, **bold**, *italic*, - lists, &gt; quotes, [links](url), ![alt](image)
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setInsertImageOpen((o) => !o)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-navy bg-white px-2.5 py-1 text-[11px] font-semibold text-navy hover:bg-navy hover:text-white"
+                      >
+                        <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+                        {insertImageOpen ? "Close Image Insert" : "Insert Article Image"}
+                      </button>
+                    </div>
                   </div>
+
+                  {insertImageOpen && (
+                    <div className="mb-3 space-y-3 rounded-2xl border border-navy/25 bg-surface/60 p-4">
+                      <MediaPicker
+                        label="Article Image to Insert"
+                        category="blogs"
+                        value={inlineImageUrl}
+                        altValue={inlineImageAlt}
+                        assets={mediaAssets}
+                        idPrefix="blog-inline-img"
+                        onChangeUrl={(url) => setInlineImageUrl(url)}
+                        onChangeAlt={(alt) => setInlineImageAlt(alt)}
+                      />
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setInsertImageOpen(false)}
+                          className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-medium text-body"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!inlineImageUrl.trim()}
+                          onClick={() => {
+                            const url = inlineImageUrl.trim();
+                            if (!url) return;
+                            const cleanAlt = (inlineImageAlt.trim() || "Article illustration").replace(
+                              /[\[\]]/g,
+                              "",
+                            );
+                            const snippet = `\n\n![${cleanAlt}](${url})\n\n`;
+                            const textarea = contentTextareaRef.current;
+                            const start = textarea?.selectionStart ?? formState.content.length;
+                            const end = textarea?.selectionEnd ?? formState.content.length;
+                            const nextContent =
+                              formState.content.slice(0, start) +
+                              snippet +
+                              formState.content.slice(end);
+                            setDirty(true);
+                            setFormState((p) => ({ ...p, content: nextContent }));
+                            setInlineImageUrl("");
+                            setInlineImageAlt("");
+                            setInsertImageOpen(false);
+                          }}
+                          className="rounded-lg bg-brand-red px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-red-dark disabled:opacity-50"
+                        >
+                          Insert Image into Article
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
                   <textarea
+                    ref={contentTextareaRef}
                     rows={8}
                     value={formState.content}
                     onChange={(e) => {
@@ -571,8 +643,10 @@ export function BlogsManager({ initialPosts, mediaAssets }: BlogsManagerProps) {
 
                 <MediaPicker
                   label="Featured Image"
+                  category="blogs"
                   value={formState.featuredImageUrl}
                   altValue={formState.featuredImageAlt}
+                  publicIdValue={formState.featuredImagePublicId}
                   assets={mediaAssets}
                   required
                   idPrefix="blog-modal"
@@ -583,6 +657,10 @@ export function BlogsManager({ initialPosts, mediaAssets }: BlogsManagerProps) {
                   onChangeAlt={(alt) => {
                     setDirty(true);
                     setFormState((p) => ({ ...p, featuredImageAlt: alt }));
+                  }}
+                  onChangePublicId={(pid) => {
+                    setDirty(true);
+                    setFormState((p) => ({ ...p, featuredImagePublicId: pid }));
                   }}
                 />
 

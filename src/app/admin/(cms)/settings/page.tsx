@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getAllSettingsForAdmin } from "@/lib/queries/settings";
 import { getAllOfficesForAdmin } from "@/lib/queries/offices";
 import { getAllStatsForAdmin } from "@/lib/queries/statistics";
-import { listLocalMediaAssets } from "@/lib/media-library";
+import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SettingsManager } from "@/components/admin/editors/SettingsManager";
 
@@ -13,7 +13,7 @@ async function SettingsContent() {
     getAllSettingsForAdmin(),
     getAllOfficesForAdmin(),
     getAllStatsForAdmin(),
-    listLocalMediaAssets(),
+    listCombinedMediaAssets(),
   ]);
 
   return (

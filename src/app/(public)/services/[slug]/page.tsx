@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, CheckCircle2, Phone } from "lucide-react";
 import { buildMetadata } from "@/lib/metadata";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import {
   getActiveServiceSlugs,
   getActiveServices,
@@ -86,7 +87,7 @@ async function ServiceDetailContent({
             <div>
               <div className="relative h-64 w-full overflow-hidden rounded-3xl border border-line bg-surface p-6 md:h-80">
                 <Image
-                  src={service.image.src}
+                  src={getOptimizedImageSrc(service.image.src, "hero")}
                   alt={service.image.alt}
                   fill
                   priority

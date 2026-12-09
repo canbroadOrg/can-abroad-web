@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query, withTransaction } from "@/lib/db";
+import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, invalidatePublicCaches, serviceTag } from "@/lib/cache-tags";
 import {
   isValidSlug,
@@ -22,6 +23,7 @@ export async function saveServiceAction(input: {
   description: string;
   imageUrl: string;
   imageAlt: string;
+  imagePublicId?: string | null;
   seoTitle?: string;
   seoDescription?: string;
   displayOrder: number;
@@ -48,6 +50,8 @@ export async function saveServiceAction(input: {
     if (imgErr) return { ok: false, message: imgErr };
     if (!imageAlt) return { ok: false, message: "Image alt text is required." };
 
+    const imagePublicId = await resolvePublicIdForImageUrl(imageUrl, input.imagePublicId);
+
     interface SvcRow extends RowDataPacket {
       id: number;
       slug: string;
@@ -66,7 +70,7 @@ export async function saveServiceAction(input: {
       const oldSlug = existing[0].slug;
       await execute(
         `UPDATE services
-         SET slug = ?, title = ?, short_title = ?, description = ?, image_url = ?, image_alt = ?,
+         SET slug = ?, title = ?, short_title = ?, description = ?, image_url = ?, image_alt = ?, image_public_id = ?,
              seo_title = ?, seo_description = ?, display_order = ?, is_active = ?
          WHERE id = ?`,
         [
@@ -76,6 +80,7 @@ export async function saveServiceAction(input: {
           description,
           imageUrl,
           imageAlt,
+          imagePublicId,
           seoTitle,
           seoDescription,
           displayOrder,
@@ -110,8 +115,8 @@ export async function saveServiceAction(input: {
 
     const res = await execute(
       `INSERT INTO services
-        (slug, title, short_title, description, image_url, image_alt, seo_title, seo_description, display_order, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (slug, title, short_title, description, image_url, image_alt, image_public_id, seo_title, seo_description, display_order, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         slug,
         title,
@@ -119,6 +124,7 @@ export async function saveServiceAction(input: {
         description,
         imageUrl,
         imageAlt,
+        imagePublicId,
         seoTitle,
         seoDescription,
         displayOrder,

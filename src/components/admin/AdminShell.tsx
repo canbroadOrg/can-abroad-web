@@ -14,6 +14,7 @@ import {
   FileEdit,
   Globe,
   GraduationCap,
+  Image as ImageIcon,
   Inbox,
   LayoutDashboard,
   LogOut,
@@ -82,6 +83,7 @@ export function AdminShell({ admin, newEnquiriesCount, children }: AdminShellPro
     {
       label: "Pages & Configuration",
       items: [
+        { label: "Media Library", href: "/admin/media", icon: ImageIcon },
         { label: "Page Content", href: "/admin/pages", icon: FileEdit },
         { label: "SEO Metadata", href: "/admin/seo", icon: SearchCode },
         { label: "Site Settings", href: "/admin/settings", icon: Settings },

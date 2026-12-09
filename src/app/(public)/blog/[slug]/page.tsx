@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Info, Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { SafeMarkdownContent } from "@/lib/markdown";
 import { buildMetadata } from "@/lib/metadata";
 import {
@@ -92,7 +93,7 @@ async function BlogDetailContent({
             <article className="lg:col-span-8">
               <div className="relative aspect-[16/10] w-full overflow-hidden rounded-3xl border border-line bg-soft shadow-card">
                 <Image
-                  src={post.image.src}
+                  src={getOptimizedImageSrc(post.image.src, "hero")}
                   alt={post.image.alt}
                   fill
                   priority

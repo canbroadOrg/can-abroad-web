@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Phone } from "lucide-react";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { WaveBackdrop } from "@/components/ui/PageBanner";
 import { Highlight } from "@/components/ui/SectionHeading";
 import type {
@@ -127,7 +128,7 @@ export function HeroSection({
               />
               <div className="relative aspect-[4/4.3] w-full overflow-hidden rounded-full border-[8px] border-white/15 bg-surface shadow-2xl sm:border-[10px]">
                 <Image
-                  src={heroImageUrl}
+                  src={getOptimizedImageSrc(heroImageUrl, "hero")}
                   alt={heroImageAlt}
                   fill
                   priority

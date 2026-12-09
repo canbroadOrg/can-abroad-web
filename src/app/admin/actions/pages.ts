@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query, withTransaction } from "@/lib/db";
+import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import {
   CACHE_TAGS,
   invalidatePublicCaches,
@@ -33,6 +34,7 @@ export async function savePageSectionAction(input: {
   ctaSecondaryHref?: string | null;
   imageUrl?: string | null;
   imageAlt?: string | null;
+  imagePublicId?: string | null;
   extraJson?: Record<string, unknown> | null;
   isActive: boolean;
 }): Promise<ActionResult> {
@@ -57,6 +59,8 @@ export async function savePageSectionAction(input: {
       if (imgErr) return { ok: false, message: imgErr };
     }
 
+    const imagePublicId = await resolvePublicIdForImageUrl(imageUrl, input.imagePublicId);
+
     const cta1Href = (input.ctaPrimaryHref ?? "").trim() || null;
     if (cta1Href) {
       const err = validateOptionalHref(cta1Href, "Primary button link");
@@ -80,7 +84,7 @@ export async function savePageSectionAction(input: {
            heading_full = ?, subtitle = ?, body = ?, body_secondary = ?,
            cta_primary_label = ?, cta_primary_href = ?,
            cta_secondary_label = ?, cta_secondary_href = ?,
-           image_url = ?, image_alt = ?, extra_json = ?, is_active = ?
+           image_url = ?, image_alt = ?, image_public_id = ?, extra_json = ?, is_active = ?
        WHERE id = ?`,
       [
         (input.eyebrow ?? "").trim() || null,
@@ -97,6 +101,7 @@ export async function savePageSectionAction(input: {
         cta2Href,
         imageUrl,
         (input.imageAlt ?? "").trim() || null,
+        imagePublicId,
         extraSerialized,
         input.isActive ? 1 : 0,
         sectionId,

@@ -53,6 +53,12 @@ DB_NAME=your_db_name
 # Optional connection tuning
 # DB_POOL_LIMIT=10
 # DB_SSL=false
+
+# Cloudinary persistent media storage (required for Admin CMS uploads & /admin/media library)
+# Keep CLOUDINARY_API_SECRET strictly server-side; never prefix with NEXT_PUBLIC_
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
 ```
 
 > **Important Security Note on Same-Origin & Cookies:**
@@ -158,17 +164,22 @@ Verify health & live content immediately after boot:
 
 ## 7. Persistent Media Storage Strategy
 
-During project audit, **no pre-existing Cloudinary or cloud upload integration was found**. Accordingly:
+CANBROAD uses **Cloudinary** for all new admin-uploaded media while keeping full backward compatibility with existing local static assets under `public/images/` and external `https://` URLs:
 
-1. **Current Implementation (`MediaPicker`)**:
-   - All existing verified brand/destination/service/testimonial assets live under `public/images/` and are referenced by validated relative paths (`/images/...`) or `https://` image URLs stored in MySQL (`VARCHAR(500)`).
-   - Binary image blobs are **not** stored inside MySQL.
-   - Local runtime file uploads are **not** saved into ephemeral container directories that would be lost across deployments.
+1. **Environment Variables (Server-Side Only)**:
+   - Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in Hostinger environment settings (or `.env.local` for local development).
+   - Never expose `CLOUDINARY_API_SECRET` in `NEXT_PUBLIC_*` variables or client bundles.
+   - If Cloudinary credentials are not set, the public website and local/URL asset selection continue operating normally while direct admin uploads report a configuration warning.
 
-2. **How to Add Admin Direct Image Uploads (Cloudinary / S3) Later**:
-   - The database schema already stores generic `image_url` / `logo_url` / `og_image_url` URLs (`VARCHAR(500)`), requiring zero schema changes.
-   - Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in Hostinger environment variables.
-   - Add a `requireAdminAction()`-protected signed upload API route (e.g. `src/app/api/admin/media/sign/route.ts`), whitelist `res.cloudinary.com` inside `next.config.ts` (`images.remotePatterns`), and wire an upload button into `src/components/admin/MediaPicker.tsx`.
+2. **Authenticated Direct Upload & Database Metadata**:
+   - Admin uploads request a short-lived signature from `POST /api/admin/media/sign` (`requireAdminAction()`), upload directly from the browser to Cloudinary into fixed application folders (`canbroad/{destinations,services,testimonials,blogs,universities,events,pages,offices,general}/`), and finalize/verify via `POST /api/admin/media/complete`.
+   - Supported formats: JPEG/JPG, PNG, WebP, and AVIF (max 10 MB, max 8000 × 8000 px). SVG uploads are rejected.
+   - Binary image data is never stored in MySQL or written to local container filesystems. Instead, `002_media_assets.sql` stores Cloudinary `secure_url`, `cloudinary_public_id`, dimensions, bytes, format, and folder in `media_assets` plus nullable `*_public_id` references across CMS tables.
+
+3. **Media Library & Safe Deletion**:
+   - `/admin/media` manages uploaded and synced Cloudinary assets alongside existing `/images/...` local assets, allowing reuse across every CMS image field via `MediaPicker` / `MediaUploader`.
+   - `DELETE /api/admin/media/[id]` verifies administrator auth, inspects `media_assets` and every content table/markdown/JSON image reference, and refuses deletion (`409 Conflict`) if any record still uses the asset.
+   - `next.config.ts` whitelists `res.cloudinary.com` under `images.remotePatterns`, and public components apply automatic Cloudinary `f_auto,q_auto` optimization transforms while preserving existing local `/images/...` paths.
 
 ---
 

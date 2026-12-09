@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import { getActiveServices } from "@/lib/queries/services";
@@ -198,7 +199,7 @@ export default async function ServicesPage() {
 
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-soft">
                 <Image
-                  src={bottomCta.imageUrl ?? "/images/hero/graduation.jpg"}
+                  src={getOptimizedImageSrc(bottomCta.imageUrl ?? "/images/hero/graduation.jpg", "card")}
                   alt={bottomCta.imageAlt ?? "Happy graduates celebrating academic success"}
                   fill
                   sizes="(min-width: 768px) 40vw, 100vw"

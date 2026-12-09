@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 
 function isSafeLinkHref(href: string): boolean {
   const trimmed = href.trim();
@@ -8,6 +9,18 @@ function isSafeLinkHref(href: string): boolean {
   try {
     const parsed = new URL(trimmed);
     return parsed.protocol === "https:" || parsed.protocol === "http:" || parsed.protocol === "mailto:";
+  } catch {
+    return false;
+  }
+}
+
+function isSafeImageSrc(src: string): boolean {
+  const trimmed = src.trim();
+  if (!trimmed) return false;
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
   } catch {
     return false;
   }
@@ -171,6 +184,33 @@ export function SafeMarkdownContent({ markdown }: { markdown: string }) {
       continue;
     }
 
+    const imgMatch = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(line.trim());
+    if (imgMatch && isSafeImageSrc(imgMatch[2])) {
+      const altText = imgMatch[1].trim();
+      const imgSrc = getOptimizedImageSrc(imgMatch[2].trim(), "card");
+      blocks.push(
+        <figure
+          key={key}
+          className="my-6 overflow-hidden rounded-2xl border border-line bg-surface shadow-xs"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imgSrc}
+            alt={altText || "Article illustration"}
+            loading="lazy"
+            className="h-auto max-h-[520px] w-full object-cover"
+          />
+          {altText && (
+            <figcaption className="border-t border-line bg-white px-4 py-2 text-xs text-muted">
+              {altText}
+            </figcaption>
+          )}
+        </figure>,
+      );
+      i += 1;
+      continue;
+    }
+
     const paraLines: string[] = [];
     while (
       i < lines.length &&
@@ -178,7 +218,8 @@ export function SafeMarkdownContent({ markdown }: { markdown: string }) {
       !lines[i].startsWith("#") &&
       !lines[i].trimStart().startsWith("> ") &&
       !/^[-*]\s+/.test(lines[i].trimStart()) &&
-      !/^\d+\.\s+/.test(lines[i].trimStart())
+      !/^\d+\.\s+/.test(lines[i].trimStart()) &&
+      !/^!\[[^\]]*\]\([^)\s]+\)$/.test(lines[i].trim())
     ) {
       paraLines.push(lines[i].trim());
       i += 1;

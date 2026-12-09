@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Building2, ExternalLink, Globe, MapPin, Phone } from "lucide-react";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import { getActivePartnerUniversities } from "@/lib/queries/universities";
 import { getActiveDestinations } from "@/lib/queries/destinations";
@@ -79,7 +80,7 @@ export default async function UniversitiesPage() {
             <div className="mx-auto grid max-w-6xl overflow-hidden rounded-3xl border border-line bg-surface shadow-card lg:grid-cols-2">
               <div className="relative min-h-[260px] bg-soft lg:min-h-[380px]">
                 <Image
-                  src={overview.imageUrl ?? "/images/universities/campus.jpg"}
+                  src={getOptimizedImageSrc(overview.imageUrl ?? "/images/universities/campus.jpg", "card")}
                   alt={overview.imageAlt ?? "Historic university campus architecture"}
                   fill
                   sizes="(min-width: 1024px) 50vw, 100vw"
@@ -141,7 +142,7 @@ export default async function UniversitiesPage() {
                           {uni.logo?.src ? (
                             <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-line bg-surface p-1.5">
                               <Image
-                                src={uni.logo.src}
+                                src={getOptimizedImageSrc(uni.logo.src, "logo")}
                                 alt={uni.logo.alt}
                                 fill
                                 sizes="56px"
@@ -227,7 +228,7 @@ export default async function UniversitiesPage() {
                     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition hover:-translate-y-1 hover:shadow-lift">
                       <div className="relative h-44 bg-soft">
                         <Image
-                          src={dest.image.src}
+                          src={getOptimizedImageSrc(dest.image.src, "card")}
                           alt={dest.image.alt}
                           fill
                           sizes="(min-width: 1024px) 25vw, 50vw"

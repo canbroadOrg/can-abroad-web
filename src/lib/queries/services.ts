@@ -14,6 +14,7 @@ interface ServiceRow extends RowDataPacket {
   description: string;
   image_url: string;
   image_alt: string;
+  image_public_id: string | null;
   seo_title: string | null;
   seo_description: string | null;
   display_order: number;
@@ -37,6 +38,7 @@ function mapService(row: ServiceRow, highlights: ServiceHighlight[] = []): Servi
     image: {
       src: row.image_url,
       alt: row.image_alt,
+      publicId: row.image_public_id ?? null,
     },
     highlights,
     seoTitle: row.seo_title,
@@ -52,7 +54,7 @@ async function fetchActiveServicesCached(): Promise<Service[]> {
   cacheTag(CACHE_TAGS.services);
 
   const rows = await query<ServiceRow[]>(
-    `SELECT id, slug, title, short_title, description, image_url, image_alt,
+    `SELECT id, slug, title, short_title, description, image_url, image_alt, image_public_id,
             seo_title, seo_description, display_order, is_active
      FROM services
      WHERE is_active = 1
@@ -68,7 +70,7 @@ async function fetchServiceBySlugCached(slug: string): Promise<Service | null> {
   cacheTag(CACHE_TAGS.services, serviceTag(slug));
 
   const rows = await query<ServiceRow[]>(
-    `SELECT id, slug, title, short_title, description, image_url, image_alt,
+    `SELECT id, slug, title, short_title, description, image_url, image_alt, image_public_id,
             seo_title, seo_description, display_order, is_active
      FROM services
      WHERE slug = ? AND is_active = 1
@@ -128,7 +130,7 @@ export async function getActiveServiceSlugs(): Promise<string[]> {
 
 export async function getAllServicesForAdmin(): Promise<Service[]> {
   const rows = await query<ServiceRow[]>(
-    `SELECT id, slug, title, short_title, description, image_url, image_alt,
+    `SELECT id, slug, title, short_title, description, image_url, image_alt, image_public_id,
             seo_title, seo_description, display_order, is_active
      FROM services
      ORDER BY display_order ASC, id ASC`,
@@ -157,7 +159,7 @@ export async function getAllServicesForAdmin(): Promise<Service[]> {
 
 export async function getServiceByIdForAdmin(id: number): Promise<Service | null> {
   const rows = await query<ServiceRow[]>(
-    `SELECT id, slug, title, short_title, description, image_url, image_alt,
+    `SELECT id, slug, title, short_title, description, image_url, image_alt, image_public_id,
             seo_title, seo_description, display_order, is_active
      FROM services
      WHERE id = ?

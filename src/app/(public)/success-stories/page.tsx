@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Quote } from "lucide-react";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { getActiveTestimonials } from "@/lib/queries/testimonials";
 import { getActiveStats, indexStats } from "@/lib/queries/statistics";
 import { ButtonLink } from "@/components/ui/Button";
@@ -102,7 +103,7 @@ export default async function SuccessStoriesPage() {
                 <article className="flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-card transition hover:-translate-y-1 hover:shadow-lift">
                   <div className="relative h-72 bg-soft">
                     <Image
-                      src={t.photo.src}
+                      src={getOptimizedImageSrc(t.photo.src, "avatar")}
                       alt={t.photo.alt}
                       fill
                       sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"

@@ -43,6 +43,7 @@ export function DestinationDetailEditor({
     summary: destination.summary,
     imageUrl: destination.image.src,
     imageAlt: destination.image.alt,
+    imagePublicId: destination.image.publicId ?? null,
     capital: destination.facts.capital,
     language: destination.facts.language,
     currency: destination.facts.currency,
@@ -304,8 +305,10 @@ export function DestinationDetailEditor({
 
         <MediaPicker
           label="Hero & Card Image"
+          category="destinations"
           value={destForm.imageUrl}
           altValue={destForm.imageAlt}
+          publicIdValue={destForm.imagePublicId}
           assets={mediaAssets}
           required
           idPrefix="dest-detail"
@@ -316,6 +319,10 @@ export function DestinationDetailEditor({
           onChangeAlt={(alt) => {
             setDirty(true);
             setDestForm((p) => ({ ...p, imageAlt: alt }));
+          }}
+          onChangePublicId={(pid) => {
+            setDirty(true);
+            setDestForm((p) => ({ ...p, imagePublicId: pid }));
           }}
         />
 

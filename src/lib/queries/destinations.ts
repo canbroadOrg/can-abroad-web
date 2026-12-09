@@ -14,6 +14,7 @@ interface DestinationRow extends RowDataPacket {
   summary: string;
   image_url: string;
   image_alt: string;
+  image_public_id: string | null;
   capital: string;
   language: string;
   currency: string;
@@ -44,6 +45,7 @@ function mapDestination(
     image: {
       src: row.image_url,
       alt: row.image_alt,
+      publicId: row.image_public_id ?? null,
     },
     summary: row.summary,
     facts: {
@@ -68,7 +70,7 @@ async function fetchActiveDestinationsCached(): Promise<Destination[]> {
   cacheTag(CACHE_TAGS.destinations);
 
   const rows = await query<DestinationRow[]>(
-    `SELECT id, slug, name, cta_label, summary, image_url, image_alt, capital, language, currency,
+    `SELECT id, slug, name, cta_label, summary, image_url, image_alt, image_public_id, capital, language, currency,
             article_title, seo_title, seo_description, display_order, is_active
      FROM destinations
      WHERE is_active = 1
@@ -84,7 +86,7 @@ async function fetchDestinationBySlugCached(slug: string): Promise<Destination |
   cacheTag(CACHE_TAGS.destinations, destinationTag(slug));
 
   const rows = await query<DestinationRow[]>(
-    `SELECT id, slug, name, cta_label, summary, image_url, image_alt, capital, language, currency,
+    `SELECT id, slug, name, cta_label, summary, image_url, image_alt, image_public_id, capital, language, currency,
             article_title, seo_title, seo_description, display_order, is_active
      FROM destinations
      WHERE slug = ? AND is_active = 1
@@ -156,7 +158,7 @@ export async function getAllDestinationsForAdmin(): Promise<AdminDestinationSumm
   }
 
   const rows = await query<AdminDestRow[]>(
-    `SELECT d.id, d.slug, d.name, d.cta_label, d.summary, d.image_url, d.image_alt,
+    `SELECT d.id, d.slug, d.name, d.cta_label, d.summary, d.image_url, d.image_alt, d.image_public_id,
             d.capital, d.language, d.currency, d.article_title, d.seo_title, d.seo_description,
             d.display_order, d.is_active, COUNT(ds.id) AS section_count
      FROM destinations d
@@ -173,7 +175,7 @@ export async function getAllDestinationsForAdmin(): Promise<AdminDestinationSumm
 
 export async function getDestinationByIdForAdmin(id: number): Promise<Destination | null> {
   const rows = await query<DestinationRow[]>(
-    `SELECT id, slug, name, cta_label, summary, image_url, image_alt, capital, language, currency,
+    `SELECT id, slug, name, cta_label, summary, image_url, image_alt, image_public_id, capital, language, currency,
             article_title, seo_title, seo_description, display_order, is_active
      FROM destinations
      WHERE id = ?

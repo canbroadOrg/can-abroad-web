@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import { getPrimaryOffice } from "@/lib/queries/offices";
@@ -82,7 +83,7 @@ export default async function ContactPage() {
             <div className="grid md:grid-cols-[0.9fr_1.4fr]">
               <div className="relative min-h-60 bg-soft">
                 <Image
-                  src={officeImage}
+                  src={getOptimizedImageSrc(officeImage, "card")}
                   alt={officeImageAlt}
                   fill
                   sizes="(min-width: 768px) 35vw, 100vw"

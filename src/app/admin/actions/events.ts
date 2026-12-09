@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query } from "@/lib/db";
+import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
   isValidSlug,
@@ -29,6 +30,7 @@ export async function saveEventAction(input: {
   description: string;
   imageUrl?: string | null;
   imageAlt?: string | null;
+  imagePublicId?: string | null;
   registrationUrl?: string | null;
   isFeatured: boolean;
   isActive: boolean;
@@ -75,6 +77,8 @@ export async function saveEventAction(input: {
       if (imgErr) return { ok: false, message: imgErr };
     }
 
+    const imagePublicId = await resolvePublicIdForImageUrl(imageUrl, input.imagePublicId);
+
     if (registrationUrl) {
       const regErr = validateOptionalHttpUrl(registrationUrl, "Registration URL");
       if (regErr) return { ok: false, message: regErr };
@@ -101,7 +105,7 @@ export async function saveEventAction(input: {
         `UPDATE events
          SET slug = ?, title = ?, event_type = ?, event_date = ?, end_date = ?, date_label = ?,
              location = ?, mode = ?, destination_id = ?, description = ?,
-             image_url = ?, image_alt = ?, registration_url = ?,
+             image_url = ?, image_alt = ?, image_public_id = ?, registration_url = ?,
              is_featured = ?, is_active = ?, display_order = ?
          WHERE id = ?`,
         [
@@ -117,6 +121,7 @@ export async function saveEventAction(input: {
           description,
           imageUrl,
           imageAlt,
+          imagePublicId,
           registrationUrl,
           isFeatured,
           isActive,
@@ -134,8 +139,8 @@ export async function saveEventAction(input: {
     const res = await execute(
       `INSERT INTO events
         (slug, title, event_type, event_date, end_date, date_label, location, mode, destination_id,
-         description, image_url, image_alt, registration_url, is_featured, is_active, display_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         description, image_url, image_alt, image_public_id, registration_url, is_featured, is_active, display_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         slug,
         title,
@@ -149,6 +154,7 @@ export async function saveEventAction(input: {
         description,
         imageUrl,
         imageAlt,
+        imagePublicId,
         registrationUrl,
         isFeatured,
         isActive,

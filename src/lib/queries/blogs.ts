@@ -15,6 +15,7 @@ interface BlogRow extends RowDataPacket {
   content: string | null;
   featured_image_url: string;
   featured_image_alt: string;
+  featured_image_public_id: string | null;
   status: string;
   is_featured: number;
   published_at: Date | string | null;
@@ -44,6 +45,7 @@ function mapBlog(row: BlogRow): BlogPost {
     image: {
       src: row.featured_image_url,
       alt: row.featured_image_alt,
+      publicId: row.featured_image_public_id ?? null,
     },
     status: normalizedStatus,
     isFeatured: Boolean(row.is_featured),
@@ -60,7 +62,7 @@ async function fetchPublishedBlogPostsCached(): Promise<BlogPost[]> {
   cacheTag(CACHE_TAGS.blogs);
 
   const rows = await query<BlogRow[]>(
-    `SELECT id, slug, title, category, excerpt, content, featured_image_url, featured_image_alt,
+    `SELECT id, slug, title, category, excerpt, content, featured_image_url, featured_image_alt, featured_image_public_id,
             status, is_featured, published_at, seo_title, seo_description, display_order
      FROM blog_posts
      WHERE status = 'published'
@@ -76,7 +78,7 @@ async function fetchPublishedBlogPostBySlugCached(slug: string): Promise<BlogPos
   cacheTag(CACHE_TAGS.blogs, blogTag(slug));
 
   const rows = await query<BlogRow[]>(
-    `SELECT id, slug, title, category, excerpt, content, featured_image_url, featured_image_alt,
+    `SELECT id, slug, title, category, excerpt, content, featured_image_url, featured_image_alt, featured_image_public_id,
             status, is_featured, published_at, seo_title, seo_description, display_order
      FROM blog_posts
      WHERE slug = ? AND status = 'published'
@@ -122,7 +124,7 @@ export async function getPublishedBlogSlugs(): Promise<string[]> {
 
 export async function getAllBlogPostsForAdmin(): Promise<BlogPost[]> {
   const rows = await query<BlogRow[]>(
-    `SELECT id, slug, title, category, excerpt, content, featured_image_url, featured_image_alt,
+    `SELECT id, slug, title, category, excerpt, content, featured_image_url, featured_image_alt, featured_image_public_id,
             status, is_featured, published_at, seo_title, seo_description, display_order
      FROM blog_posts
      ORDER BY display_order ASC, id DESC`,
@@ -132,7 +134,7 @@ export async function getAllBlogPostsForAdmin(): Promise<BlogPost[]> {
 
 export async function getBlogPostByIdForAdmin(id: number): Promise<BlogPost | null> {
   const rows = await query<BlogRow[]>(
-    `SELECT id, slug, title, category, excerpt, content, featured_image_url, featured_image_alt,
+    `SELECT id, slug, title, category, excerpt, content, featured_image_url, featured_image_alt, featured_image_public_id,
             status, is_featured, published_at, seo_title, seo_description, display_order
      FROM blog_posts
      WHERE id = ?

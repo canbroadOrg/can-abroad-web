@@ -100,6 +100,7 @@ export function SettingsManager({
     email: currentOffice?.email ?? "",
     imageUrl: currentOffice?.image.src ?? "",
     imageAlt: currentOffice?.image.alt ?? "",
+    imagePublicId: currentOffice?.image.publicId ?? null,
     mapsSearchUrl: currentOffice?.mapsSearchUrl ?? "",
     mapsEmbedUrl: currentOffice?.mapsEmbedUrl ?? "",
     isPrimary: currentOffice?.isPrimary ?? initialOffices.length === 0,
@@ -128,6 +129,7 @@ export function SettingsManager({
         email: "",
         imageUrl: "",
         imageAlt: "",
+        imagePublicId: null,
         mapsSearchUrl: "",
         mapsEmbedUrl: "",
         isPrimary: false,
@@ -155,6 +157,7 @@ export function SettingsManager({
       email: office.email ?? "",
       imageUrl: office.image.src,
       imageAlt: office.image.alt,
+      imagePublicId: office.image.publicId ?? null,
       mapsSearchUrl: office.mapsSearchUrl,
       mapsEmbedUrl: office.mapsEmbedUrl ?? "",
       isPrimary: office.isPrimary,
@@ -583,10 +586,13 @@ export function SettingsManager({
 
             <MediaPicker
               label="Office Photograph"
+              category="offices"
               value={officeForm.imageUrl}
               altValue={officeForm.imageAlt}
+              publicIdValue={officeForm.imagePublicId}
               onChangeUrl={(url) => setOfficeForm({ ...officeForm, imageUrl: url })}
               onChangeAlt={(alt) => setOfficeForm({ ...officeForm, imageAlt: alt })}
+              onChangePublicId={(pid) => setOfficeForm({ ...officeForm, imagePublicId: pid })}
               assets={mediaAssets}
               required
               idPrefix="office-media"

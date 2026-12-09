@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BookOpen, Briefcase, Compass, Cpu, FlaskConical, Palette, Phone } from "lucide-react";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import type { PageSectionRecord, PublicContactBundle, StudyArea } from "@/types";
@@ -147,7 +148,7 @@ export function CoursesCtaSection({ section, studyAreas, contact }: CoursesCtaSe
 
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border-4 border-white/15">
               <Image
-                src={bannerImage}
+                src={getOptimizedImageSrc(bannerImage, "card")}
                 alt={bannerImageAlt}
                 fill
                 sizes="(min-width: 1024px) 45vw, 100vw"

@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query, withTransaction } from "@/lib/db";
+import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { blogTag, CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
   isValidSlug,
@@ -23,6 +24,7 @@ export async function saveBlogPostAction(input: {
   content?: string | null;
   featuredImageUrl: string;
   featuredImageAlt: string;
+  featuredImagePublicId?: string | null;
   status: "draft" | "published" | "archived";
   isFeatured: boolean;
   publishedAt?: string | null;
@@ -64,6 +66,11 @@ export async function saveBlogPostAction(input: {
     if (imgErr) return { ok: false, message: imgErr };
     if (!imageAlt) return { ok: false, message: "Featured image alt text is required." };
 
+    const featuredImagePublicId = await resolvePublicIdForImageUrl(
+      imageUrl,
+      input.featuredImagePublicId,
+    );
+
     interface BlogRow extends RowDataPacket {
       id: number;
       slug: string;
@@ -86,7 +93,7 @@ export async function saveBlogPostAction(input: {
       await execute(
         `UPDATE blog_posts
          SET slug = ?, title = ?, category = ?, excerpt = ?, content = ?,
-             featured_image_url = ?, featured_image_alt = ?, status = ?, is_featured = ?,
+             featured_image_url = ?, featured_image_alt = ?, featured_image_public_id = ?, status = ?, is_featured = ?,
              published_at = ?, seo_title = ?, seo_description = ?, display_order = ?
          WHERE id = ?`,
         [
@@ -97,6 +104,7 @@ export async function saveBlogPostAction(input: {
           content,
           imageUrl,
           imageAlt,
+          featuredImagePublicId,
           status,
           isFeatured,
           publishedAt,
@@ -131,9 +139,9 @@ export async function saveBlogPostAction(input: {
 
     const res = await execute(
       `INSERT INTO blog_posts
-        (slug, title, category, excerpt, content, featured_image_url, featured_image_alt,
+        (slug, title, category, excerpt, content, featured_image_url, featured_image_alt, featured_image_public_id,
          status, is_featured, published_at, seo_title, seo_description, display_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         slug,
         title,
@@ -142,6 +150,7 @@ export async function saveBlogPostAction(input: {
         content,
         imageUrl,
         imageAlt,
+        featuredImagePublicId,
         status,
         isFeatured,
         publishedAt,

@@ -31,6 +31,7 @@ export function SeoManager({
     seoDescription: "",
     ogImageUrl: "",
     ogImageAlt: "",
+    ogImagePublicId: null as string | null,
     noIndex: false,
   });
 
@@ -64,6 +65,7 @@ export function SeoManager({
       seoDescription: item.seoDescription,
       ogImageUrl: item.ogImageUrl ?? "",
       ogImageAlt: item.ogImageAlt ?? "",
+      ogImagePublicId: item.ogImagePublicId ?? null,
       noIndex: item.noIndex,
     });
   };
@@ -239,10 +241,13 @@ export function SeoManager({
 
               <MediaPicker
                 label="Open Graph Share Image (Optional)"
+                category="pages"
                 value={formState.ogImageUrl}
                 altValue={formState.ogImageAlt}
+                publicIdValue={formState.ogImagePublicId}
                 onChangeUrl={(url) => setFormState({ ...formState, ogImageUrl: url })}
                 onChangeAlt={(alt) => setFormState({ ...formState, ogImageAlt: alt })}
+                onChangePublicId={(pid) => setFormState({ ...formState, ogImagePublicId: pid })}
                 assets={mediaAssets}
                 idPrefix={`seo-og-${editing.id}`}
               />

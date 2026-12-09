@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { getAllServicesForAdmin } from "@/lib/queries/services";
-import { listLocalMediaAssets } from "@/lib/media-library";
+import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ServicesManager } from "@/components/admin/editors/ServicesManager";
 
@@ -9,7 +9,7 @@ async function ServicesContent() {
   await requireAdmin();
   const [services, mediaAssets] = await Promise.all([
     getAllServicesForAdmin(),
-    listLocalMediaAssets(),
+    listCombinedMediaAssets(),
   ]);
 
   return (

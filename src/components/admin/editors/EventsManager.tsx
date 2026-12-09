@@ -46,6 +46,7 @@ export function EventsManager({
     description: "",
     imageUrl: "",
     imageAlt: "",
+    imagePublicId: null as string | null,
     registrationUrl: "",
     isFeatured: false,
     isActive: true,
@@ -67,6 +68,7 @@ export function EventsManager({
       description: "",
       imageUrl: "",
       imageAlt: "",
+      imagePublicId: null,
       registrationUrl: "",
       isFeatured: false,
       isActive: true,
@@ -90,6 +92,7 @@ export function EventsManager({
       description: ev.description,
       imageUrl: ev.image?.src ?? "",
       imageAlt: ev.image?.alt ?? "",
+      imagePublicId: ev.image?.publicId ?? null,
       registrationUrl: ev.registrationUrl ?? "",
       isFeatured: Boolean(ev.isFeatured),
       isActive: ev.isActive ?? true,
@@ -169,11 +172,25 @@ export function EventsManager({
                   return (
                     <tr key={id} className="hover:bg-surface/40">
                       <td className="px-4 py-3">
-                        <p className="font-medium text-navy-deep">{ev.title}</p>
-                        <p className="text-xs text-muted">
-                          {ev.eventType}
-                          {ev.destinationName ? ` · ${ev.destinationName}` : ""}
-                        </p>
+                        <div className="flex items-center gap-3">
+                          {ev.image?.src ? (
+                            <div className="h-10 w-14 shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={ev.image.src}
+                                alt={ev.image.alt}
+                                className="h-full w-full object-cover"
+                              />
+                            </div>
+                          ) : null}
+                          <div>
+                            <p className="font-medium text-navy-deep">{ev.title}</p>
+                            <p className="text-xs text-muted">
+                              {ev.eventType}
+                              {ev.destinationName ? ` · ${ev.destinationName}` : ""}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-xs text-body">
                         <p>{ev.date}</p>
@@ -418,13 +435,16 @@ export function EventsManager({
 
               <MediaPicker
                 label="Event Cover Image (Optional)"
+                category="events"
                 value={formState.imageUrl}
                 altValue={formState.imageAlt}
+                publicIdValue={formState.imagePublicId}
                 assets={mediaAssets}
                 required={false}
                 idPrefix="event-modal"
                 onChangeUrl={(url) => setFormState((p) => ({ ...p, imageUrl: url }))}
                 onChangeAlt={(alt) => setFormState((p) => ({ ...p, imageAlt: alt }))}
+                onChangePublicId={(pid) => setFormState((p) => ({ ...p, imagePublicId: pid }))}
               />
 
               <div className="flex flex-wrap gap-6">

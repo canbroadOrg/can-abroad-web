@@ -21,6 +21,7 @@ interface EventRow extends RowDataPacket {
   description: string;
   image_url: string | null;
   image_alt: string | null;
+  image_public_id: string | null;
   registration_url: string | null;
   is_featured: number;
   is_active: number;
@@ -61,7 +62,11 @@ function mapEvent(row: EventRow): EventItem {
     destinationName: row.destination_name,
     description: row.description,
     image: row.image_url
-      ? { src: row.image_url, alt: row.image_alt || row.title }
+      ? {
+          src: row.image_url,
+          alt: row.image_alt || row.title,
+          publicId: row.image_public_id ?? null,
+        }
       : undefined,
     registrationUrl: row.registration_url,
     isFeatured: Boolean(row.is_featured),
@@ -78,7 +83,7 @@ async function fetchActiveEventsCached(): Promise<EventItem[]> {
   const rows = await query<EventRow[]>(
     `SELECT e.id, e.slug, e.title, e.event_type, e.event_date, e.end_date, e.date_label,
             e.location, e.mode, e.destination_id, d.name AS destination_name,
-            e.description, e.image_url, e.image_alt, e.registration_url,
+            e.description, e.image_url, e.image_alt, e.image_public_id, e.registration_url,
             e.is_featured, e.is_active, e.display_order
      FROM events e
      LEFT JOIN destinations d ON d.id = e.destination_id
@@ -106,7 +111,7 @@ export async function getAllEventsForAdmin(): Promise<EventItem[]> {
   const rows = await query<EventRow[]>(
     `SELECT e.id, e.slug, e.title, e.event_type, e.event_date, e.end_date, e.date_label,
             e.location, e.mode, e.destination_id, d.name AS destination_name,
-            e.description, e.image_url, e.image_alt, e.registration_url,
+            e.description, e.image_url, e.image_alt, e.image_public_id, e.registration_url,
             e.is_featured, e.is_active, e.display_order
      FROM events e
      LEFT JOIN destinations d ON d.id = e.destination_id
@@ -119,7 +124,7 @@ export async function getEventByIdForAdmin(id: number): Promise<EventItem | null
   const rows = await query<EventRow[]>(
     `SELECT e.id, e.slug, e.title, e.event_type, e.event_date, e.end_date, e.date_label,
             e.location, e.mode, e.destination_id, d.name AS destination_name,
-            e.description, e.image_url, e.image_alt, e.registration_url,
+            e.description, e.image_url, e.image_alt, e.image_public_id, e.registration_url,
             e.is_featured, e.is_active, e.display_order
      FROM events e
      LEFT JOIN destinations d ON d.id = e.destination_id

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, withTransaction } from "@/lib/db";
+import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
   parseNonNegativeInt,
@@ -97,6 +98,7 @@ export async function saveOfficeLocationAction(input: {
   email?: string | null;
   imageUrl: string;
   imageAlt: string;
+  imagePublicId?: string | null;
   mapsSearchUrl: string;
   mapsEmbedUrl?: string | null;
   isPrimary: boolean;
@@ -133,6 +135,8 @@ export async function saveOfficeLocationAction(input: {
     }
     const imgErr = validateImageUrl(imageUrl, true);
     if (imgErr) return { ok: false, message: imgErr };
+
+    const imagePublicId = await resolvePublicIdForImageUrl(imageUrl, input.imagePublicId);
     const mapErr = validateOptionalHttpUrl(mapsSearchUrl, "Google Maps URL");
     if (mapErr || !mapsSearchUrl) {
       return { ok: false, message: mapErr || "Google Maps URL is required." };
@@ -149,7 +153,7 @@ export async function saveOfficeLocationAction(input: {
              address_line_1 = ?, address_line_2 = ?, address_line_3 = ?,
              locality = ?, region = ?, postal_code = ?, country_code = ?,
              phone_primary = ?, phone_secondary = ?, email = ?,
-             image_url = ?, image_alt = ?, maps_search_url = ?, maps_embed_url = ?,
+             image_url = ?, image_alt = ?, image_public_id = ?, maps_search_url = ?, maps_embed_url = ?,
              is_primary = ?, is_active = ?, display_order = ?
          WHERE id = ?`,
         [
@@ -169,6 +173,7 @@ export async function saveOfficeLocationAction(input: {
           email,
           imageUrl,
           imageAlt,
+          imagePublicId,
           mapsSearchUrl,
           mapsEmbedUrl,
           isPrimary,
@@ -183,8 +188,8 @@ export async function saveOfficeLocationAction(input: {
         `INSERT INTO office_locations
           (slug, name, office_title, badge_label, area_label, address_line_1, address_line_2, address_line_3,
            locality, region, postal_code, country_code, phone_primary, phone_secondary, email,
-           image_url, image_alt, maps_search_url, maps_embed_url, is_primary, is_active, display_order)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           image_url, image_alt, image_public_id, maps_search_url, maps_embed_url, is_primary, is_active, display_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           slug,
           name,
@@ -203,6 +208,7 @@ export async function saveOfficeLocationAction(input: {
           email,
           imageUrl,
           imageAlt,
+          imagePublicId,
           mapsSearchUrl,
           mapsEmbedUrl,
           isPrimary,
