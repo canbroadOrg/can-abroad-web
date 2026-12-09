@@ -6,13 +6,21 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:test": "node scripts/db-test.mjs",
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "db:migrate:status": "node scripts/db-migrate.mjs --status",
+    "db:seed": "node scripts/db-seed.mjs",
+    "db:create-admin": "node scripts/db-create-admin.mjs"
   },
   "dependencies": {
+    "cloudinary": "^2.11.0",
     "lucide-react": "^1.88.0",
+    "mysql2": "^3.26.4",
     "next": "16.5.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

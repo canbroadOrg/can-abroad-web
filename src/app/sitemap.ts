@@ -1,10 +1,19 @@
 import type { MetadataRoute } from "next";
-import { siteConfig } from "@/config/site";
-import { blogPosts } from "@/data/blogs";
-import { destinations } from "@/data/destinations";
-import { services } from "@/data/services";
+import { getPublicSiteSettings } from "@/lib/queries/settings";
+import { getActiveDestinations } from "@/lib/queries/destinations";
+import { getActiveServices } from "@/lib/queries/services";
+import { getPublishedBlogPosts } from "@/lib/queries/blogs";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [settingsRes, destRes, svcRes, blogRes] = await Promise.all([
+    getPublicSiteSettings(),
+    getActiveDestinations(),
+    getActiveServices(),
+    getPublishedBlogPosts(),
+  ]);
+
+  const baseUrl = settingsRes.data.siteUrl || "https://www.canbroadinfo.com";
+
   const staticPaths = [
     "",
     "/about",
@@ -20,28 +29,28 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   const entries: MetadataRoute.Sitemap = staticPaths.map((path) => ({
-    url: `${siteConfig.url}${path}`,
+    url: `${baseUrl}${path}`,
     changeFrequency: path === "" ? "weekly" : "monthly",
     priority: path === "" ? 1 : 0.8,
   }));
 
-  for (const d of destinations) {
+  for (const d of destRes.data) {
     entries.push({
-      url: `${siteConfig.url}/destinations/${d.slug}`,
+      url: `${baseUrl}/destinations/${d.slug}`,
       changeFrequency: "monthly",
       priority: 0.75,
     });
   }
-  for (const s of services) {
+  for (const s of svcRes.data) {
     entries.push({
-      url: `${siteConfig.url}/services/${s.slug}`,
+      url: `${baseUrl}/services/${s.slug}`,
       changeFrequency: "monthly",
       priority: 0.7,
     });
   }
-  for (const b of blogPosts) {
+  for (const b of blogRes.data) {
     entries.push({
-      url: `${siteConfig.url}/blog/${b.slug}`,
+      url: `${baseUrl}/blog/${b.slug}`,
       changeFrequency: "monthly",
       priority: 0.65,
     });

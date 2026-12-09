@@ -1,20 +1,35 @@
-import { testimonials } from "@/data/testimonials";
 import { ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { TestimonialSlider } from "@/components/ui/TestimonialSlider";
+import type { PageSectionRecord, Testimonial } from "@/types";
 
-export function TestimonialsSection() {
+interface TestimonialsSectionProps {
+  section?: PageSectionRecord;
+  testimonials: Testimonial[];
+}
+
+export function TestimonialsSection({ section, testimonials }: TestimonialsSectionProps) {
+  const eyebrow = section?.eyebrow ?? "Student Voices";
+  const headingBefore = section?.headingBefore ?? "Student";
+  const headingHighlight = section?.headingHighlight ?? "Success";
+  const headingAfter = section?.headingAfter ?? "Stories";
+  const description =
+    section?.subtitle ??
+    "Hear directly from students who trusted CANBROAD with their applications and visas.";
+  const ctaLabel = section?.ctaPrimaryLabel ?? `Read All ${testimonials.length} Testimonials`;
+  const ctaHref = section?.ctaPrimaryHref ?? "/success-stories";
+
   return (
     <section className="section-pad bg-white">
       <div className="container">
         <Reveal>
           <SectionHeading
-            eyebrow="Student Voices"
-            before="Student"
-            highlight="Success"
-            after="Stories"
-            description="Hear directly from students who trusted CANBROAD with their applications and visas."
+            eyebrow={eyebrow}
+            before={headingBefore}
+            highlight={headingHighlight}
+            after={headingAfter}
+            description={description}
           />
         </Reveal>
 
@@ -25,8 +40,10 @@ export function TestimonialsSection() {
         </Reveal>
 
         <div className="mt-10 flex justify-center">
-          <ButtonLink href="/success-stories" variant="outline" size="lg">
-            Read All {testimonials.length} Testimonials
+          <ButtonLink href={ctaHref} variant="outline" size="lg">
+            {ctaLabel.includes("All Testimonials")
+              ? `Read All ${testimonials.length} Testimonials`
+              : ctaLabel}
           </ButtonLink>
         </div>
       </div>

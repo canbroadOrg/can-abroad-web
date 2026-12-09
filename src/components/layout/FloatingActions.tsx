@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUp, Mail, Phone } from "lucide-react";
-import { contact } from "@/config/site";
-import { whatsappLink } from "@/lib/contact";
+import { buildWhatsappLink } from "@/lib/contact";
 import { cn } from "@/lib/utils";
+import type { PublicContactBundle } from "@/types";
 import { WhatsAppIcon } from "@/components/ui/icons";
 
 const fab =
@@ -15,7 +15,7 @@ const fab =
  * Renders as a compact horizontal row at the bottom-right on mobile (< md) so it never
  * covers middle-right content or stacked footer accordion items, and as a vertical stack on md+.
  */
-export function FloatingActions() {
+export function FloatingActions({ contact }: { contact: PublicContactBundle }) {
   const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
@@ -24,6 +24,8 @@ export function FloatingActions() {
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
+
+  const whatsappHref = buildWhatsappLink(contact.whatsappUrl, contact.whatsappDefaultMessage);
 
   return (
     <div className="pointer-events-none fixed right-3 bottom-3 z-40 flex flex-row items-center gap-2.5 md:right-5 md:bottom-5 md:flex-col md:items-end md:gap-3">
@@ -44,7 +46,7 @@ export function FloatingActions() {
         <ArrowUp className="h-5 w-5" aria-hidden="true" />
       </button>
       <a
-        href={whatsappLink()}
+        href={whatsappHref}
         target="_blank"
         rel="noopener noreferrer"
         aria-label="Chat on WhatsApp"
@@ -53,25 +55,29 @@ export function FloatingActions() {
       >
         <WhatsAppIcon className="h-6 w-6 md:h-7 md:w-7" />
       </a>
-      <a
-        href={contact.primary.tel}
-        aria-label={`Call ${contact.primary.display}`}
-        title="Call us"
-        className={cn(fab, "pointer-events-auto bg-brand-red hover:bg-brand-red-dark md:hidden")}
-      >
-        <Phone className="h-5 w-5" aria-hidden="true" />
-      </a>
-      <a
-        href={`mailto:${contact.email}`}
-        aria-label={`Email ${contact.email}`}
-        title="Email us"
-        className={cn(
-          fab,
-          "pointer-events-auto hidden bg-brand-red hover:bg-brand-red-dark md:flex",
-        )}
-      >
-        <Mail className="h-6 w-6" aria-hidden="true" />
-      </a>
+      {contact.primaryDisplay && (
+        <a
+          href={contact.primaryTel}
+          aria-label={`Call ${contact.primaryDisplay}`}
+          title="Call us"
+          className={cn(fab, "pointer-events-auto bg-brand-red hover:bg-brand-red-dark md:hidden")}
+        >
+          <Phone className="h-5 w-5" aria-hidden="true" />
+        </a>
+      )}
+      {contact.email && (
+        <a
+          href={`mailto:${contact.email}`}
+          aria-label={`Email ${contact.email}`}
+          title="Email us"
+          className={cn(
+            fab,
+            "pointer-events-auto hidden bg-brand-red hover:bg-brand-red-dark md:flex",
+          )}
+        >
+          <Mail className="h-6 w-6" aria-hidden="true" />
+        </a>
+      )}
     </div>
   );
 }

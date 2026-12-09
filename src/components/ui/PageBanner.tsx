@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import type { ImageAsset } from "@/types";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { Highlight } from "@/components/ui/SectionHeading";
 
 export interface Crumb {
@@ -96,7 +97,7 @@ export function PageBanner({
             <div className="hidden lg:block">
               <div className="relative h-60 w-60 overflow-hidden rounded-full border-[10px] border-white/10 shadow-2xl xl:h-72 xl:w-72">
                 <Image
-                  src={image.src}
+                  src={getOptimizedImageSrc(image.src, "hero")}
                   alt={image.alt}
                   fill
                   priority

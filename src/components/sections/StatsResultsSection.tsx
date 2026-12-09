@@ -1,28 +1,47 @@
 import { Building2, Globe, GraduationCap, Users } from "lucide-react";
-import { siteConfig, tourVideo } from "@/config/site";
-import { stats } from "@/data/stats";
 import { CountUp } from "@/components/ui/CountUp";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { VideoFacade } from "@/components/ui/VideoFacade";
+import type { PageSectionRecord, PublicSiteSettings, Stat } from "@/types";
 
 const iconMap = {
+  Building2,
+  Globe,
+  GraduationCap,
+  Users,
   universities: Building2,
   countries: Globe,
   admissions: GraduationCap,
   team: Users,
 } as const;
 
-export function StatsResultsSection() {
+interface StatsResultsSectionProps {
+  section?: PageSectionRecord;
+  stats: Stat[];
+  settings: PublicSiteSettings;
+}
+
+export function StatsResultsSection({ section, stats, settings }: StatsResultsSectionProps) {
+  const eyebrow = section?.eyebrow ?? "Our Track Record";
+  const headingBefore = section?.headingBefore ?? "Real";
+  const headingHighlight = section?.headingHighlight ?? "Results";
+  const headingAfter = section?.headingAfter ?? "\nTrusted. Proven.";
+  const body =
+    section?.body ??
+    `Since its foundation in ${settings.foundedLabel}, CANBROAD has strived to provide students with thorough and ongoing support throughout the study abroad experience.`;
+  const videoCaption = section?.subtitle ?? "Take a Tour — CANBROAD Overview";
+  const youtubeLabel = section?.ctaPrimaryLabel ?? "Watch on YouTube";
+
   return (
     <section className="section-pad bg-surface">
       <div className="container">
         <Reveal>
           <SectionHeading
-            eyebrow="Our Track Record"
-            before="Real"
-            highlight="Results"
-            after={"\nTrusted. Proven."}
+            eyebrow={eyebrow}
+            before={headingBefore}
+            highlight={headingHighlight}
+            after={headingAfter}
           />
         </Reveal>
 
@@ -31,7 +50,8 @@ export function StatsResultsSection() {
             <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-5">
               {stats.map((stat, i) => {
                 const dark = i === 1 || i === 2;
-                const Icon = iconMap[stat.id as keyof typeof iconMap] ?? Globe;
+                const Icon =
+                  iconMap[(stat.iconName ?? stat.id) as keyof typeof iconMap] ?? Globe;
                 return (
                   <div
                     key={stat.id}
@@ -61,7 +81,7 @@ export function StatsResultsSection() {
                           dark ? "text-white" : "text-navy-deep"
                         }`}
                       >
-                        <CountUp value={stat.value} suffix={stat.id === "countries" ? "" : "+"} />
+                        <CountUp value={stat.value} suffix={stat.suffix} />
                       </p>
                       <h3
                         className={`mt-1.5 !text-[0.95rem] !font-medium sm:mt-2 sm:!text-lg md:!text-xl ${
@@ -76,28 +96,25 @@ export function StatsResultsSection() {
               })}
             </div>
 
-            <p className="mt-6 text-base leading-relaxed text-body md:text-lg">
-              Since its foundation in {siteConfig.foundedLabel}, CANBROAD has strived to provide
-              students with thorough and ongoing support throughout the study abroad experience.
-            </p>
+            <p className="mt-6 text-base leading-relaxed text-body md:text-lg">{body}</p>
           </Reveal>
 
           <Reveal direction="right">
             <div className="rounded-3xl border border-line bg-white p-3 shadow-card md:p-4">
               <VideoFacade
-                youtubeId={tourVideo.youtubeId}
-                title="Take a Tour with CANBROAD"
-                watchUrl={tourVideo.watchUrl}
+                youtubeId={settings.tourVideoYoutubeId}
+                title={settings.tourVideoTitle || "Take a Tour with CANBROAD"}
+                watchUrl={settings.tourVideoWatchUrl}
               />
               <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-3 pb-1 text-sm text-muted">
-                <span>Take a Tour — CANBROAD Overview</span>
+                <span>{videoCaption}</span>
                 <a
-                  href={tourVideo.watchUrl}
+                  href={settings.tourVideoWatchUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-11 items-center font-medium text-navy hover:text-brand-red"
                 >
-                  Watch on YouTube &rarr;
+                  {youtubeLabel} &rarr;
                 </a>
               </div>
             </div>
