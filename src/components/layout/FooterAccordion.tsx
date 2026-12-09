@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ChevronDown, ExternalLink, Mail, MapPin, Phone } from "lucide-react";
-import { contact, mapsSearchUrl } from "@/config/site";
-import { whatsappLink } from "@/lib/contact";
+import { buildWhatsappLink } from "@/lib/contact";
 import { cn } from "@/lib/utils";
+import type { PublicContactBundle } from "@/types";
 import { WhatsAppIcon } from "@/components/ui/icons";
 
 export interface FooterAccordionGroup {
@@ -17,6 +17,7 @@ export interface FooterAccordionGroup {
 
 interface FooterAccordionProps {
   groups: FooterAccordionGroup[];
+  contact: PublicContactBundle;
 }
 
 /**
@@ -24,8 +25,9 @@ interface FooterAccordionProps {
  * Uses single-open behaviour, full-width 56px touch rows, rotating chevrons, thin dividers,
  * CSS-grid height transitions, and proper aria-expanded / aria-controls / inert attributes.
  */
-export function FooterAccordion({ groups }: FooterAccordionProps) {
+export function FooterAccordion({ groups, contact }: FooterAccordionProps) {
   const [openId, setOpenId] = useState<string | null>(null);
+  const whatsappHref = buildWhatsappLink(contact.whatsappUrl, contact.whatsappDefaultMessage);
 
   const toggle = (id: string) => {
     setOpenId((curr) => (curr === id ? null : id));
@@ -73,25 +75,29 @@ export function FooterAccordion({ groups }: FooterAccordionProps) {
               <div className="overflow-hidden">
                 {group.kind === "contact" ? (
                   <div className="space-y-3 pb-5 text-sm text-white/85">
-                    <div className="space-y-1">
-                      <a
-                        href={contact.primary.tel}
-                        className="flex min-h-11 items-center gap-2.5 text-base font-medium text-white hover:underline"
-                      >
-                        <Phone className="h-4 w-4 shrink-0 text-brand-red" aria-hidden="true" />
-                        <span>{contact.primary.display} (Primary)</span>
-                      </a>
-                      <a
-                        href={contact.secondary.tel}
-                        className="flex min-h-11 items-center gap-2.5 text-base text-white/85 hover:text-white hover:underline"
-                      >
-                        <Phone className="h-4 w-4 shrink-0 text-white/75" aria-hidden="true" />
-                        <span>{contact.secondary.display}</span>
-                      </a>
-                    </div>
+                    {contact.primaryDisplay && (
+                      <div className="space-y-1">
+                        <a
+                          href={contact.primaryTel}
+                          className="flex min-h-11 items-center gap-2.5 text-base font-medium text-white hover:underline"
+                        >
+                          <Phone className="h-4 w-4 shrink-0 text-brand-red" aria-hidden="true" />
+                          <span>{contact.primaryDisplay} (Primary)</span>
+                        </a>
+                        {contact.secondaryDisplay && (
+                          <a
+                            href={contact.secondaryTel}
+                            className="flex min-h-11 items-center gap-2.5 text-base text-white/85 hover:text-white hover:underline"
+                          >
+                            <Phone className="h-4 w-4 shrink-0 text-white/75" aria-hidden="true" />
+                            <span>{contact.secondaryDisplay}</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
 
                     <a
-                      href={whatsappLink()}
+                      href={whatsappHref}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="flex min-h-11 items-center gap-2.5 text-base text-white/85 hover:text-white hover:underline"
@@ -100,32 +106,36 @@ export function FooterAccordion({ groups }: FooterAccordionProps) {
                       <span>WhatsApp Counselling</span>
                     </a>
 
-                    <a
-                      href={`mailto:${contact.email}`}
-                      className="flex min-h-11 items-center gap-2.5 break-all text-base text-white/85 hover:text-white hover:underline"
-                    >
-                      <Mail className="h-4 w-4 shrink-0 text-white/75" aria-hidden="true" />
-                      <span>{contact.email}</span>
-                    </a>
-
-                    <div className="pt-1">
-                      <address className="flex items-start gap-2.5 text-sm leading-relaxed text-white/80 not-italic">
-                        <MapPin className="mt-1 h-4 w-4 shrink-0 text-white/75" aria-hidden="true" />
-                        <span>
-                          <strong className="block font-medium text-white">{contact.address.name}</strong>
-                          {contact.address.lines.join(", ")}
-                        </span>
-                      </address>
+                    {contact.email && (
                       <a
-                        href={mapsSearchUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="mt-2 inline-flex min-h-11 items-center gap-1.5 pl-6 text-sm font-medium text-white underline underline-offset-4 hover:text-white/90"
+                        href={`mailto:${contact.email}`}
+                        className="flex min-h-11 items-center gap-2.5 break-all text-base text-white/85 hover:text-white hover:underline"
                       >
-                        <span>View Office on Map</span>
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Mail className="h-4 w-4 shrink-0 text-white/75" aria-hidden="true" />
+                        <span>{contact.email}</span>
                       </a>
-                    </div>
+                    )}
+
+                    {contact.officeLines.length > 0 && (
+                      <div className="pt-1">
+                        <address className="flex items-start gap-2.5 text-sm leading-relaxed text-white/80 not-italic">
+                          <MapPin className="mt-1 h-4 w-4 shrink-0 text-white/75" aria-hidden="true" />
+                          <span>
+                            <strong className="block font-medium text-white">{contact.officeName}</strong>
+                            {contact.officeLines.join(", ")}
+                          </span>
+                        </address>
+                        <a
+                          href={contact.mapsSearchUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-2 inline-flex min-h-11 items-center gap-1.5 pl-6 text-sm font-medium text-white underline underline-offset-4 hover:text-white/90"
+                        >
+                          <span>View Office on Map</span>
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <ul className="space-y-0.5 pb-4">

@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import { Outfit, Playfair_Display } from "next/font/google";
-import { siteConfig } from "@/config/site";
-import { Header } from "@/components/layout/Header";
-import { Footer, HotlineBar } from "@/components/layout/Footer";
-import { FloatingActions } from "@/components/layout/FloatingActions";
+import { getPublicSiteSettings } from "@/lib/queries/settings";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -20,30 +18,40 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteConfig.url),
-  title: {
-    default: `${siteConfig.name} | Overseas Education Consultancy`,
-    template: `%s | ${siteConfig.name}`,
-  },
-  description: siteConfig.description,
-  openGraph: {
-    type: "website",
-    locale: siteConfig.locale,
-    siteName: siteConfig.name,
-    title: `${siteConfig.name} | ${siteConfig.tagline}`,
-    description: siteConfig.description,
-    images: [{ url: "/images/hero/graduation.jpg", alt: `${siteConfig.name} overseas education consultancy` }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: `${siteConfig.name} | ${siteConfig.tagline}`,
-    description: siteConfig.description,
-    images: ["/images/hero/graduation.jpg"],
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { data: settings } = await getPublicSiteSettings();
+  const baseUrl = settings.siteUrl || "https://www.canbroadinfo.com";
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+  return {
+    metadataBase: new URL(baseUrl),
+    title: {
+      default: `${settings.companyName} | Overseas Education Consultancy`,
+      template: `%s | ${settings.companyName}`,
+    },
+    description: settings.companyDescription,
+    openGraph: {
+      type: "website",
+      locale: settings.locale || "en_IN",
+      siteName: settings.companyName,
+      title: `${settings.companyName} | ${settings.tagline}`,
+      description: settings.companyDescription,
+      images: [
+        {
+          url: "/images/hero/graduation.jpg",
+          alt: `${settings.companyName} overseas education consultancy`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${settings.companyName} | ${settings.tagline}`,
+      description: settings.companyDescription,
+      images: ["/images/hero/graduation.jpg"],
+    },
+  };
+}
+
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${outfit.variable} ${playfair.variable} antialiased`}>
       <body className="flex min-h-screen flex-col bg-white text-body">
@@ -53,13 +61,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to main content
         </a>
-        <Header />
-        <main id="main-content" className="flex-1">
-          {children}
-        </main>
-        <HotlineBar />
-        <Footer />
-        <FloatingActions />
+        {children}
       </body>
     </html>
   );

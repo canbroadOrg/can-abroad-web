@@ -1,0 +1,162 @@
+import type { Metadata } from "next";
+import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
+import { getPublicShellData } from "@/lib/queries/navigation";
+import { getActiveDestinations } from "@/lib/queries/destinations";
+import { getActiveServices } from "@/lib/queries/services";
+import { getActiveStats, indexStats } from "@/lib/queries/statistics";
+import { getActiveTestimonials } from "@/lib/queries/testimonials";
+import { getActiveStudyLevels, getActiveStudyAreas } from "@/lib/queries/courses";
+import { getFeaturedIntakes } from "@/lib/queries/intakes";
+import { getPublishedBlogPosts } from "@/lib/queries/blogs";
+import { getActiveEvents } from "@/lib/queries/events";
+import { getPrimaryOffice } from "@/lib/queries/offices";
+import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
+import { HeroSection } from "@/components/sections/HeroSection";
+import { DestinationsSection } from "@/components/sections/DestinationsSection";
+import { StatsResultsSection } from "@/components/sections/StatsResultsSection";
+import { TestimonialsSection } from "@/components/sections/TestimonialsSection";
+import { ServicesSection } from "@/components/sections/ServicesSection";
+import { PartnersAboutSection } from "@/components/sections/PartnersAboutSection";
+import { CoursesCtaSection } from "@/components/sections/CoursesCtaSection";
+import { IntakesSection } from "@/components/sections/IntakesSection";
+import { BlogAndUpdatesSection } from "@/components/sections/BlogAndUpdatesSection";
+import { OfficeContactSection } from "@/components/sections/OfficeContactSection";
+
+export async function generateMetadata(): Promise<Metadata> {
+  return buildRouteMetadataFromDb(
+    "/",
+    "CANBROAD | Overseas Education Consultancy in Calicut, Kerala",
+    "CANBROAD helps ambitious students pursue study abroad opportunities across the UK, Canada, France, Australia, USA, Germany, Switzerland and Poland with counselling, applications, visa and accommodation guidance.",
+  );
+}
+
+export default async function HomePage() {
+  const [
+    shell,
+    sectionsRes,
+    destRes,
+    svcRes,
+    statsRes,
+    testimonialsRes,
+    levelsRes,
+    areasRes,
+    intakesRes,
+    blogsRes,
+    eventsRes,
+    officeRes,
+  ] = await Promise.all([
+    getPublicShellData(),
+    getActivePageSections("home"),
+    getActiveDestinations(),
+    getActiveServices(),
+    getActiveStats(),
+    getActiveTestimonials(),
+    getActiveStudyLevels(),
+    getActiveStudyAreas(),
+    getFeaturedIntakes(),
+    getPublishedBlogPosts(),
+    getActiveEvents(),
+    getPrimaryOffice(),
+  ]);
+
+  const anyDbFailure =
+    !shell.dbAvailable ||
+    !sectionsRes.dbAvailable ||
+    !destRes.dbAvailable ||
+    !svcRes.dbAvailable ||
+    !statsRes.dbAvailable;
+
+  if (anyDbFailure) {
+    return (
+      <section className="section-pad bg-white pt-32">
+        <div className="container">
+          <DatabaseUnavailableNotice />
+        </div>
+      </section>
+    );
+  }
+
+  const sections = sectionsRes.data.map;
+  const stats = statsRes.data;
+  const statsMap = indexStats(stats);
+  const destinations = destRes.data;
+  const services = svcRes.data;
+  const studyLevelNames = levelsRes.data.map((l) => l.name);
+
+  const isSectionVisible = (key: string) =>
+    sections[key] ? sections[key].isActive : true;
+
+  return (
+    <>
+      {isSectionVisible("hero") && (
+        <HeroSection
+          section={sections.hero}
+          destinations={destinations}
+          services={services}
+          statsMap={statsMap}
+          settings={shell.settings}
+          contact={shell.contact}
+        />
+      )}
+      {isSectionVisible("destinations") && (
+        <DestinationsSection section={sections.destinations} destinations={destinations} />
+      )}
+      {isSectionVisible("stats") && (
+        <StatsResultsSection section={sections.stats} stats={stats} settings={shell.settings} />
+      )}
+      {isSectionVisible("testimonials") && (
+        <TestimonialsSection
+          section={sections.testimonials}
+          testimonials={testimonialsRes.data}
+        />
+      )}
+      {isSectionVisible("services") && (
+        <ServicesSection
+          section={sections.services}
+          services={services}
+          contact={shell.contact}
+        />
+      )}
+      {isSectionVisible("partners_about") && (
+        <PartnersAboutSection
+          section={sections.partners_about}
+          statsMap={statsMap}
+          settings={shell.settings}
+        />
+      )}
+      {isSectionVisible("courses_cta") && (
+        <CoursesCtaSection
+          section={sections.courses_cta}
+          studyAreas={areasRes.data}
+          contact={shell.contact}
+        />
+      )}
+      {isSectionVisible("intakes") && (
+        <IntakesSection
+          section={sections.intakes}
+          featuredIntakes={intakesRes.data}
+          destinations={destinations}
+          intakeDisclaimer={shell.settings.intakeDisclaimer}
+        />
+      )}
+      {isSectionVisible("blog_events") && (
+        <BlogAndUpdatesSection
+          section={sections.blog_events}
+          posts={blogsRes.data}
+          events={eventsRes.data}
+          office={officeRes.data}
+          contact={shell.contact}
+        />
+      )}
+      {isSectionVisible("office_contact") && (
+        <OfficeContactSection
+          section={sections.office_contact}
+          office={officeRes.data}
+          contact={shell.contact}
+          destinations={destinations}
+          studyLevels={studyLevelNames}
+        />
+      )}
+    </>
+  );
+}

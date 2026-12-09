@@ -1,22 +1,83 @@
 import Image from "next/image";
 import { Phone } from "lucide-react";
-import { contact } from "@/config/site";
-import { destinations } from "@/data/destinations";
-import { services } from "@/data/services";
-import { getStat } from "@/data/stats";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { WaveBackdrop } from "@/components/ui/PageBanner";
 import { Highlight } from "@/components/ui/SectionHeading";
+import type {
+  Destination,
+  PageSectionRecord,
+  PublicContactBundle,
+  PublicSiteSettings,
+  Service,
+  Stat,
+} from "@/types";
 
-const tickerItems = [
-  ...destinations.map((d) => ({ text: d.name, kind: "destination" as const })),
-  ...services.map((s) => ({ text: s.shortTitle, kind: "service" as const })),
-];
+interface HeroSectionProps {
+  section?: PageSectionRecord;
+  destinations: Destination[];
+  services: Service[];
+  statsMap: Record<string, Stat>;
+  settings: PublicSiteSettings;
+  contact: PublicContactBundle;
+}
 
-export function HeroSection() {
-  const admissions = getStat("admissions");
-  const universities = getStat("universities");
-  const countries = getStat("countries");
+function Lines({ text }: { text: string }) {
+  const parts = text.split("\n");
+  return (
+    <>
+      {parts.map((part, i) => (
+        <span key={i}>
+          {i > 0 && <br className={i === 1 ? "hidden sm:block" : undefined} />}
+          {part}
+        </span>
+      ))}
+    </>
+  );
+}
+
+export function HeroSection({
+  section,
+  destinations,
+  services,
+  statsMap,
+  settings,
+  contact,
+}: HeroSectionProps) {
+  const admissions = statsMap.admissions ?? { value: 700, suffix: "+", label: "Admissions" };
+  const universities = statsMap.universities ?? {
+    value: 500,
+    suffix: "+",
+    label: "Partner Universities",
+  };
+  const countries = statsMap.countries ?? { value: 8, suffix: "", label: "Countries" };
+
+  const tickerItems = [
+    ...destinations.map((d) => ({ text: d.name, kind: "destination" as const })),
+    ...services.map((s) => ({ text: s.shortTitle, kind: "service" as const })),
+  ];
+
+  const eyebrow = section?.eyebrow ?? settings.tagline;
+  const headingBefore = section?.headingBefore ?? "Your Global Education\nJourney Starts";
+  const headingHighlight = section?.headingHighlight ?? "Here.";
+  const body =
+    section?.body ??
+    "Since April 2021, CANBROAD has supported ambitious students with course advice, counselling, university applications, visa assistance and accommodation across 8 study destinations.";
+  const ctaPrimaryLabel = section?.ctaPrimaryLabel ?? "Free Counselling";
+  const ctaPrimaryHref = section?.ctaPrimaryHref ?? "/contact#enquiry";
+  const ctaSecondaryLabel = section?.ctaSecondaryLabel ?? "Explore Destinations";
+  const ctaSecondaryHref = section?.ctaSecondaryHref ?? "/destinations";
+  const heroImageUrl = section?.imageUrl ?? "/images/hero/hero-student.jpg";
+  const heroImageAlt =
+    section?.imageAlt ?? "Smiling international student holding a passport and boarding pass";
+  const extra = section?.extraJson ?? {};
+  const badgeLabel = typeof extra.badgeLabel === "string" ? extra.badgeLabel : "Since 2021";
+  const quickStatsSuffix =
+    typeof extra.quickStatsSuffix === "string"
+      ? extra.quickStatsSuffix
+      : "Trusted Guidance Across";
+  const hotlineButtonLabel =
+    typeof extra.hotlineButtonLabel === "string" ? extra.hotlineButtonLabel : "Direct Hotline";
 
   return (
     <div className="bg-white">
@@ -36,24 +97,26 @@ export function HeroSection() {
           <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
             <div className="animate-[hero-in_0.85s_cubic-bezier(0.22,1,0.36,1)_both] md:pl-4 xl:pl-16">
               <p className="mb-2.5 text-sm font-light tracking-wide text-white/85 sm:mb-3 sm:text-base md:text-2xl">
-                Navigating Your Global Education Journey
+                {eyebrow}
               </p>
               <h1 className="!text-white [text-wrap:balance]">
-                Your Global Education <br className="hidden sm:block" />
-                Journey Starts{" "}
-                <Highlight className="!text-white">Here.</Highlight>
+                <Lines text={headingBefore} />{" "}
+                <Highlight className="!text-white">{headingHighlight}</Highlight>
               </h1>
               <p className="mt-4 max-w-xl text-[0.95rem] leading-relaxed text-white/85 sm:mt-5 sm:text-base md:text-lg">
-                Since April 2021, CANBROAD has supported ambitious students with course advice,
-                counselling, university applications, visa assistance and accommodation across 8
-                study destinations.
+                {body}
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-                <ButtonLink href="/contact#enquiry" variant="accent" size="lg" className="w-full sm:w-auto">
-                  Free Counselling
+                <ButtonLink href={ctaPrimaryHref} variant="accent" size="lg" className="w-full sm:w-auto">
+                  {ctaPrimaryLabel}
                 </ButtonLink>
-                <ButtonLink href="/destinations" variant="outline-light" size="lg" className="w-full sm:w-auto">
-                  Explore Destinations
+                <ButtonLink
+                  href={ctaSecondaryHref}
+                  variant="outline-light"
+                  size="lg"
+                  className="w-full sm:w-auto"
+                >
+                  {ctaSecondaryLabel}
                 </ButtonLink>
               </div>
             </div>
@@ -65,8 +128,8 @@ export function HeroSection() {
               />
               <div className="relative aspect-[4/4.3] w-full overflow-hidden rounded-full border-[8px] border-white/15 bg-surface shadow-2xl sm:border-[10px]">
                 <Image
-                  src="/images/hero/hero-student.jpg"
-                  alt="Smiling international student holding a passport and boarding pass"
+                  src={getOptimizedImageSrc(heroImageUrl, "hero")}
+                  alt={heroImageAlt}
                   fill
                   priority
                   sizes="(min-width: 1024px) 420px, 340px"
@@ -74,9 +137,12 @@ export function HeroSection() {
                 />
               </div>
               <div className="absolute -bottom-3 left-2 rounded-2xl border border-line bg-white px-3.5 py-2 text-navy-deep shadow-lg sm:-bottom-2 sm:-left-4 sm:px-4 sm:py-2.5">
-                <p className="!text-[0.7rem] font-medium tracking-wider text-brand-red uppercase sm:!text-xs">Since 2021</p>
+                <p className="!text-[0.7rem] font-medium tracking-wider text-brand-red uppercase sm:!text-xs">
+                  {badgeLabel}
+                </p>
                 <p className="!text-xs font-medium text-navy-deep sm:!text-sm">
-                  {universities.value}+ Partner Universities
+                  {universities.value}
+                  {universities.suffix} {universities.label}
                 </p>
               </div>
             </div>
@@ -84,13 +150,14 @@ export function HeroSection() {
         </div>
       </section>
 
-      {/* Quick stats & hotline strip (matches reference band directly below hero) */}
+      {/* Quick stats & hotline strip */}
       <div className="container">
         <div className="flex flex-col items-center justify-between gap-4 py-5 md:flex-row">
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-center text-base font-light text-navy-deep sm:gap-x-4 sm:text-lg md:justify-start md:text-left md:text-2xl">
             <span className="inline-flex items-baseline gap-1.5">
               <strong className="font-accent font-semibold italic text-navy">
-                {admissions.value}+
+                {admissions.value}
+                {admissions.suffix}
               </strong>
               <span>{admissions.label}</span>
             </span>
@@ -99,7 +166,8 @@ export function HeroSection() {
             </span>
             <span className="inline-flex items-baseline gap-1.5">
               <strong className="font-accent font-semibold italic text-navy">
-                {universities.value}+
+                {universities.value}
+                {universities.suffix}
               </strong>
               <span>{universities.label}</span>
             </span>
@@ -107,50 +175,53 @@ export function HeroSection() {
               |
             </span>
             <span>
-              Trusted Guidance Across{" "}
+              {quickStatsSuffix}{" "}
               <strong className="font-accent font-semibold italic text-navy">
-                {countries.value} Countries
+                {countries.value}
+                {countries.suffix} {countries.label}
               </strong>
             </span>
           </div>
 
           <ButtonAnchor
-            href={contact.primary.tel}
+            href={contact.primaryTel}
             variant="primary"
             size="lg"
             className="w-full max-w-xs md:w-auto md:!rounded-[20px] md:!text-2xl"
           >
             <Phone className="h-5 w-5 md:h-6 md:w-6" aria-hidden="true" />
-            Direct Hotline
+            {hotlineButtonLabel}
           </ButtonAnchor>
         </div>
       </div>
 
-      {/* Infinite marquee strip of CANBROAD's verified destinations & services */}
-      <div className="overflow-hidden border-y border-line bg-white py-5">
-        <div className="flex w-max animate-[marquee_40s_linear_infinite] items-center">
-          {[0, 1].map((dup) => (
-            <div key={dup} className="flex items-center" aria-hidden={dup === 1 || undefined}>
-              {tickerItems.map((item) => (
-                <span
-                  key={`${dup}-${item.text}`}
-                  className="mx-5 inline-flex items-center gap-3 text-base font-normal text-navy-deep md:mx-8 md:text-lg"
-                >
+      {/* Infinite marquee strip of CANBROAD's active destinations & services */}
+      {tickerItems.length > 0 && (
+        <div className="overflow-hidden border-y border-line bg-white py-5">
+          <div className="flex w-max animate-[marquee_40s_linear_infinite] items-center">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex items-center" aria-hidden={dup === 1 || undefined}>
+                {tickerItems.map((item) => (
                   <span
-                    aria-hidden="true"
-                    className={
-                      item.kind === "destination"
-                        ? "h-2 w-2 rounded-full bg-brand-red"
-                        : "h-2 w-2 rounded-full bg-navy"
-                    }
-                  />
-                  {item.text}
-                </span>
-              ))}
-            </div>
-          ))}
+                    key={`${dup}-${item.text}`}
+                    className="mx-5 inline-flex items-center gap-3 text-base font-normal text-navy-deep md:mx-8 md:text-lg"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={
+                        item.kind === "destination"
+                          ? "h-2 w-2 rounded-full bg-brand-red"
+                          : "h-2 w-2 rounded-full bg-navy"
+                      }
+                    />
+                    {item.text}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

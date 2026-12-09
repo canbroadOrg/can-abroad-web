@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { BlogPost } from "@/types";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { cn } from "@/lib/utils";
 
 interface BlogCardProps {
@@ -36,7 +37,7 @@ export function BlogCard({ post, layout = "horizontal", className }: BlogCardPro
           )}
         >
           <Image
-            src={post.image.src}
+            src={getOptimizedImageSrc(post.image.src, "card")}
             alt={post.image.alt}
             fill
             sizes="(min-width: 768px) 35vw, 100vw"

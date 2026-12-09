@@ -1,28 +1,35 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
-import { contact, mapsSearchUrl, siteConfig, tourVideo } from "@/config/site";
-import { footerLinks } from "@/data/navigation";
-import { whatsappLink } from "@/lib/contact";
+import { buildWhatsappLink } from "@/lib/contact";
 import { ButtonAnchor } from "@/components/ui/Button";
 import { WhatsAppIcon, YouTubeIcon } from "@/components/ui/icons";
 import { FooterAccordion, type FooterAccordionGroup } from "@/components/layout/FooterAccordion";
+import type { PublicContactBundle, PublicSiteSettings } from "@/types";
+
+interface HotlineBarProps {
+  settings: PublicSiteSettings;
+  contact: PublicContactBundle;
+}
 
 /** Dark call-to-action strip shown above the footer on every page (as in the reference). */
-export function HotlineBar() {
+export function HotlineBar({ settings, contact }: HotlineBarProps) {
+  const whatsappHref = buildWhatsappLink(contact.whatsappUrl, contact.whatsappDefaultMessage);
+
   return (
     <div className="bg-navy-ink">
       <div className="container flex flex-col items-center justify-between gap-4 py-5 lg:flex-row lg:py-6">
         <p className="text-center text-base font-light text-white md:text-2xl lg:text-left xl:text-3xl">
-          <span className="font-accent font-semibold">Not sure where to start?</span> We&rsquo;ve got you.
+          <span className="font-accent font-semibold">{settings.hotlineHeadlinePrefix}</span>{" "}
+          {settings.hotlineHeadlineSuffix}
         </p>
         <div className="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row lg:shrink-0">
-          <ButtonAnchor href={contact.primary.tel} variant="accent" size="md" className="md:!px-6">
+          <ButtonAnchor href={contact.primaryTel} variant="accent" size="md" className="md:!px-6">
             <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
             Direct Hotline
           </ButtonAnchor>
           <ButtonAnchor
-            href={whatsappLink()}
+            href={whatsappHref}
             target="_blank"
             rel="noopener noreferrer"
             variant="outline-light"
@@ -58,34 +65,42 @@ function LinkColumn({ title, links }: { title: string; links: { label: string; h
   );
 }
 
-const verifiedChannels = [
-  {
-    label: `Call CANBROAD on ${contact.primary.display}`,
-    href: contact.primary.tel,
-    Icon: Phone,
-    external: false,
-  },
-  {
-    label: "Chat with CANBROAD on WhatsApp",
-    href: whatsappLink(),
-    Icon: WhatsAppIcon,
-    external: true,
-  },
-  {
-    label: `Email CANBROAD at ${contact.email}`,
-    href: `mailto:${contact.email}`,
-    Icon: Mail,
-    external: false,
-  },
-  {
-    label: "Watch CANBROAD overview on YouTube",
-    href: tourVideo.watchUrl,
-    Icon: YouTubeIcon,
-    external: true,
-  },
-];
+function BrandSocialRow({ contact }: { contact: PublicContactBundle }) {
+  const whatsappHref = buildWhatsappLink(contact.whatsappUrl, contact.whatsappDefaultMessage);
 
-function BrandSocialRow() {
+  const verifiedChannels = [
+    contact.primaryDisplay
+      ? {
+          label: `Call CANBROAD on ${contact.primaryDisplay}`,
+          href: contact.primaryTel,
+          Icon: Phone,
+          external: false,
+        }
+      : null,
+    {
+      label: "Chat with CANBROAD on WhatsApp",
+      href: whatsappHref,
+      Icon: WhatsAppIcon,
+      external: true,
+    },
+    contact.email
+      ? {
+          label: `Email CANBROAD at ${contact.email}`,
+          href: `mailto:${contact.email}`,
+          Icon: Mail,
+          external: false,
+        }
+      : null,
+    contact.tourWatchUrl && contact.tourWatchUrl !== "#"
+      ? {
+          label: "Watch CANBROAD overview on YouTube",
+          href: contact.tourWatchUrl,
+          Icon: YouTubeIcon,
+          external: true,
+        }
+      : null,
+  ].filter((c): c is NonNullable<typeof c> => Boolean(c));
+
   return (
     <div className="mt-5 flex flex-wrap items-center gap-3">
       {verifiedChannels.map(({ label, href, Icon, external }) => (
@@ -105,14 +120,24 @@ function BrandSocialRow() {
   );
 }
 
-const mobileGroups: FooterAccordionGroup[] = [
-  { id: "explore", title: "Explore", links: footerLinks.explore },
-  { id: "destinations", title: "Study Destinations", links: footerLinks.destinations },
-  { id: "services", title: "Our Services", links: footerLinks.services },
-  { id: "contact", title: "Contact Information", kind: "contact" },
-];
+interface FooterProps {
+  footerLinks: {
+    explore: { label: string; href: string }[];
+    destinations: { label: string; href: string }[];
+    services: { label: string; href: string }[];
+  };
+  settings: PublicSiteSettings;
+  contact: PublicContactBundle;
+}
 
-export function Footer() {
+export function Footer({ footerLinks, settings, contact }: FooterProps) {
+  const mobileGroups: FooterAccordionGroup[] = [
+    { id: "explore", title: "Explore", links: footerLinks.explore },
+    { id: "destinations", title: "Study Destinations", links: footerLinks.destinations },
+    { id: "services", title: "Our Services", links: footerLinks.services },
+    { id: "contact", title: "Contact Information", kind: "contact" },
+  ];
+
   return (
     <footer className="relative overflow-hidden bg-navy-deep text-white">
       <div
@@ -124,23 +149,22 @@ export function Footer() {
         {/* ======================== MOBILE FOOTER (< md) ======================== */}
         <div className="md:hidden">
           <div className="pb-8">
-            <Link href="/" aria-label="CANBROAD - home" className="inline-block">
+            <Link href="/" aria-label={`${settings.companyName} - home`} className="inline-block">
               <Image
                 src="/images/branding/canbroad-logo-white.png"
-                alt="CANBROAD"
+                alt={settings.companyName}
                 width={757}
                 height={603}
                 className="h-20 w-auto"
               />
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/80">
-              Since {siteConfig.foundedLabel}, CANBROAD has given students thorough and ongoing
-              support throughout the study abroad experience.
+              {settings.footerAboutText}
             </p>
-            <BrandSocialRow />
+            <BrandSocialRow contact={contact} />
           </div>
 
-          <FooterAccordion groups={mobileGroups} />
+          <FooterAccordion groups={mobileGroups} contact={contact} />
         </div>
 
         {/* ======================== DESKTOP / TABLET FOOTER (>= md) ======================== */}
@@ -154,13 +178,19 @@ export function Footer() {
               <div>
                 <h2 className="mb-2 !text-2xl !font-normal text-white lg:!text-[1.75rem]">Phone</h2>
                 <p className="text-base leading-7 text-white/90 lg:text-lg lg:leading-8">
-                  <a href={contact.primary.tel} className="hover:text-white hover:underline">
-                    {contact.primary.display}
-                  </a>
-                  <br />
-                  <a href={contact.secondary.tel} className="hover:text-white hover:underline">
-                    {contact.secondary.display}
-                  </a>
+                  {contact.primaryDisplay && (
+                    <a href={contact.primaryTel} className="hover:text-white hover:underline">
+                      {contact.primaryDisplay}
+                    </a>
+                  )}
+                  {contact.secondaryDisplay && (
+                    <>
+                      <br />
+                      <a href={contact.secondaryTel} className="hover:text-white hover:underline">
+                        {contact.secondaryDisplay}
+                      </a>
+                    </>
+                  )}
                 </p>
               </div>
             </div>
@@ -172,9 +202,11 @@ export function Footer() {
               <div className="min-w-0">
                 <h2 className="mb-2 !text-2xl !font-normal text-white lg:!text-[1.75rem]">Email</h2>
                 <p className="text-base leading-7 break-words text-white/90 lg:text-lg lg:leading-8">
-                  <a href={`mailto:${contact.email}`} className="hover:text-white hover:underline">
-                    {contact.email}
-                  </a>
+                  {contact.email && (
+                    <a href={`mailto:${contact.email}`} className="hover:text-white hover:underline">
+                      {contact.email}
+                    </a>
+                  )}
                 </p>
               </div>
             </div>
@@ -189,13 +221,13 @@ export function Footer() {
                 </h2>
                 <address className="text-base leading-7 text-white/90 not-italic lg:text-lg lg:leading-8">
                   <a
-                    href={mapsSearchUrl}
+                    href={contact.mapsSearchUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:underline"
                   >
-                    {contact.address.name}
-                    {contact.address.lines.map((line) => (
+                    {contact.officeName}
+                    {contact.officeLines.map((line) => (
                       <span key={line} className="block">
                         {line}
                       </span>
@@ -209,20 +241,19 @@ export function Footer() {
           {/* Link columns: 3 balanced columns at md (768px-1023px), 4 columns at lg (1024px+) */}
           <div className="grid gap-10 py-10 md:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1.3fr] lg:py-12">
             <div className="md:col-span-3 lg:col-span-1">
-              <Link href="/" aria-label="CANBROAD - home" className="inline-block">
+              <Link href="/" aria-label={`${settings.companyName} - home`} className="inline-block">
                 <Image
                   src="/images/branding/canbroad-logo-white.png"
-                  alt="CANBROAD"
+                  alt={settings.companyName}
                   width={757}
                   height={603}
                   className="h-24 w-auto"
                 />
               </Link>
               <p className="mt-5 max-w-sm text-[0.95rem] leading-relaxed text-white/75">
-                Since {siteConfig.foundedLabel}, CANBROAD has given students thorough and ongoing
-                support throughout the study abroad experience.
+                {settings.footerAboutText}
               </p>
-              <BrandSocialRow />
+              <BrandSocialRow contact={contact} />
             </div>
             <LinkColumn title="Explore" links={footerLinks.explore} />
             <LinkColumn title="Study Destinations" links={footerLinks.destinations} />
@@ -234,8 +265,8 @@ export function Footer() {
       {/* Bottom copyright bar: centered on mobile, clear of floating buttons at every breakpoint */}
       <div className="border-t border-white/15 md:border-t">
         <div className="container flex flex-col items-center justify-between gap-2 pt-6 pb-20 text-center text-sm text-white/75 md:flex-row md:py-6 md:pr-24 md:text-left md:text-base lg:pr-28">
-          <p>&copy; {siteConfig.name}. All rights reserved.</p>
-          <p>Overseas education consultancy &middot; Calicut, Kerala</p>
+          <p>{settings.footerCopyrightText}</p>
+          <p>{settings.footerBottomTagline}</p>
         </div>
       </div>
     </footer>

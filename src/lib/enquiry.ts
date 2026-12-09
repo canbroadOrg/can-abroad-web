@@ -4,6 +4,7 @@ export interface FieldErrors {
   name?: string;
   email?: string;
   phone?: string;
+  message?: string;
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -18,37 +19,59 @@ export function isValidPhone(value: string): boolean {
 
 export function validateEnquiry(values: EnquiryPayload): FieldErrors {
   const errors: FieldErrors = {};
-  const name = values.name.trim();
+  const name = (values.name ?? "").trim();
   if (!name) errors.name = "Please enter your full name.";
   else if (name.length < 2) errors.name = "Your name should be at least 2 characters.";
+  else if (name.length > 140) errors.name = "Name must be 140 characters or fewer.";
 
-  const email = values.email.trim();
+  const email = (values.email ?? "").trim();
   if (!email) errors.email = "Please enter your email address.";
-  else if (!EMAIL_RE.test(email)) errors.email = "Enter a valid email address, e.g. name@example.com.";
+  else if (email.length > 190 || !EMAIL_RE.test(email))
+    errors.email = "Enter a valid email address, e.g. name@example.com.";
 
-  const phone = values.phone.trim();
+  const phone = (values.phone ?? "").trim();
   if (!phone) errors.phone = "Please enter your phone number.";
   else if (!isValidPhone(phone))
     errors.phone = "Enter a valid phone number with 10-15 digits (country code optional).";
 
+  const message = (values.message ?? "").trim();
+  if (message.length > 2000) {
+    errors.message = "Message must be 2000 characters or fewer.";
+  }
+
   return errors;
 }
 
-/**
- * FRONTEND-ONLY STUB.
- *
- * Nothing is transmitted, stored or emailed. When the Node.js backend is ready,
- * replace the body with a `fetch("/api/enquiries", { method: "POST", ... })` call
- * and return `{ ok, mode: "live", message }`. The EnquiryForm already handles
- * both `demo` and `live` results, so no UI changes should be required.
- */
 export async function submitEnquiry(payload: EnquiryPayload): Promise<EnquiryResult> {
-  void payload;
-  await new Promise((resolve) => setTimeout(resolve, 600));
+  const response = await fetch("/api/enquiries", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  let data: Partial<EnquiryResult> | null = null;
+  try {
+    data = (await response.json()) as Partial<EnquiryResult>;
+  } catch {
+    data = null;
+  }
+
+  if (!response.ok || !data?.ok) {
+    return {
+      ok: false,
+      mode: "live",
+      message:
+        data?.message ||
+        "We could not submit your enquiry right now. Please try again or call our hotline directly.",
+    };
+  }
+
   return {
     ok: true,
-    mode: "demo",
+    mode: "live",
+    enquiryId: data.enquiryId,
     message:
-      "Demo mode: this form is not connected to a backend yet, so your details were not sent or saved.",
+      data.message ||
+      "Thank you! Your study abroad enquiry has been received by our Calicut counselling team.",
   };
 }

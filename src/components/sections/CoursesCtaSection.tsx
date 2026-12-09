@@ -1,11 +1,11 @@
 import Image from "next/image";
 import Link from "next/link";
 import { BookOpen, Briefcase, Compass, Cpu, FlaskConical, Palette, Phone } from "lucide-react";
-import { contact } from "@/config/site";
-import { studyAreas } from "@/data/catalog";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import type { PageSectionRecord, PublicContactBundle, StudyArea } from "@/types";
 
 const areaIcons = {
   business: Briefcase,
@@ -13,24 +13,69 @@ const areaIcons = {
   humanities: BookOpen,
   sciences: FlaskConical,
   arts: Palette,
+  Briefcase,
+  Cpu,
+  BookOpen,
+  FlaskConical,
+  Palette,
+  Compass,
 } as const;
 
-export function CoursesCtaSection() {
+interface CoursesCtaSectionProps {
+  section?: PageSectionRecord;
+  studyAreas: StudyArea[];
+  contact: PublicContactBundle;
+}
+
+function Lines({ text }: { text: string }) {
+  const parts = text.split("\n");
+  return (
+    <>
+      {parts.map((part, i) => (
+        <span key={i}>
+          {i > 0 && <br />}
+          {part}
+        </span>
+      ))}
+    </>
+  );
+}
+
+export function CoursesCtaSection({ section, studyAreas, contact }: CoursesCtaSectionProps) {
+  const eyebrow = section?.eyebrow ?? "Academic Disciplines";
+  const headingBefore = section?.headingBefore ?? "Explore";
+  const headingHighlight = section?.headingHighlight ?? "Study Areas";
+  const subtitle =
+    section?.subtitle ??
+    "Discover undergraduate (UG) and postgraduate (PG) pathways across major disciplines offered in our 8 study destinations.";
+  const ctaLabel = section?.ctaPrimaryLabel ?? "Find Your Course";
+  const ctaHref = section?.ctaPrimaryHref ?? "/courses";
+  const bannerTitle = section?.headingFull ?? "Not Sure\nWhich Course to Take?";
+  const bannerSecondaryLabel = section?.ctaSecondaryLabel ?? "Book Counselling";
+  const bannerSecondaryHref = section?.ctaSecondaryHref ?? "/contact#enquiry";
+  const bannerImage = section?.imageUrl ?? "/images/offices/counselling.jpg";
+  const bannerImageAlt =
+    section?.imageAlt ?? "CANBROAD counsellor guiding a student in a modern counselling office";
+  const extra = section?.extraJson ?? {};
+  const bannerCallLabel =
+    typeof extra.bannerCallLabel === "string" ? extra.bannerCallLabel : "Take a Free Call";
+
   return (
     <section className="section-pad bg-soft">
       <div className="container">
         <Reveal>
           <SectionHeading
-            eyebrow="Academic Disciplines"
-            before="Explore"
-            highlight="Study Areas"
-            description="Discover undergraduate (UG) and postgraduate (PG) pathways across major disciplines offered in our 8 study destinations."
+            eyebrow={eyebrow}
+            before={headingBefore}
+            highlight={headingHighlight}
+            description={subtitle}
           />
         </Reveal>
 
         <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 md:mt-20 md:grid-cols-3 lg:grid-cols-5">
           {studyAreas.map((area, i) => {
-            const Icon = areaIcons[area.slug as keyof typeof areaIcons] ?? Compass;
+            const Icon =
+              areaIcons[(area.iconName ?? area.slug) as keyof typeof areaIcons] ?? Compass;
             return (
               <Reveal key={area.slug} delay={i * 60}>
                 <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
@@ -69,39 +114,42 @@ export function CoursesCtaSection() {
         </div>
 
         <div className="mt-10 flex justify-center md:mt-14">
-          <ButtonLink href="/courses" variant="primary" size="lg">
-            Find Your Course
+          <ButtonLink href={ctaHref} variant="primary" size="lg">
+            {ctaLabel}
           </ButtonLink>
         </div>
 
-        {/* Rounded navy Career Counsellor CTA banner (matches Sterling's #007275 box) */}
+        {/* Rounded navy Career Counsellor CTA banner */}
         <Reveal delay={120} className="mt-14 md:mt-24">
           <div className="grid items-center gap-8 rounded-3xl bg-navy-deep p-6 text-white shadow-lift sm:p-10 md:rounded-[3.25rem] md:p-14 lg:grid-cols-2 lg:gap-12">
             <div>
               <h3 className="!text-3xl !font-light !text-white md:!text-5xl md:!leading-[1.15]">
-                Not Sure <br />
-                Which Course to Take?
+                <Lines text={bannerTitle} />
               </h3>
               <p className="mt-4 text-lg font-light text-white/85 md:text-2xl">
-                Our <span className="font-accent font-semibold text-white">Career Counsellors</span>{" "}
-                will help you match your academic profile with the right university.
+                {section?.body ?? (
+                  <>
+                    Our <span className="font-accent font-semibold text-white">Career Counsellors</span>{" "}
+                    will help you match your academic profile with the right university.
+                  </>
+                )}
               </p>
 
               <div className="mt-8 flex flex-wrap gap-4">
-                <ButtonAnchor href={contact.primary.tel} variant="accent" size="lg">
+                <ButtonAnchor href={contact.primaryTel} variant="accent" size="lg">
                   <Phone className="h-5 w-5" aria-hidden="true" />
-                  Take a Free Call
+                  {bannerCallLabel}
                 </ButtonAnchor>
-                <ButtonLink href="/contact#enquiry" variant="light" size="lg">
-                  Book Counselling
+                <ButtonLink href={bannerSecondaryHref} variant="light" size="lg">
+                  {bannerSecondaryLabel}
                 </ButtonLink>
               </div>
             </div>
 
             <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border-4 border-white/15">
               <Image
-                src="/images/offices/counselling.jpg"
-                alt="CANBROAD counsellor guiding a student in a modern counselling office"
+                src={getOptimizedImageSrc(bannerImage, "card")}
+                alt={bannerImageAlt}
                 fill
                 sizes="(min-width: 1024px) 45vw, 100vw"
                 className="object-cover"

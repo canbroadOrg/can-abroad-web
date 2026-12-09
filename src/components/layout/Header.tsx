@@ -5,20 +5,28 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, Mail, Menu, Phone, X } from "lucide-react";
-import { contact } from "@/config/site";
-import { headerCtas, mainNav } from "@/data/navigation";
-import { whatsappLink } from "@/lib/contact";
+import { buildWhatsappLink } from "@/lib/contact";
 import { cn } from "@/lib/utils";
-import type { NavLink } from "@/types";
+import type { NavLink, PublicContactBundle } from "@/types";
 import { WhatsAppIcon } from "@/components/ui/icons";
 
+interface HeaderProps {
+  mainNav: NavLink[];
+  headerCtas: {
+    secondary: { label: string; href: string };
+    primary: { label: string; href: string };
+  };
+  contact: PublicContactBundle;
+}
+
 function isActive(pathname: string, link: NavLink): boolean {
-  const match = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+  const match = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
   if (link.children && link.label === "More") return link.children.some((c) => match(c.href));
   return match(link.href);
 }
 
-export function Header() {
+export function Header({ mainNav, headerCtas, contact }: HeaderProps) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -35,6 +43,7 @@ export function Header() {
 
   const drawerOpen = drawerFor === pathname;
   const openMenu = menuState && menuState.path === pathname ? menuState.label : null;
+  const whatsappHref = buildWhatsappLink(contact.whatsappUrl, contact.whatsappDefaultMessage);
 
   useEffect(() => {
     const onScroll = () => {
@@ -102,7 +111,9 @@ export function Header() {
         className={cn(
           "fixed inset-x-0 top-0 z-50 transition-[transform,background-color,box-shadow,padding] duration-300 ease-in-out",
           hidden && !drawerOpen ? "-translate-y-full" : "translate-y-0",
-          scrolled ? "bg-white/95 py-2 shadow-[0_6px_24px_-12px_rgb(32_43_120/0.35)] backdrop-blur-md" : "bg-transparent py-3 sm:py-4 md:py-6",
+          scrolled
+            ? "bg-white/95 py-2 shadow-[0_6px_24px_-12px_rgb(32_43_120/0.35)] backdrop-blur-md"
+            : "bg-transparent py-3 sm:py-4 md:py-6",
         )}
       >
         <div className="container">
@@ -389,31 +400,33 @@ export function Header() {
           >
             {headerCtas.primary.label}
           </Link>
-          <div className="grid grid-cols-3 gap-2 pt-1">
-            <a
-              href={contact.primary.tel}
-              aria-label={`Call ${contact.primary.display}`}
-              className="flex h-11 items-center justify-center rounded-lg bg-surface text-navy hover:bg-soft"
-            >
-              <Phone className="h-5 w-5" aria-hidden="true" />
-            </a>
-            <a
-              href={whatsappLink()}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Chat on WhatsApp"
-              className="flex h-11 items-center justify-center rounded-lg bg-whatsapp text-white hover:bg-whatsapp-dark"
-            >
-              <WhatsAppIcon className="h-5 w-5" />
-            </a>
-            <a
-              href={`mailto:${contact.email}`}
-              aria-label={`Email ${contact.email}`}
-              className="flex h-11 items-center justify-center rounded-lg bg-surface text-navy hover:bg-soft"
-            >
-              <Mail className="h-5 w-5" aria-hidden="true" />
-            </a>
-          </div>
+          {contact.primaryDisplay && (
+            <div className="grid grid-cols-3 gap-2 pt-1">
+              <a
+                href={contact.primaryTel}
+                aria-label={`Call ${contact.primaryDisplay}`}
+                className="flex h-11 items-center justify-center rounded-lg bg-surface text-navy hover:bg-soft"
+              >
+                <Phone className="h-5 w-5" aria-hidden="true" />
+              </a>
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chat on WhatsApp"
+                className="flex h-11 items-center justify-center rounded-lg bg-whatsapp text-white hover:bg-whatsapp-dark"
+              >
+                <WhatsAppIcon className="h-5 w-5" />
+              </a>
+              <a
+                href={`mailto:${contact.email}`}
+                aria-label={`Email ${contact.email}`}
+                className="flex h-11 items-center justify-center rounded-lg bg-surface text-navy hover:bg-soft"
+              >
+                <Mail className="h-5 w-5" aria-hidden="true" />
+              </a>
+            </div>
+          )}
         </div>
       </aside>
     </>

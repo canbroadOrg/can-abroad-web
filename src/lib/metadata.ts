@@ -7,7 +7,10 @@ interface BuildMetadataInput {
   /** Path beginning with "/" - used for canonical + og:url. */
   path: string;
   image?: string;
+  imageAlt?: string;
   noIndex?: boolean;
+  siteName?: string;
+  locale?: string;
 }
 
 /** Builds consistent page metadata (title, description, canonical, Open Graph, Twitter). */
@@ -16,9 +19,14 @@ export function buildMetadata({
   description,
   path,
   image = "/images/hero/graduation.jpg",
+  imageAlt,
   noIndex = false,
+  siteName = siteConfig.name,
+  locale = siteConfig.locale,
 }: BuildMetadataInput): Metadata {
-  const fullTitle = path === "/" ? title : `${title} | ${siteConfig.name}`;
+  const fullTitle = path === "/" ? title : `${title} | ${siteName}`;
+  const resolvedAlt = imageAlt || `${siteName} - ${title}`;
+
   return {
     title: path === "/" ? { absolute: title } : title,
     description,
@@ -28,10 +36,10 @@ export function buildMetadata({
       title: fullTitle,
       description,
       url: path,
-      siteName: siteConfig.name,
-      locale: siteConfig.locale,
+      siteName,
+      locale,
       type: "website",
-      images: [{ url: image, alt: `${siteConfig.name} - ${title}` }],
+      images: [{ url: image, alt: resolvedAlt }],
     },
     twitter: {
       card: "summary_large_image",

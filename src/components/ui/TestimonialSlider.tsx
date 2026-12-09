@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Quote } from "lucide-react";
 import type { Testimonial } from "@/types";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { cn } from "@/lib/utils";
 
 interface TestimonialSliderProps {
@@ -67,7 +68,7 @@ export function TestimonialSlider({ items, autoplayMs = 8000 }: TestimonialSlide
             >
               <div className="relative min-h-64 bg-soft sm:min-h-72 md:min-h-[26rem]">
                 <Image
-                  src={t.photo.src}
+                  src={getOptimizedImageSrc(t.photo.src, "avatar")}
                   alt={t.photo.alt}
                   fill
                   loading="eager"

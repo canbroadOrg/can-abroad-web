@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { Calendar } from "lucide-react";
 import type { Destination } from "@/types";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { ButtonLink } from "@/components/ui/Button";
 
 interface IntakeCardProps {
@@ -17,7 +18,7 @@ export function IntakeCard({ destination, seasons }: IntakeCardProps) {
     <article className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
       <div className="relative h-48 overflow-hidden bg-soft md:h-56">
         <Image
-          src={destination.image.src}
+          src={getOptimizedImageSrc(destination.image.src, "card")}
           alt={destination.image.alt}
           fill
           sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"

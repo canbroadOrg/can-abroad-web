@@ -1,14 +1,12 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, Loader2, Phone, Send } from "lucide-react";
-import { contact } from "@/config/site";
-import { destinations } from "@/data/destinations";
-import { studyLevels } from "@/data/catalog";
-import { whatsappLink } from "@/lib/contact";
+import { AlertCircle, CheckCircle2, Loader2, Phone, Send } from "lucide-react";
+import { contact as fallbackContact } from "@/config/site";
+import { buildWhatsappLink } from "@/lib/contact";
 import { submitEnquiry, validateEnquiry, type FieldErrors } from "@/lib/enquiry";
 import { cn } from "@/lib/utils";
-import type { EnquiryPayload, EnquiryResult } from "@/types";
+import type { EnquiryPayload, EnquiryResult, PublicContactBundle } from "@/types";
 import { Button } from "@/components/ui/Button";
 import { WhatsAppIcon } from "@/components/ui/icons";
 
@@ -16,12 +14,22 @@ interface EnquiryFormProps {
   defaultDestination?: string;
   source?: string;
   className?: string;
+  destinationsList?: { slug: string; name: string }[];
+  studyLevelsList?: string[];
+  contact?: PublicContactBundle;
 }
 
 const inputBase =
   "w-full rounded-xl border bg-white px-4 py-3 text-base text-body outline-none transition focus:border-navy focus:ring-2 focus:ring-navy/20";
 
-export function EnquiryForm({ defaultDestination = "", source = "website", className }: EnquiryFormProps) {
+export function EnquiryForm({
+  defaultDestination = "",
+  source = "website",
+  className,
+  destinationsList = [],
+  studyLevelsList = ["Undergraduate (UG)", "Postgraduate (PG)"],
+  contact,
+}: EnquiryFormProps) {
   const [values, setValues] = useState<EnquiryPayload>({
     name: "",
     email: "",
@@ -30,15 +38,22 @@ export function EnquiryForm({ defaultDestination = "", source = "website", class
     studyLevel: "",
     message: "",
     source,
+    website: "",
   });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [touched, setTouched] = useState<Partial<Record<keyof FieldErrors, boolean>>>({});
   const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<EnquiryResult | null>(null);
+
+  const primaryTel = contact?.primaryTel || fallbackContact.primary.tel;
+  const primaryDisplay = contact?.primaryDisplay || fallbackContact.primary.display;
+  const whatsappUrl = contact?.whatsappUrl || fallbackContact.whatsapp.url;
 
   const updateField = <K extends keyof EnquiryPayload>(key: K, val: EnquiryPayload[K]) => {
     const next = { ...values, [key]: val };
     setValues(next);
+    setSubmitError(null);
     if (key in touched) {
       const nextErrors = validateEnquiry(next);
       setErrors((prev) => ({ ...prev, [key]: nextErrors[key as keyof FieldErrors] }));
@@ -53,21 +68,29 @@ export function EnquiryForm({ defaultDestination = "", source = "website", class
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
     const validation = validateEnquiry(values);
-    setTouched({ name: true, email: true, phone: true });
+    setTouched({ name: true, email: true, phone: true, message: true });
     setErrors(validation);
     if (Object.keys(validation).length > 0) return;
 
     setSubmitting(true);
     try {
       const res = await submitEnquiry(values);
-      setResult(res);
+      if (res.ok) {
+        setResult(res);
+      } else {
+        setSubmitError(res.message);
+      }
+    } catch {
+      setSubmitError("Unable to reach the server right now. Please try again or call our hotline.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  const whatsappSummary = whatsappLink(
+  const whatsappSummary = buildWhatsappLink(
+    whatsappUrl,
     `Hello CANBROAD, my name is ${values.name || "a prospective student"}.${
       values.destination ? ` Preferred destination: ${values.destination}.` : ""
     }${values.studyLevel ? ` Level: ${values.studyLevel}.` : ""}${
@@ -86,10 +109,10 @@ export function EnquiryForm({ defaultDestination = "", source = "website", class
             <CheckCircle2 className="h-6 w-6" aria-hidden="true" />
           </span>
           <div className="space-y-3">
-            <h3 className="!text-2xl !font-medium text-navy-deep">Form Validated (Frontend Preview)</h3>
+            <h3 className="!text-2xl !font-medium text-navy-deep">Enquiry Received — Thank You!</h3>
             <p className="text-body">{result.message}</p>
             <div className="rounded-xl border border-line bg-white p-4 text-sm text-body">
-              <p className="font-medium text-navy-deep">Summary entered:</p>
+              <p className="font-medium text-navy-deep">Submitted details:</p>
               <ul className="mt-2 space-y-1 text-muted">
                 <li>Name: {values.name}</li>
                 <li>Email: {values.email}</li>
@@ -99,7 +122,7 @@ export function EnquiryForm({ defaultDestination = "", source = "website", class
               </ul>
             </div>
             <p className="text-sm text-muted">
-              To reach a CANBROAD counsellor right now, send this enquiry directly via WhatsApp or call our hotline:
+              Want an immediate conversation? Message us on WhatsApp or call our hotline directly:
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
               <a
@@ -111,14 +134,15 @@ export function EnquiryForm({ defaultDestination = "", source = "website", class
                 <WhatsAppIcon className="h-4 w-4" />
                 Send via WhatsApp
               </a>
-              <a href={contact.primary.tel} className="btn btn-sm btn-primary">
+              <a href={primaryTel} className="btn btn-sm btn-primary">
                 <Phone className="h-4 w-4" aria-hidden="true" />
-                Call {contact.primary.display}
+                Call {primaryDisplay}
               </a>
               <button
                 type="button"
                 onClick={() => {
                   setResult(null);
+                  setSubmitError(null);
                   setValues({
                     name: "",
                     email: "",
@@ -127,13 +151,14 @@ export function EnquiryForm({ defaultDestination = "", source = "website", class
                     studyLevel: "",
                     message: "",
                     source,
+                    website: "",
                   });
                   setTouched({});
                   setErrors({});
                 }}
                 className="btn btn-sm btn-outline"
               >
-                Reset Form
+                Submit Another Enquiry
               </button>
             </div>
           </div>
@@ -144,6 +169,30 @@ export function EnquiryForm({ defaultDestination = "", source = "website", class
 
   return (
     <form onSubmit={handleSubmit} noValidate className={cn("space-y-4", className)}>
+      {/* Anti-spam honeypot field — hidden from real visitors */}
+      <div className="hidden" aria-hidden="true">
+        <label htmlFor="enquiry-website">Website</label>
+        <input
+          id="enquiry-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          value={values.website ?? ""}
+          onChange={(e) => updateField("website", e.target.value)}
+        />
+      </div>
+
+      {submitError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-xl border border-brand-red/30 bg-brand-red/5 p-3.5 text-sm text-brand-red-dark"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{submitError}</span>
+        </div>
+      )}
+
       <div>
         <label htmlFor="enquiry-name" className="mb-1.5 block text-sm font-medium text-navy-deep">
           Full Name <span className="text-brand-red">*</span>
@@ -234,7 +283,7 @@ export function EnquiryForm({ defaultDestination = "", source = "website", class
             className={cn(inputBase, "border-line")}
           >
             <option value="">Not decided yet</option>
-            {destinations.map((d) => (
+            {destinationsList.map((d) => (
               <option key={d.slug} value={d.name}>
                 {d.name}
               </option>
@@ -254,7 +303,7 @@ export function EnquiryForm({ defaultDestination = "", source = "website", class
             className={cn(inputBase, "border-line")}
           >
             <option value="">Select study level</option>
-            {studyLevels.map((lvl) => (
+            {studyLevelsList.map((lvl) => (
               <option key={lvl} value={lvl}>
                 {lvl}
               </option>
@@ -275,8 +324,12 @@ export function EnquiryForm({ defaultDestination = "", source = "website", class
           placeholder="Tell us about your academic background or preferred course..."
           value={values.message}
           onChange={(e) => updateField("message", e.target.value)}
-          className={cn(inputBase, "resize-y border-line")}
+          onBlur={() => handleBlur("message")}
+          className={cn(inputBase, "resize-y", errors.message ? "border-brand-red" : "border-line")}
         />
+        {errors.message && (
+          <p className="mt-1 text-sm text-brand-red">{errors.message}</p>
+        )}
       </div>
 
       <div className="pt-2">
@@ -284,7 +337,7 @@ export function EnquiryForm({ defaultDestination = "", source = "website", class
           {submitting ? (
             <>
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-              Checking details...
+              Submitting Enquiry...
             </>
           ) : (
             <>
@@ -296,7 +349,7 @@ export function EnquiryForm({ defaultDestination = "", source = "website", class
       </div>
 
       <p className="text-xs text-muted">
-        Frontend demonstration only: submissions are validated locally and are not saved or transmitted until the backend is connected.
+        Your details are reviewed confidentially by CANBROAD&rsquo;s Calicut counselling team.
       </p>
     </form>
   );

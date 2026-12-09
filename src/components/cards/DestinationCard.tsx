@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { Destination } from "@/types";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { cn } from "@/lib/utils";
 
 interface DestinationCardProps {
@@ -23,7 +24,7 @@ export function DestinationCard({ destination, className }: DestinationCardProps
       )}
     >
       <Image
-        src={destination.image.src}
+        src={getOptimizedImageSrc(destination.image.src, "card")}
         alt={destination.image.alt}
         fill
         sizes="(min-width: 1024px) 25vw, (min-width: 768px) 50vw, 100vw"
