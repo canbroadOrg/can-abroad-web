@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Quote } from "lucide-react";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
-import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import { getActiveTestimonials } from "@/lib/queries/testimonials";
 import { getActiveStats, indexStats } from "@/lib/queries/statistics";
 import { ButtonLink } from "@/components/ui/Button";
@@ -57,7 +57,7 @@ export default async function SuccessStoriesPage() {
         }
         crumbs={[{ label: "Success Stories" }]}
         image={{
-          src: banner?.imageUrl ?? "/images/hero/graduation.jpg",
+          src: banner?.imageUrl ?? MEDIA_DEFAULTS.graduation,
           alt: banner?.imageAlt ?? "Graduates throwing caps in celebration",
         }}
       />

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, Mail, Menu, Phone, X } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
+import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import { cn } from "@/lib/utils";
 import type { NavLink, PublicContactBundle } from "@/types";
 import { WhatsAppIcon } from "@/components/ui/icons";
@@ -121,7 +122,7 @@ export function Header({ mainNav, headerCtas, contact }: HeaderProps) {
             <Link href="/" aria-label="CANBROAD - home" className="relative block shrink-0">
               <span className="grid">
                 <Image
-                  src="/images/branding/canbroad-logo-white.png"
+                  src={getOptimizedImageSrc(MEDIA_DEFAULTS.logoWhite, "logo")}
                   alt="CANBROAD"
                   width={757}
                   height={603}
@@ -133,7 +134,7 @@ export function Header({ mainNav, headerCtas, contact }: HeaderProps) {
                   )}
                 />
                 <Image
-                  src="/images/branding/canbroad-logo.png"
+                  src={getOptimizedImageSrc(MEDIA_DEFAULTS.logo, "logo")}
                   alt=""
                   aria-hidden="true"
                   width={472}
@@ -305,7 +306,7 @@ export function Header({ mainNav, headerCtas, contact }: HeaderProps) {
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
           <Link href="/" aria-label="CANBROAD - home" onClick={() => setDrawerFor(null)}>
             <Image
-              src="/images/branding/canbroad-logo.png"
+              src={getOptimizedImageSrc(MEDIA_DEFAULTS.logo, "logo")}
               alt="CANBROAD"
               width={472}
               height={375}

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Info, Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
-import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import { SafeMarkdownContent } from "@/lib/markdown";
 import { buildMetadata } from "@/lib/metadata";
 import {
@@ -175,7 +175,7 @@ async function BlogDetailContent({
                 <div className="flex items-center gap-4">
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white p-2 shadow-xs">
                     <Image
-                      src="/images/branding/canbroad-logo.png"
+                      src={getOptimizedImageSrc(MEDIA_DEFAULTS.logo, "logo")}
                       alt={settings.companyName}
                       width={472}
                       height={375}

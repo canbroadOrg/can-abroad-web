@@ -49,7 +49,7 @@ export function IntakesSection({
   const ctaHref = section?.ctaPrimaryHref ?? "/intakes";
 
   return (
-    <section className="section-pad bg-white">
+    <section className="section-pad bg-surface">
       <div className="container">
         <Reveal>
           <SectionHeading
@@ -60,10 +60,10 @@ export function IntakesSection({
           />
         </Reveal>
 
-        <div className="mt-12 grid grid-cols-1 gap-6 md:mt-20 md:grid-cols-2 lg:grid-cols-3">
+        <div className="mx-auto mt-12 grid max-w-6xl grid-cols-1 items-stretch gap-6 md:mt-16 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
           {items.map(({ info, destination }, idx) => (
-            <Reveal key={destination.slug} delay={idx * 70}>
-              <IntakeCard destination={destination} seasons={info.seasons} />
+            <Reveal key={destination.slug} delay={idx * 70} className="h-full">
+              <IntakeCard destination={destination} seasons={info.seasons} variant="home" />
             </Reveal>
           ))}
         </div>

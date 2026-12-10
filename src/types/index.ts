@@ -64,6 +64,20 @@ export interface Testimonial {
   isActive?: boolean;
 }
 
+export interface AcceptedStudent {
+  id: number;
+  slug: string;
+  studentName: string;
+  universityName: string;
+  courseName: string;
+  destinationLabel?: string | null;
+  photo: ImageAsset;
+  /** CSS object-position used to keep the student's face well framed. */
+  photoPosition?: string;
+  displayOrder: number;
+  isActive: boolean;
+}
+
 export interface BlogPost {
   id?: number;
   slug: string;
@@ -165,6 +179,8 @@ export interface CourseItem {
   studyAreaLabel: string;
   universityId: number | null;
   universityName: string | null;
+  /** Partner university logo (populated by the public listing query only). */
+  universityLogo?: { src: string; alt: string } | null;
   duration: string | null;
   intakeMonths: string | null;
   tuitionNote: string | null;

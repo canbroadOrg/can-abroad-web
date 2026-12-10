@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { CheckCircle2, Phone } from "lucide-react";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
-import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import { getActiveServices } from "@/lib/queries/services";
 import { getActiveStats } from "@/lib/queries/statistics";
@@ -77,7 +77,7 @@ export default async function AboutPage() {
         }
         crumbs={[{ label: "About Us" }]}
         image={{
-          src: banner?.imageUrl ?? "/images/hero/graduation.jpg",
+          src: banner?.imageUrl ?? MEDIA_DEFAULTS.graduation,
           alt: banner?.imageAlt ?? "International students celebrating graduation",
         }}
         imagePosition={bannerPos}
@@ -89,7 +89,7 @@ export default async function AboutPage() {
           <div className="container">
             <div className="relative h-64 w-full overflow-hidden rounded-3xl border border-line shadow-card md:h-[400px]">
               <Image
-                src={getOptimizedImageSrc(featurePhoto.imageUrl ?? "/images/offices/counselling.jpg", "hero")}
+                src={getOptimizedImageSrc(featurePhoto.imageUrl ?? MEDIA_DEFAULTS.counsellingOffice, "hero")}
                 alt={
                   featurePhoto.imageAlt ??
                   "CANBROAD adviser assisting a student with international education plans"

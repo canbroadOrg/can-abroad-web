@@ -10,6 +10,7 @@ export const CACHE_TAGS = {
   services: "canbroad:services",
   intakes: "canbroad:intakes",
   testimonials: "canbroad:testimonials",
+  acceptedStudents: "canbroad:accepted_students",
   blogs: "canbroad:blogs",
   universities: "canbroad:universities",
   courses: "canbroad:courses",
