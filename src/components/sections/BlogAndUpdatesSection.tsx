@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import type {
@@ -56,7 +56,7 @@ export function BlogAndUpdatesSection({
   const fallbackBody =
     section?.body ??
     "No public intake fairs are listed right now. Book a personal session with a CANBROAD counsellor to plan your course, application and visa timeline.";
-  const fallbackImage = section?.imageUrl ?? "/images/hero/graduation.jpg";
+  const fallbackImage = section?.imageUrl ?? MEDIA_DEFAULTS.graduation;
   const fallbackImageAlt = section?.imageAlt ?? "Graduates celebrating international study success";
   const extra = section?.extraJson ?? {};
   const blogCtaLabel =

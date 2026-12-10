@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
 import { EnquiryForm } from "@/components/forms/EnquiryForm";
-import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { WhatsAppIcon } from "@/components/ui/icons";
@@ -146,7 +146,7 @@ export function OfficeContactSection({
             mapsUrl: contact.mapsSearchUrl,
             phone: null,
             phoneTel: null,
-            image: "/images/offices/counselling.jpg",
+            image: MEDIA_DEFAULTS.counsellingOffice,
             imageAlt: "Inside the CANBROAD counselling office in Calicut",
           },
         ];

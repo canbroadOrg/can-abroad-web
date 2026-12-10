@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { SnapCarousel } from "@/components/ui/SnapCarousel";
-import { getOptimizedImageSrc, isCloudinaryUrl } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc, isCloudinaryUrl, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import type { Destination, PageSectionRecord, PartnerUniversity, PublicSiteSettings, Stat } from "@/types";
 import { Highlight } from "@/components/ui/SectionHeading";
 
@@ -122,7 +122,7 @@ export function PartnersAboutSection({
   const eyebrow = section?.eyebrow ?? "About CANBROAD";
   const viewAllLabel = section?.ctaSecondaryLabel ?? "View All";
   const viewAllHref = section?.ctaSecondaryHref ?? "/universities";
-  const fallbackImage = section?.imageUrl ?? "/images/universities/campus.jpg";
+  const fallbackImage = section?.imageUrl ?? MEDIA_DEFAULTS.universityCampus;
   const fallbackAlt = section?.imageAlt ?? "University campus";
 
   const destinationBySlug = new Map(destinations.map((d) => [d.slug, d]));

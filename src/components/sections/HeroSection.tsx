@@ -3,7 +3,7 @@ import { Phone } from "lucide-react";
 import { ButtonAnchor } from "@/components/ui/Button";
 import { Highlight } from "@/components/ui/SectionHeading";
 import { HeroFlightPath } from "@/components/sections/HeroFlightPath";
-import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import type {
   Destination,
   PageSectionRecord,
@@ -22,8 +22,8 @@ interface HeroSectionProps {
   contact: PublicContactBundle;
 }
 
-const LEGACY_OPAQUE_HERO_IMAGE = "/images/hero/hero-student.jpg";
-const CUTOUT_HERO_IMAGE = "/images/hero/hero-student-cutout.png";
+const LEGACY_OPAQUE_HERO_IMAGE = MEDIA_DEFAULTS.heroStudentLegacy;
+const CUTOUT_HERO_IMAGE = MEDIA_DEFAULTS.heroStudentCutout;
 
 const PRIMARY_HEXAGON_PATH =
   "M 349.54,122.89 Q 376.87,149.28 367.68,186.15 L 341.55,290.95 Q 332.36,327.82 295.83,338.29 L 192.01,368.06 Q 155.49,378.53 128.15,352.14 L 50.46,277.11 Q 23.13,250.72 32.32,213.85 L 58.45,109.05 Q 67.64,72.18 104.17,61.71 L 207.99,31.94 Q 244.51,21.47 271.85,47.86 Z";

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BookOpen, Briefcase, Compass, Cpu, FlaskConical, Palette, Phone } from "lucide-react";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
+import { MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import {
   getActiveCourses,
@@ -110,7 +111,7 @@ export default async function CoursesPage() {
         }
         crumbs={[{ label: "Find Your Course" }]}
         image={{
-          src: banner?.imageUrl ?? "/images/services/course-advice.jpg",
+          src: banner?.imageUrl ?? MEDIA_DEFAULTS.courseAdvice,
           alt: banner?.imageAlt ?? "Course guidance illustration",
         }}
       />

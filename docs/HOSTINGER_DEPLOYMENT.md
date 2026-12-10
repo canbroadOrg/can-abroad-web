@@ -78,6 +78,17 @@ npm run db:test
 
 Confirm the output prints the intended host, database name, and server version (`SELECT DATABASE(), VERSION()`).
 
+### Step 1b: Migrate & Verify Cloudinary Media Assets
+
+Before applying media migrations or seeding a fresh database, ensure all media assets are synced to Cloudinary and verified:
+
+```bash
+npm run media:migrate
+npm run media:verify
+```
+
+This idempotently uploads any new or updated local assets under `public/images/` to `canbroad/<category>`, updates `database/seeds/cloudinary-manifest.json`, and verifies every Cloudinary URL returns `HTTP 200` with an `image/*` content type.
+
 ### Step 2: Check Pending Migrations & Run Schema Migration
 
 ```bash

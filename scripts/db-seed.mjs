@@ -1,3 +1,5 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import nextEnv from "@next/env";
 import {
   checkMysqlConnection,
@@ -20,6 +22,31 @@ import {
 } from "../database/seeds/initial-data.mjs";
 
 const { loadEnvConfig } = nextEnv;
+const CLOUDINARY_MANIFEST_PATH = path.resolve(
+  process.cwd(),
+  "database",
+  "seeds",
+  "cloudinary-manifest.json",
+);
+
+async function loadCloudinaryManifest() {
+  try {
+    const raw = await fs.readFile(CLOUDINARY_MANIFEST_PATH, "utf8");
+    const parsed = JSON.parse(raw);
+    return parsed?.assets && typeof parsed.assets === "object" ? parsed.assets : {};
+  } catch {
+    return {};
+  }
+}
+
+function resolveSeedMedia(manifestAssets, localUrl) {
+  if (!localUrl) return { url: localUrl, publicId: null };
+  const entry = manifestAssets[localUrl];
+  if (entry?.secureUrl && entry?.publicId) {
+    return { url: entry.secureUrl, publicId: entry.publicId };
+  }
+  return { url: localUrl, publicId: null };
+}
 
 function createTracker(tableName, expectedCount) {
   return {
@@ -67,9 +94,50 @@ async function main() {
     }
 
     const conn = await pool.getConnection();
+    const manifestAssets = await loadCloudinaryManifest();
+    const manifestList = Object.values(manifestAssets);
     const reports = [];
 
     try {
+      // 0. media_assets (natural key: cloudinary_public_id)
+      if (manifestList.length > 0) {
+        const mediaRep = createTracker("media_assets", manifestList.length);
+        for (const asset of manifestList) {
+          try {
+            const [existing] = await conn.execute(
+              "SELECT id FROM media_assets WHERE cloudinary_public_id = ? LIMIT 1",
+              [asset.publicId],
+            );
+            if (existing.length > 0) {
+              mediaRep.skipped += 1;
+              continue;
+            }
+            await conn.execute(
+              `INSERT INTO media_assets
+                (cloudinary_public_id, secure_url, original_filename, resource_type, format, width, height, bytes, folder, category)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              [
+                asset.publicId,
+                asset.secureUrl,
+                asset.originalFilename,
+                asset.resourceType || "image",
+                asset.format,
+                asset.width ?? null,
+                asset.height ?? null,
+                asset.bytes ?? 0,
+                asset.folder,
+                asset.category,
+              ],
+            );
+            mediaRep.inserted += 1;
+          } catch (err) {
+            mediaRep.failed += 1;
+            console.error(`  [ERROR] media_assets(${asset.publicId}): ${err.message}`);
+          }
+        }
+        mediaRep.finalCount = await countTableRows(conn, "media_assets");
+        reports.push(mediaRep);
+      }
       // 1. site_settings (natural key: setting_key)
       const settingsRep = createTracker("site_settings", siteSettingsSeed.length);
       for (const item of siteSettingsSeed) {
@@ -117,12 +185,13 @@ async function main() {
             officeRep.skipped += 1;
             continue;
           }
+          const officeMedia = resolveSeedMedia(manifestAssets, item.image_url);
           await conn.execute(
             `INSERT INTO office_locations
               (slug, name, office_title, badge_label, area_label, address_line_1, address_line_2, address_line_3,
                locality, region, postal_code, country_code, phone_primary, phone_secondary, email,
-               image_url, image_alt, maps_search_url, maps_embed_url, is_primary, is_active, display_order)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               image_url, image_alt, image_public_id, maps_search_url, maps_embed_url, is_primary, is_active, display_order)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               item.slug,
               item.name,
@@ -139,8 +208,9 @@ async function main() {
               item.phone_primary,
               item.phone_secondary,
               item.email,
-              item.image_url,
+              officeMedia.url,
               item.image_alt,
+              officeMedia.publicId,
               item.maps_search_url,
               item.maps_embed_url,
               item.is_primary,
@@ -210,18 +280,20 @@ async function main() {
             destId = Number(existing[0].id);
             destRep.skipped += 1;
           } else {
+            const destMedia = resolveSeedMedia(manifestAssets, dest.image_url);
             const [res] = await conn.execute(
               `INSERT INTO destinations
-                (slug, name, cta_label, summary, image_url, image_alt, capital, language, currency,
+                (slug, name, cta_label, summary, image_url, image_alt, image_public_id, capital, language, currency,
                  article_title, seo_title, seo_description, display_order, is_active)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               [
                 dest.slug,
                 dest.name,
                 dest.cta_label,
                 dest.summary,
-                dest.image_url,
+                destMedia.url,
                 dest.image_alt,
+                destMedia.publicId,
                 dest.capital,
                 dest.language,
                 dest.currency,
@@ -287,17 +359,19 @@ async function main() {
             svcId = Number(existing[0].id);
             svcRep.skipped += 1;
           } else {
+            const svcMedia = resolveSeedMedia(manifestAssets, svc.image_url);
             const [res] = await conn.execute(
               `INSERT INTO services
-                (slug, title, short_title, description, image_url, image_alt, seo_title, seo_description, display_order, is_active)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                (slug, title, short_title, description, image_url, image_alt, image_public_id, seo_title, seo_description, display_order, is_active)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
               [
                 svc.slug,
                 svc.title,
                 svc.short_title,
                 svc.description,
-                svc.image_url,
+                svcMedia.url,
                 svc.image_alt,
+                svcMedia.publicId,
                 svc.seo_title,
                 svc.seo_description,
                 svc.display_order,
@@ -392,16 +466,18 @@ async function main() {
             testRep.skipped += 1;
             continue;
           }
+          const testMedia = resolveSeedMedia(manifestAssets, item.photo_url);
           await conn.execute(
             `INSERT INTO testimonials
-              (slug, student_name, quote, destination_label, university_label, photo_url, photo_alt, photo_position, is_active, display_order)
-             VALUES (?, ?, ?, NULL, NULL, ?, ?, ?, 1, ?)`,
+              (slug, student_name, quote, destination_label, university_label, photo_url, photo_alt, photo_public_id, photo_position, is_active, display_order)
+             VALUES (?, ?, ?, NULL, NULL, ?, ?, ?, ?, 1, ?)`,
             [
               item.slug,
               item.student_name,
               item.quote,
-              item.photo_url,
+              testMedia.url,
               item.photo_alt,
+              testMedia.publicId,
               item.photo_position,
               item.display_order,
             ],
@@ -427,19 +503,21 @@ async function main() {
             blogRep.skipped += 1;
             continue;
           }
+          const blogMedia = resolveSeedMedia(manifestAssets, post.featured_image_url);
           await conn.execute(
             `INSERT INTO blog_posts
-              (slug, title, category, excerpt, content, featured_image_url, featured_image_alt,
+              (slug, title, category, excerpt, content, featured_image_url, featured_image_alt, featured_image_public_id,
                status, is_featured, published_at, seo_title, seo_description, display_order)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               post.slug,
               post.title,
               post.category,
               post.excerpt,
               post.content,
-              post.featured_image_url,
+              blogMedia.url,
               post.featured_image_alt,
+              blogMedia.publicId,
               post.status,
               post.is_featured,
               post.published_at,
@@ -528,18 +606,20 @@ async function main() {
             metaRep.skipped += 1;
             continue;
           }
+          const metaMedia = resolveSeedMedia(manifestAssets, meta.og_image_url);
           await conn.execute(
             `INSERT INTO page_metadata
-              (route_path, page_key, page_label, seo_title, seo_description, og_image_url, og_image_alt, no_index)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+              (route_path, page_key, page_label, seo_title, seo_description, og_image_url, og_image_alt, og_image_public_id, no_index)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               meta.route_path,
               meta.page_key,
               meta.page_label,
               meta.seo_title,
               meta.seo_description,
-              meta.og_image_url,
+              metaMedia.url,
               meta.og_image_alt,
+              metaMedia.publicId,
               meta.no_index,
             ],
           );
@@ -564,12 +644,19 @@ async function main() {
             secRep.skipped += 1;
             continue;
           }
+          const rawSectionImg =
+            sec.page_key === "home" &&
+            sec.section_key === "hero" &&
+            sec.image_url === "/images/hero/hero-student.jpg"
+              ? "/images/hero/hero-student-cutout.png"
+              : sec.image_url;
+          const secMedia = resolveSeedMedia(manifestAssets, rawSectionImg);
           await conn.execute(
             `INSERT INTO page_sections
               (page_key, section_key, section_label, eyebrow, heading_before, heading_highlight, heading_after,
                heading_full, subtitle, body, body_secondary, cta_primary_label, cta_primary_href,
-               cta_secondary_label, cta_secondary_href, image_url, image_alt, extra_json, is_active, display_order)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+               cta_secondary_label, cta_secondary_href, image_url, image_alt, image_public_id, extra_json, is_active, display_order)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               sec.page_key,
               sec.section_key,
@@ -586,8 +673,9 @@ async function main() {
               sec.cta_primary_href,
               sec.cta_secondary_label,
               sec.cta_secondary_href,
-              sec.image_url,
+              secMedia.url,
               sec.image_alt,
+              secMedia.publicId,
               sec.extra_json,
               sec.is_active,
               sec.display_order,

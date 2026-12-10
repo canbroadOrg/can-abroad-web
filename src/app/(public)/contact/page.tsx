@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
-import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import { getPrimaryOffice } from "@/lib/queries/offices";
@@ -51,7 +51,7 @@ export default async function ContactPage() {
   const banner = sections.banner;
   const channels = sections.channels;
 
-  const officeImage = office?.image.src ?? "/images/offices/counselling.jpg";
+  const officeImage = office?.image.src ?? MEDIA_DEFAULTS.counsellingOffice;
   const officeImageAlt = office?.image.alt ?? "CANBROAD consultancy desk in Calicut";
   const badgeLabel = office?.badgeLabel ?? "Chakkorathukulam · Head Office";
   const officeHeading = office ? `${office.locality}, ${office.region}` : "Calicut, Kerala";
@@ -71,7 +71,7 @@ export default async function ContactPage() {
         }
         crumbs={[{ label: "Contact Us" }]}
         image={{
-          src: banner?.imageUrl ?? "/images/offices/counselling.jpg",
+          src: banner?.imageUrl ?? MEDIA_DEFAULTS.counsellingOffice,
           alt: banner?.imageAlt ?? "CANBROAD counsellor assisting a student",
         }}
       />

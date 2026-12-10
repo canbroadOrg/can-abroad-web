@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Outfit, Playfair_Display } from "next/font/google";
+import { MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import { getPublicSiteSettings } from "@/lib/queries/settings";
 import "./globals.css";
 
@@ -38,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: settings.companyDescription,
       images: [
         {
-          url: "/images/hero/graduation.jpg",
+          url: MEDIA_DEFAULTS.graduation,
           alt: `${settings.companyName} overseas education consultancy`,
         },
       ],
@@ -47,7 +48,7 @@ export async function generateMetadata(): Promise<Metadata> {
       card: "summary_large_image",
       title: `${settings.companyName} | ${settings.tagline}`,
       description: settings.companyDescription,
-      images: ["/images/hero/graduation.jpg"],
+      images: [MEDIA_DEFAULTS.graduation],
     },
   };
 }

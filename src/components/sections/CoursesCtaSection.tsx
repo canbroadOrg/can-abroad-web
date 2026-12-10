@@ -16,7 +16,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { SnapCarousel } from "@/components/ui/SnapCarousel";
 import { VideoFacade } from "@/components/ui/VideoFacade";
-import { getOptimizedImageSrc, isCloudinaryUrl } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc, isCloudinaryUrl, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import type {
   CourseItem,
   Destination,
@@ -151,14 +151,14 @@ export function CoursesCtaSection({
   const bannerTitle = section?.headingFull ?? "Not Sure\nWhich Course to Take?";
   const bannerSecondaryLabel = section?.ctaSecondaryLabel ?? "Book Counselling";
   const bannerSecondaryHref = section?.ctaSecondaryHref ?? "/contact#enquiry";
-  const bannerImage = section?.imageUrl ?? "/images/offices/counselling.jpg";
+  const bannerImage = section?.imageUrl ?? MEDIA_DEFAULTS.counsellingOffice;
   const bannerImageAlt =
     section?.imageAlt ?? "CANBROAD counsellor guiding a student in a modern counselling office";
   const bannerCallLabel =
     typeof extra.bannerCallLabel === "string" ? extra.bannerCallLabel : "Take a Free Call";
 
   const destBySlug = new Map(destinations.map((d) => [d.slug, d]));
-  const campusFallback = "/images/universities/campus.jpg";
+  const campusFallback = MEDIA_DEFAULTS.universityCampus;
   const hasVideo = Boolean(settings?.tourVideoYoutubeId);
 
   return (
