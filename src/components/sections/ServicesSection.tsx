@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight, Phone } from "lucide-react";
-import { ServiceCard } from "@/components/cards/ServiceCard";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -22,24 +21,16 @@ export function ServicesSection({ section, services, contact }: ServicesSectionP
     "Comprehensive overseas education services covering every milestone from course selection to accommodation.";
   const ctaLabel = section?.ctaPrimaryLabel ?? "View Full Service Details";
   const ctaHref = section?.ctaPrimaryHref ?? "/services";
-  const secondaryLabel =
-    section?.ctaSecondaryLabel ?? `Compare All ${services.length} Services`;
+  const secondaryLabel = section?.ctaSecondaryLabel ?? `Compare All ${services.length} Services`;
   const secondaryHref = section?.ctaSecondaryHref ?? "/services";
 
   const extra = section?.extraJson ?? {};
-  const promoBadge =
-    typeof extra.promoBadge === "string" ? extra.promoBadge : "Free Consultation";
+  const promoBadge = typeof extra.promoBadge === "string" ? extra.promoBadge : "Free Consultation";
   const promoTitle =
-    typeof extra.promoTitle === "string"
-      ? extra.promoTitle
-      : "Ready to Plan Your Study Abroad Path?";
-  const promoBody =
-    typeof extra.promoBody === "string"
-      ? extra.promoBody
-      : "Speak directly with a CANBROAD counsellor for tailored course, university and visa support.";
+    typeof extra.promoTitle === "string" ? extra.promoTitle : "Ready to Plan Your Study Abroad Path?";
 
   return (
-    <section className="section-pad bg-surface">
+    <section className="section-pad bg-white">
       <div className="container">
         <Reveal>
           <SectionHeading
@@ -51,52 +42,78 @@ export function ServicesSection({ section, services, contact }: ServicesSectionP
           />
         </Reveal>
 
-        {/* Connected process ribbon mirroring Sterling's red timeline bar */}
-        <div className="relative mt-12 md:mt-20">
+        {/* Four-step process row: a thin red line runs behind the cards and shows in the gaps.
+            Vertical (centred) on mobile, horizontal from xl, hidden in the 2-column tablet layout. */}
+        <div className="relative mt-12 md:mt-16">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-0 hidden h-1.5 w-full -translate-y-1/2 rounded-full bg-brand-red/75 lg:block"
+            className="pointer-events-none absolute top-0 bottom-0 left-1/2 w-1.5 -translate-x-1/2 bg-brand-red md:hidden"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 right-[8%] left-[8%] hidden h-1.5 -translate-y-1/2 bg-brand-red xl:block"
           />
 
-          <div className="relative z-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 md:gap-8">
+          <ol className="relative z-10 grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-6 xl:flex xl:items-stretch xl:gap-5">
             {services.map((service, i) => (
-              <Reveal key={service.slug} delay={i * 70}>
-                <ServiceCard service={service} index={i} variant="compact" />
-              </Reveal>
+              <li
+                key={service.slug}
+                className="md:max-xl:last:odd:col-span-2 md:max-xl:last:odd:mx-auto md:max-xl:last:odd:w-[calc(50%-0.75rem)] xl:min-w-0 xl:flex-1"
+              >
+                <Reveal delay={i * 70} className="h-full">
+                  <article className="group flex h-full flex-col rounded-[1.75rem] border border-navy/30 bg-surface p-6 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-navy hover:shadow-lift md:p-7">
+                    <span className="text-xs font-medium tracking-[0.2em] text-brand-red uppercase">
+                      Step {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <h3 className="mt-2 !text-lg !leading-snug !font-medium text-navy-deep md:!text-[1.35rem]">
+                      {service.title}
+                    </h3>
+                    <p className="mt-3 line-clamp-6 flex-1 text-[0.92rem] leading-relaxed text-body">
+                      {service.description}
+                    </p>
+                    <Link
+                      href={`/services/${service.slug}`}
+                      className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 self-center py-2 text-sm font-medium text-navy transition-colors group-hover:text-brand-red"
+                    >
+                      Explore Service
+                      <ArrowRight
+                        className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </article>
+                </Reveal>
+              </li>
             ))}
-
-            {/* 6th card completes the 3x2 grid cleanly and gives a direct action */}
-            <Reveal delay={services.length * 70}>
-              <div className="flex h-full flex-col justify-between rounded-3xl bg-navy-deep p-8 text-white shadow-lift">
-                <div>
-                  <span className="inline-block rounded-full bg-brand-red px-3 py-1 text-xs font-medium tracking-wider uppercase">
-                    {promoBadge}
-                  </span>
-                  <h3 className="mt-5 !text-2xl !font-medium !text-white md:!text-[1.75rem]">
-                    {promoTitle}
-                  </h3>
-                  <p className="mt-3 text-white/80">{promoBody}</p>
-                </div>
-
-                <div className="mt-8 flex flex-col gap-3">
-                  <ButtonAnchor href={contact.primaryTel} variant="accent" size="md" className="w-full">
-                    <Phone className="h-5 w-5" aria-hidden="true" />
-                    Call {contact.primaryDisplay}
-                  </ButtonAnchor>
-                  <Link
-                    href={secondaryHref}
-                    className="inline-flex items-center justify-center gap-2 py-2 text-sm font-medium text-white/90 hover:text-white"
-                  >
-                    {secondaryLabel}
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            </Reveal>
-          </div>
+          </ol>
         </div>
 
-        <div className="mt-12 flex justify-center">
+        {/* Call-to-action row (CMS-managed promo copy + real contact number) */}
+        <Reveal delay={120} className="mt-12 md:mt-14">
+          <div className="mx-auto flex max-w-4xl flex-col items-center gap-5 rounded-3xl bg-navy-deep px-6 py-8 text-center text-white shadow-lift md:flex-row md:justify-between md:px-10 md:text-left">
+            <div>
+              <span className="inline-block rounded-full bg-brand-red px-3 py-1 text-xs font-medium tracking-wider uppercase">
+                {promoBadge}
+              </span>
+              <p className="mt-3 text-xl font-light md:text-2xl">{promoTitle}</p>
+            </div>
+            <div className="flex flex-col items-center gap-3 sm:flex-row">
+              <ButtonAnchor href={contact.primaryTel} variant="accent" size="md">
+                <Phone className="h-5 w-5" aria-hidden="true" />
+                Call {contact.primaryDisplay}
+              </ButtonAnchor>
+              <Link
+                href={secondaryHref}
+                className="inline-flex min-h-11 items-center gap-2 px-2 text-sm font-medium text-white/90 hover:text-white"
+              >
+                {secondaryLabel}
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </Reveal>
+
+        <div className="mt-10 flex justify-center">
           <ButtonLink href={ctaHref} variant="primary" size="lg">
             {ctaLabel}
           </ButtonLink>

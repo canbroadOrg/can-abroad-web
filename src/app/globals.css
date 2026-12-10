@@ -68,6 +68,41 @@
   }
 }
 
+@keyframes flight-dash {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+
+@keyframes waypoint-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.16);
+  }
+}
+
+.hero-flight-path {
+  animation: flight-dash 1.8s linear infinite;
+}
+
+.hero-waypoint {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: waypoint-pulse 3.2s ease-in-out infinite;
+}
+
+.hero-flight-static {
+  display: none;
+}
+
 /* ==========================================================================
    Layout primitives
    ========================================================================== */
@@ -376,5 +411,55 @@ noscript .reveal {
   .reveal {
     opacity: 1;
     transform: none;
+  }
+  .hero-flight-path,
+  .hero-waypoint {
+    animation: none !important;
+  }
+  .hero-flight-animated {
+    display: none !important;
+  }
+  .hero-flight-static {
+    display: block !important;
+  }
+  .paper-plane-glide {
+    animation: none !important;
+    transform: none !important;
+  }
+  .track-record-sticky {
+    position: static !important;
+    top: auto !important;
+  }
+}
+
+/* ==========================================================================
+   Origami paper-airplane cluster animation (Track Record & section transition)
+   ========================================================================== */
+
+@keyframes paper-plane-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: var(--plane-opacity, 0.72);
+  }
+  50% {
+    transform: translate3d(4px, -6px, 0) rotate(-3deg);
+    opacity: var(--plane-peak-opacity, 0.96);
+  }
+}
+
+.paper-plane-glide {
+  opacity: var(--plane-opacity, 0.72);
+  animation: paper-plane-float var(--plane-duration, 4.2s) ease-in-out
+    var(--plane-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+
+/* Scroll-driven sticky layer for Track Record cards & video (desktop & tablet).
+   Disabled automatically below 768px and under prefers-reduced-motion. */
+@media (min-width: 768px) {
+  .track-record-sticky {
+    position: sticky;
+    top: 4rem;
   }
 }

@@ -4,7 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import {
+  Award,
   BookOpen,
   Briefcase,
   Building2,
@@ -69,6 +71,7 @@ export function AdminShell({ admin, newEnquiriesCount, children }: AdminShellPro
         { label: "Services", href: "/admin/services", icon: Briefcase },
         { label: "Intakes", href: "/admin/intakes", icon: Calendar },
         { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },
+        { label: "Accepted Students", href: "/admin/accepted-students", icon: Award },
         { label: "Blog Posts", href: "/admin/blogs", icon: BookOpen },
       ],
     },
@@ -112,7 +115,7 @@ export function AdminShell({ admin, newEnquiriesCount, children }: AdminShellPro
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
         <Link href="/admin" className="flex items-center gap-3" onClick={() => setMobileOpen(false)}>
           <Image
-            src="/images/branding/canbroad-logo-white.png"
+            src={getOptimizedImageSrc(MEDIA_DEFAULTS.logoWhite, "logo")}
             alt="CANBROAD"
             width={757}
             height={603}

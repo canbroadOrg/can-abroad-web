@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { getAdminSession } from "@/lib/auth";
+import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 
 export const metadata: Metadata = {
@@ -31,7 +32,7 @@ export default function AdminLoginPage() {
         <div className="mb-8 text-center">
           <Link href="/" className="inline-block">
             <Image
-              src="/images/branding/canbroad-logo.png"
+              src={getOptimizedImageSrc(MEDIA_DEFAULTS.logo, "logo")}
               alt="CANBROAD"
               width={472}
               height={375}

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Calendar, CheckCircle2, Globe, Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
-import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import { buildMetadata } from "@/lib/metadata";
 import {
   getActiveDestinationSlugs,
@@ -16,6 +16,7 @@ import { getIntakeByDestinationSlug } from "@/lib/queries/intakes";
 import { getActiveServices } from "@/lib/queries/services";
 import { getActiveStudyAreas, getActiveStudyLevels } from "@/lib/queries/courses";
 import { getPublicShellData } from "@/lib/queries/navigation";
+import { getPrimaryOffice } from "@/lib/queries/offices";
 import { DestinationCard } from "@/components/cards/DestinationCard";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
@@ -50,7 +51,7 @@ async function DestinationDetailContent({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [destRes, allDestRes, intakeRes, servicesRes, levelsRes, areasRes, shell] =
+  const [destRes, allDestRes, intakeRes, servicesRes, levelsRes, areasRes, shell, officeRes] =
     await Promise.all([
       getDestinationBySlug(slug),
       getActiveDestinations(),
@@ -59,6 +60,7 @@ async function DestinationDetailContent({
       getActiveStudyLevels(),
       getActiveStudyAreas(),
       getPublicShellData(),
+      getPrimaryOffice(),
     ]);
 
   if (!destRes.dbAvailable) {
@@ -80,6 +82,9 @@ async function DestinationDetailContent({
   const studyLevels = levelsRes.data.map((l) => l.name);
   const studyAreas = areasRes.data;
   const { settings, contact } = shell;
+  const office = officeRes.data;
+  const officeSidebarImage = office?.image.src ?? MEDIA_DEFAULTS.counsellingOffice;
+  const officeSidebarAlt = office?.image.alt ?? "CANBROAD counselling desk";
   const whatsappHref = buildWhatsappLink(
     contact.whatsappUrl,
     `Hello CANBROAD, I would like guidance for studying in ${dest.name}.`,
@@ -196,8 +201,8 @@ async function DestinationDetailContent({
               <div className="overflow-hidden rounded-3xl border border-line bg-navy-deep text-white shadow-lift">
                 <div className="relative h-44">
                   <Image
-                    src="/images/offices/counselling.jpg"
-                    alt="CANBROAD counselling desk"
+                    src={getOptimizedImageSrc(officeSidebarImage, "card")}
+                    alt={officeSidebarAlt}
                     fill
                     sizes="400px"
                     className="object-cover"

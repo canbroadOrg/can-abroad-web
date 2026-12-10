@@ -1,126 +1,228 @@
-import { Building2, Globe, GraduationCap, Users } from "lucide-react";
+import type { ReactNode } from "react";
 import { CountUp } from "@/components/ui/CountUp";
 import { Reveal } from "@/components/ui/Reveal";
-import { SectionHeading } from "@/components/ui/SectionHeading";
 import { VideoFacade } from "@/components/ui/VideoFacade";
+import {
+  SectionTransitionDivider,
+  TrackRecordPlaneCluster,
+} from "@/components/sections/PaperAirplaneCluster";
+import { indexStats } from "@/lib/queries/statistics";
+import { cn } from "@/lib/utils";
 import type { PageSectionRecord, PublicSiteSettings, Stat } from "@/types";
-
-const iconMap = {
-  Building2,
-  Globe,
-  GraduationCap,
-  Users,
-  universities: Building2,
-  countries: Globe,
-  admissions: GraduationCap,
-  team: Users,
-} as const;
 
 interface StatsResultsSectionProps {
   section?: PageSectionRecord;
   stats: Stat[];
   settings: PublicSiteSettings;
+  /** Incoming overlapping curtain section (e.g. Student Voices) sharing sticky bounds. */
+  children?: ReactNode;
 }
 
-export function StatsResultsSection({ section, stats, settings }: StatsResultsSectionProps) {
+function Lines({ text }: { text: string }) {
+  const parts = text.split("\n");
+  return (
+    <>
+      {parts.map((part, i) => (
+        <span key={i}>
+          {i > 0 && <br />}
+          {part}
+        </span>
+      ))}
+    </>
+  );
+}
+
+export function StatsResultsSection({
+  section,
+  stats,
+  settings,
+  children,
+}: StatsResultsSectionProps) {
   const eyebrow = section?.eyebrow ?? "Our Track Record";
   const headingBefore = section?.headingBefore ?? "Real";
   const headingHighlight = section?.headingHighlight ?? "Results";
   const headingAfter = section?.headingAfter ?? "\nTrusted. Proven.";
-  const body =
+  const overviewCopy =
     section?.body ??
-    `Since its foundation in ${settings.foundedLabel}, CANBROAD has strived to provide students with thorough and ongoing support throughout the study abroad experience.`;
-  const videoCaption = section?.subtitle ?? "Take a Tour — CANBROAD Overview";
-  const youtubeLabel = section?.ctaPrimaryLabel ?? "Watch on YouTube";
+    `Since its foundation in ${settings.foundedLabel || "April 2021"}, CANBROAD has strived to provide students with thorough and ongoing support throughout the study abroad experience.`;
+
+  const byKey = indexStats(stats);
+  const admissionsStat = byKey.admissions ?? stats[2] ?? stats[0];
+  const universitiesStat = byKey.universities ?? stats[0];
+  const countriesStat = byKey.countries ?? stats[1];
+  const teamStat = byKey.team ?? stats[3];
+
+  const supportingStats = [countriesStat, teamStat].filter(Boolean) as Stat[];
+
+  const hasOverlapCurtain = Boolean(children);
 
   return (
-    <section className="section-pad bg-surface">
-      <div className="container">
-        <Reveal>
-          <SectionHeading
-            eyebrow={eyebrow}
-            before={headingBefore}
-            highlight={headingHighlight}
-            after={headingAfter}
-          />
-        </Reveal>
+    <div className="relative overflow-x-clip bg-[linear-gradient(180deg,#19236b_0%,#202b78_100%)] text-white">
+      {/* Subtle light-blue ambient glow matching CANBROAD hero atmosphere */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_22%,rgba(96,132,255,0.2),transparent_48%),radial-gradient(circle_at_84%_74%,rgba(80,115,248,0.16),transparent_50%)]"
+      />
 
-        <div className="mt-12 grid items-center gap-10 md:mt-20 lg:grid-cols-2 lg:gap-12">
-          <Reveal direction="left">
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-5">
-              {stats.map((stat, i) => {
-                const dark = i === 1 || i === 2;
-                const Icon =
-                  iconMap[(stat.iconName ?? stat.id) as keyof typeof iconMap] ?? Globe;
-                return (
-                  <div
-                    key={stat.id}
-                    className={
-                      dark
-                        ? "flex flex-col justify-between rounded-2xl bg-navy-deep p-4 text-white shadow-lift sm:p-5 md:p-8"
-                        : "flex flex-col justify-between rounded-2xl border border-line bg-white p-4 text-navy-deep shadow-card sm:p-5 md:p-8"
-                    }
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`flex h-9 w-9 items-center justify-center rounded-xl sm:h-10 sm:w-10 ${
-                          dark ? "bg-white/15 text-white" : "bg-surface text-navy"
-                        }`}
-                      >
-                        <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-                      </span>
-                      <span
-                        className={`h-2 w-2 rounded-full ${
-                          dark ? "bg-brand-red" : "bg-navy/25"
-                        }`}
-                      />
-                    </div>
-                    <div className="mt-4 sm:mt-5">
-                      <p
-                        className={`font-sans text-3xl font-normal sm:text-4xl md:text-5xl ${
-                          dark ? "text-white" : "text-navy-deep"
-                        }`}
-                      >
-                        <CountUp value={stat.value} suffix={stat.suffix} />
-                      </p>
-                      <h3
-                        className={`mt-1.5 !text-[0.95rem] !font-medium sm:mt-2 sm:!text-lg md:!text-xl ${
-                          dark ? "!text-white/90" : "!text-body"
-                        }`}
-                      >
-                        {stat.label}
-                      </h3>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <p className="mt-6 text-base leading-relaxed text-body md:text-lg">{body}</p>
-          </Reveal>
-
-          <Reveal direction="right">
-            <div className="rounded-3xl border border-line bg-white p-3 shadow-card md:p-4">
-              <VideoFacade
-                youtubeId={settings.tourVideoYoutubeId}
-                title={settings.tourVideoTitle || "Take a Tour with CANBROAD"}
-                watchUrl={settings.tourVideoWatchUrl}
-              />
-              <div className="flex flex-wrap items-center justify-between gap-2 px-2 pt-3 pb-1 text-sm text-muted">
-                <span>{videoCaption}</span>
-                <a
-                  href={settings.tourVideoWatchUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-11 items-center font-medium text-navy hover:text-brand-red"
-                >
-                  {youtubeLabel} &rarr;
-                </a>
-              </div>
+      {/* Centered Headline scrolls naturally upward before the sticky cards/video layer pins */}
+      <section
+        aria-labelledby="track-record-heading"
+        className="relative z-10 pt-16 sm:pt-20 lg:pt-24"
+      >
+        <div className="container">
+          <Reveal>
+            <div className="mx-auto max-w-2xl text-center">
+              {eyebrow && (
+                <p className="mb-3 text-xs font-medium tracking-[0.22em] text-blue-200/90 uppercase sm:text-sm">
+                  {eyebrow}
+                </p>
+              )}
+              <h2
+                id="track-record-heading"
+                className="mb-0 !text-[32px] !font-light !leading-[1.28] !text-white sm:!text-[40px] lg:!text-[54px] lg:!leading-[70px]"
+              >
+                {headingBefore}
+                {" "}
+                <span className="relative inline-block">
+                  <span className="font-accent relative z-10 px-0.5 font-bold italic text-white">
+                    {headingHighlight}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="bg-brand-red absolute right-0 bottom-1 left-0 z-0 h-2.5 rounded-[2px] md:bottom-1.5 md:h-3.5"
+                  />
+                </span>
+                {headingAfter && <Lines text={headingAfter} />}
+              </h2>
             </div>
           </Reveal>
         </div>
+      </section>
+
+      {/* Track Record cards & video layer: pins via CSS sticky at md+ so Student Voices rises over it */}
+      <div
+        data-track-record-sticky={hasOverlapCurtain ? "true" : undefined}
+        className={cn(
+          "relative z-10 pt-8 sm:pt-10 lg:pt-12",
+          hasOverlapCurtain
+            ? "track-record-sticky pb-10 md:pb-14 lg:pb-20"
+            : "pb-10 sm:pb-12 lg:pb-14",
+        )}
+      >
+        <div className="container">
+          {/* Desktop: 6-col asymmetric cards left + 6-col rounded video right (bottom-aligned) */}
+          <div className="grid grid-cols-1 items-end gap-6 lg:grid-cols-12">
+          {/* Left half: Two bottom-aligned asymmetric stat cards + clustered white origami airplanes */}
+          <div className="grid grid-cols-1 items-end gap-5 sm:grid-cols-2 sm:gap-5 lg:col-span-6">
+            {/* Column 1: Staggered airplanes + Tall light CANBROAD Admissions card */}
+            <div className="flex flex-col">
+              <TrackRecordPlaneCluster
+                variant="primary"
+                className="mb-4 pl-2 sm:mb-5 sm:pl-4"
+              />
+              <Reveal delay={60}>
+                <div className="rounded-2xl bg-[#f8faff] p-6 text-navy-ink shadow-[0_20px_48px_rgba(8,14,56,0.3)] ring-1 ring-white/80 xl:p-8">
+                  <div className="font-sans text-[42px] leading-none font-normal tracking-tight text-navy-deep sm:text-[50px] xl:text-[58px]">
+                    {admissionsStat ? (
+                      <CountUp
+                        value={admissionsStat.value}
+                        suffix={admissionsStat.suffix ?? "+"}
+                      />
+                    ) : (
+                      "700+"
+                    )}
+                  </div>
+
+                  <h3 className="font-accent mt-2.5 mb-5 !text-[21px] !leading-[1.28] !font-semibold italic !text-navy xl:!text-[24px]">
+                    {admissionsStat?.description ? (
+                      <Lines text={admissionsStat.description} />
+                    ) : (
+                      <>
+                        Global
+                        <br />
+                        {admissionsStat?.label ?? "Admissions"}
+                      </>
+                    )}
+                  </h3>
+
+                  <p className="text-[15px] leading-[1.6] text-body">
+                    {overviewCopy}
+                  </p>
+
+                  {supportingStats.length > 0 && (
+                    <div className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-4 text-xs font-medium text-navy">
+                      {supportingStats.map((st) => (
+                        <span key={st.id} className="inline-flex items-baseline gap-1.5">
+                          <span className="text-sm font-bold text-navy-deep">
+                            {st.value}
+                            {st.suffix ?? ""}
+                          </span>
+                          <span className="text-muted">{st.label}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </Reveal>
+            </div>
+
+            {/* Column 2: 3-over-4 airplane bridge + Shorter contrasting deep-blue Partner Universities card */}
+            <div className="flex flex-col">
+              <TrackRecordPlaneCluster
+                variant="secondary"
+                className="mb-4 pl-2 sm:mb-5 sm:pl-1"
+              />
+              <Reveal delay={140}>
+                <div className="rounded-2xl border border-white/20 bg-[linear-gradient(145deg,#2e3ea6_0%,#151d5b_100%)] p-6 text-white shadow-[0_22px_50px_rgba(8,14,56,0.36)] xl:p-8">
+                  <div className="flex flex-wrap items-baseline gap-x-2">
+                    <span className="font-sans text-[42px] leading-none font-normal tracking-tight text-white sm:text-[50px] xl:text-[58px]">
+                      {universitiesStat ? (
+                        <CountUp
+                          value={universitiesStat.value}
+                          suffix={universitiesStat.suffix ?? "+"}
+                        />
+                      ) : (
+                        "500+"
+                      )}
+                    </span>
+                    <span className="text-lg font-light text-blue-100 xl:text-2xl">
+                      Global
+                    </span>
+                  </div>
+
+                  <h3 className="font-accent mt-2.5 !text-[22px] !leading-[1.3] !font-semibold italic !text-white xl:!text-[26px]">
+                    {universitiesStat?.label ?? "Partner Universities"}
+                  </h3>
+
+                  {settings.foundedLabel && (
+                    <p className="mt-5 border-t border-white/15 pt-4 text-xs font-medium tracking-wider text-blue-200 uppercase">
+                      Trusted Since {settings.foundedLabel}
+                    </p>
+                  )}
+                </div>
+              </Reveal>
+            </div>
+          </div>
+
+          {/* Right half: Rounded Video Presentation aligned cleanly to bottom */}
+          <div className="lg:col-span-6">
+            <Reveal delay={180} direction="zoom">
+              <VideoFacade
+                youtubeId={settings.tourVideoYoutubeId}
+                title={section?.subtitle || settings.tourVideoTitle}
+                watchUrl={settings.tourVideoWatchUrl}
+                className="w-full rounded-2xl border border-white/20 shadow-[0_24px_56px_rgba(8,14,56,0.45)]"
+              />
+            </Reveal>
+          </div>
+        </div>
       </div>
-    </section>
+
+      {/* Subtle transition divider & trailing white airplanes bridging into Accepted Students */}
+        <SectionTransitionDivider />
+      </div>
+
+      {children}
+    </div>
   );
 }

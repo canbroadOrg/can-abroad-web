@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
+import { MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import { getPublicSiteSettings } from "@/lib/queries/settings";
 import { getActiveDestinations } from "@/lib/queries/destinations";
 import { DestinationCard } from "@/components/cards/DestinationCard";
@@ -54,7 +55,7 @@ export default async function DestinationsPage() {
         }
         crumbs={[{ label: "Study Destinations" }]}
         image={{
-          src: banner?.imageUrl ?? "/images/universities/campus.jpg",
+          src: banner?.imageUrl ?? MEDIA_DEFAULTS.universityCampus,
           alt: banner?.imageAlt ?? "Historic international university campus",
         }}
       />

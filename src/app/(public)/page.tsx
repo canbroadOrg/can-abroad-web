@@ -5,11 +5,13 @@ import { getActiveDestinations } from "@/lib/queries/destinations";
 import { getActiveServices } from "@/lib/queries/services";
 import { getActiveStats, indexStats } from "@/lib/queries/statistics";
 import { getActiveTestimonials } from "@/lib/queries/testimonials";
-import { getActiveStudyLevels, getActiveStudyAreas } from "@/lib/queries/courses";
+import { getActiveAcceptedStudents } from "@/lib/queries/accepted-students";
+import { getActiveStudyLevels, getActiveStudyAreas, getActiveCourses } from "@/lib/queries/courses";
+import { getActivePartnerUniversities } from "@/lib/queries/universities";
 import { getFeaturedIntakes } from "@/lib/queries/intakes";
 import { getPublishedBlogPosts } from "@/lib/queries/blogs";
 import { getActiveEvents } from "@/lib/queries/events";
-import { getPrimaryOffice } from "@/lib/queries/offices";
+import { getPrimaryOffice, getActiveOffices } from "@/lib/queries/offices";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
 import { HeroSection } from "@/components/sections/HeroSection";
 import { DestinationsSection } from "@/components/sections/DestinationsSection";
@@ -38,12 +40,16 @@ export default async function HomePage() {
     svcRes,
     statsRes,
     testimonialsRes,
+    acceptedStudentsRes,
     levelsRes,
     areasRes,
+    coursesRes,
+    universitiesRes,
     intakesRes,
     blogsRes,
     eventsRes,
     officeRes,
+    officesRes,
   ] = await Promise.all([
     getPublicShellData(),
     getActivePageSections("home"),
@@ -51,12 +57,16 @@ export default async function HomePage() {
     getActiveServices(),
     getActiveStats(),
     getActiveTestimonials(),
+    getActiveAcceptedStudents(),
     getActiveStudyLevels(),
     getActiveStudyAreas(),
+    getActiveCourses(),
+    getActivePartnerUniversities(),
     getFeaturedIntakes(),
     getPublishedBlogPosts(),
     getActiveEvents(),
     getPrimaryOffice(),
+    getActiveOffices(),
   ]);
 
   const anyDbFailure =
@@ -101,14 +111,25 @@ export default async function HomePage() {
       {isSectionVisible("destinations") && (
         <DestinationsSection section={sections.destinations} destinations={destinations} />
       )}
-      {isSectionVisible("stats") && (
-        <StatsResultsSection section={sections.stats} stats={stats} settings={shell.settings} />
-      )}
-      {isSectionVisible("testimonials") && (
-        <TestimonialsSection
-          section={sections.testimonials}
-          testimonials={testimonialsRes.data}
-        />
+      {isSectionVisible("stats") ? (
+        <StatsResultsSection section={sections.stats} stats={stats} settings={shell.settings}>
+          {isSectionVisible("testimonials") && (
+            <TestimonialsSection
+              section={sections.testimonials}
+              testimonials={testimonialsRes.data}
+              acceptedStudents={acceptedStudentsRes.data}
+              hasStickyOverlap
+            />
+          )}
+        </StatsResultsSection>
+      ) : (
+        isSectionVisible("testimonials") && (
+          <TestimonialsSection
+            section={sections.testimonials}
+            testimonials={testimonialsRes.data}
+            acceptedStudents={acceptedStudentsRes.data}
+          />
+        )
       )}
       {isSectionVisible("services") && (
         <ServicesSection
@@ -122,6 +143,8 @@ export default async function HomePage() {
           section={sections.partners_about}
           statsMap={statsMap}
           settings={shell.settings}
+          universities={universitiesRes.data}
+          destinations={destinations}
         />
       )}
       {isSectionVisible("courses_cta") && (
@@ -129,6 +152,9 @@ export default async function HomePage() {
           section={sections.courses_cta}
           studyAreas={areasRes.data}
           contact={shell.contact}
+          courses={coursesRes.data}
+          destinations={destinations}
+          settings={shell.settings}
         />
       )}
       {isSectionVisible("intakes") && (
@@ -152,6 +178,7 @@ export default async function HomePage() {
         <OfficeContactSection
           section={sections.office_contact}
           office={officeRes.data}
+          offices={officesRes.data}
           contact={shell.contact}
           destinations={destinations}
           studyLevels={studyLevelNames}

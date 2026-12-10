@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Building2, ExternalLink, Globe, MapPin, Phone } from "lucide-react";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
-import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import { getActivePartnerUniversities } from "@/lib/queries/universities";
 import { getActiveDestinations } from "@/lib/queries/destinations";
@@ -69,7 +69,7 @@ export default async function UniversitiesPage() {
         }
         crumbs={[{ label: "University Partners" }]}
         image={{
-          src: banner?.imageUrl ?? "/images/universities/campus.jpg",
+          src: banner?.imageUrl ?? MEDIA_DEFAULTS.universityCampus,
           alt: banner?.imageAlt ?? "University campus quad",
         }}
       />
@@ -80,7 +80,7 @@ export default async function UniversitiesPage() {
             <div className="mx-auto grid max-w-6xl overflow-hidden rounded-3xl border border-line bg-surface shadow-card lg:grid-cols-2">
               <div className="relative min-h-[260px] bg-soft lg:min-h-[380px]">
                 <Image
-                  src={getOptimizedImageSrc(overview.imageUrl ?? "/images/universities/campus.jpg", "card")}
+                  src={getOptimizedImageSrc(overview.imageUrl ?? MEDIA_DEFAULTS.universityCampus, "card")}
                   alt={overview.imageAlt ?? "Historic university campus architecture"}
                   fill
                   sizes="(min-width: 1024px) 50vw, 100vw"

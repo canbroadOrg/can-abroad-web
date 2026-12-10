@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
+import { MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 
 interface BuildMetadataInput {
   title: string;
@@ -18,7 +19,7 @@ export function buildMetadata({
   title,
   description,
   path,
-  image = "/images/hero/graduation.jpg",
+  image = MEDIA_DEFAULTS.graduation,
   imageAlt,
   noIndex = false,
   siteName = siteConfig.name,
