@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
+  Award,
   BookOpen,
   Briefcase,
   Building2,
@@ -69,6 +70,7 @@ export function AdminShell({ admin, newEnquiriesCount, children }: AdminShellPro
         { label: "Services", href: "/admin/services", icon: Briefcase },
         { label: "Intakes", href: "/admin/intakes", icon: Calendar },
         { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },
+        { label: "Accepted Students", href: "/admin/accepted-students", icon: Award },
         { label: "Blog Posts", href: "/admin/blogs", icon: BookOpen },
       ],
     },

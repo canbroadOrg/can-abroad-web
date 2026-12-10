@@ -41,6 +41,8 @@ interface CourseRow extends RowDataPacket {
   study_area_label: string;
   university_id: number | null;
   university_name: string | null;
+  university_logo_url?: string | null;
+  university_logo_alt?: string | null;
   duration: string | null;
   intake_months: string | null;
   tuition_note: string | null;
@@ -90,6 +92,12 @@ function mapCourse(row: CourseRow): CourseItem {
     studyAreaLabel: row.study_area_label,
     universityId: row.university_id ? Number(row.university_id) : null,
     universityName: row.university_name,
+    universityLogo: row.university_logo_url
+      ? {
+          src: row.university_logo_url,
+          alt: row.university_logo_alt || `${row.university_name ?? "University"} logo`,
+        }
+      : null,
     duration: row.duration,
     intakeMonths: row.intake_months,
     tuitionNote: row.tuition_note,
@@ -139,6 +147,7 @@ async function fetchActiveCoursesCached(): Promise<CourseItem[]> {
             c.study_level_id, sl.slug AS study_level_slug, sl.name AS study_level_name,
             c.study_area_id, sa.slug AS study_area_slug, sa.label AS study_area_label,
             c.university_id, u.name AS university_name,
+            u.logo_url AS university_logo_url, u.logo_alt AS university_logo_alt,
             c.duration, c.intake_months, c.tuition_note, c.description,
             c.is_featured, c.is_active, c.display_order
      FROM courses c

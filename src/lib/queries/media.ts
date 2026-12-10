@@ -331,6 +331,23 @@ export async function findMediaAssetReferences(input: {
     });
   }
 
+  interface AcceptedStudentRefRow extends RowDataPacket {
+    id: number;
+    student_name: string;
+  }
+  const acceptedRows = await query<AcceptedStudentRefRow[]>(
+    "SELECT id, student_name FROM accepted_students WHERE photo_url = ? OR photo_public_id = ?",
+    [url, pid],
+  ).catch(() => []);
+  for (const r of acceptedRows) {
+    refs.push({
+      entityType: "Accepted Student",
+      entityId: Number(r.id),
+      label: r.student_name,
+      editHref: "/admin/accepted-students",
+    });
+  }
+
   interface BlogRefRow extends RowDataPacket {
     id: number;
     title: string;
@@ -478,6 +495,8 @@ async function loadBulkReferenceSnapshots() {
        SELECT 'Service', id, title, '/admin/services', image_url, image_public_id FROM services
        UNION ALL
        SELECT 'Testimonial', id, student_name, '/admin/testimonials', photo_url, photo_public_id FROM testimonials
+       UNION ALL
+       SELECT 'Accepted Student', id, student_name, '/admin/accepted-students', photo_url, photo_public_id FROM accepted_students
        UNION ALL
        SELECT 'Blog Post', id, title, '/admin/blogs', featured_image_url, featured_image_public_id FROM blog_posts
        UNION ALL

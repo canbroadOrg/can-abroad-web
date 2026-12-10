@@ -7,13 +7,16 @@ import { ButtonLink } from "@/components/ui/Button";
 interface IntakeCardProps {
   destination: Destination;
   seasons: string;
+  /** "home" = minimal homepage presentation (no badge/icon, left-aligned text). */
+  variant?: "default" | "home";
 }
 
 /**
  * Upcoming Intake card matching the reference: cover photo, country name, intake seasons,
  * and dual equal-width actions ("Know More" + "Check Availability").
  */
-export function IntakeCard({ destination, seasons }: IntakeCardProps) {
+export function IntakeCard({ destination, seasons, variant = "default" }: IntakeCardProps) {
+  const home = variant === "home";
   return (
     <article className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lift">
       <div className="relative h-48 overflow-hidden bg-soft md:h-56">
@@ -25,15 +28,17 @@ export function IntakeCard({ destination, seasons }: IntakeCardProps) {
           className="object-cover transition-transform duration-700 group-hover:scale-105"
         />
         <div aria-hidden="true" className="absolute inset-0 bg-navy-ink/10" />
-        <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-medium text-navy-deep backdrop-blur-sm">
-          Indicative Intake
-        </span>
+        {!home && (
+          <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-medium text-navy-deep backdrop-blur-sm">
+            Indicative Intake
+          </span>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col p-5 md:p-6">
         <h3 className="!text-2xl !font-normal text-navy-deep">{destination.name}</h3>
         <p className="mt-1.5 mb-5 flex items-center gap-2 text-base font-light text-muted md:text-lg">
-          <Calendar className="h-4 w-4 shrink-0 text-navy" aria-hidden="true" />
+          {!home && <Calendar className="h-4 w-4 shrink-0 text-navy" aria-hidden="true" />}
           <span>{seasons}</span>
         </p>
 

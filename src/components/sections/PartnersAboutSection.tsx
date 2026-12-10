@@ -1,109 +1,199 @@
 import Image from "next/image";
+import Link from "next/link";
 import { ButtonLink } from "@/components/ui/Button";
-import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { Reveal } from "@/components/ui/Reveal";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import type { PageSectionRecord, PublicSiteSettings, Stat } from "@/types";
+import { SnapCarousel } from "@/components/ui/SnapCarousel";
+import { getOptimizedImageSrc, isCloudinaryUrl } from "@/lib/cloudinary-url";
+import type { Destination, PageSectionRecord, PartnerUniversity, PublicSiteSettings, Stat } from "@/types";
+import { Highlight } from "@/components/ui/SectionHeading";
 
 interface PartnersAboutSectionProps {
   section?: PageSectionRecord;
   statsMap: Record<string, Stat>;
   settings: PublicSiteSettings;
+  /** Active partner universities from the database (may be empty). */
+  universities?: PartnerUniversity[];
+  /** Active study destinations – used for campus imagery and as the honest fallback. */
+  destinations?: Destination[];
+}
+
+const slideClass = "basis-full lg:basis-1/2";
+
+function initialsOf(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter((w) => /^[A-Za-z]/.test(w) && w.length > 2)
+    .slice(0, 2)
+    .map((w) => w[0].toUpperCase())
+    .join("");
+}
+
+interface SplitCardProps {
+  imageSrc: string;
+  imageAlt: string;
+  overlayTitle: string;
+  /** Logo shown in the blob on the information panel (optional). */
+  logo?: { src: string; alt: string };
+  initials: string;
+  metaLines: string[];
+  boldLine: string;
+  action?: { href: string; label: string };
+}
+
+function SplitCard({
+  imageSrc,
+  imageAlt,
+  overlayTitle,
+  logo,
+  initials,
+  metaLines,
+  boldLine,
+  action,
+}: SplitCardProps) {
+  return (
+    <article className="grid h-52 grid-cols-2 overflow-hidden rounded-2xl bg-navy-deep text-white shadow-card sm:h-56 md:h-60">
+      <div className="relative bg-soft">
+        <Image
+          src={getOptimizedImageSrc(imageSrc, "card")}
+          alt={imageAlt}
+          fill
+          unoptimized={isCloudinaryUrl(imageSrc)}
+          sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 45vw"
+          className="object-cover"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-navy-ink/80 via-navy-ink/15 to-transparent"
+        />
+        <p className="absolute right-3 bottom-4 left-4 text-lg leading-tight font-light text-white drop-shadow sm:text-xl md:text-2xl">
+          {overlayTitle}
+        </p>
+      </div>
+
+      <div className="flex flex-col items-center justify-center gap-2.5 px-3 text-center md:px-4">
+        <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-[46%_54%_52%_48%/52%_46%_54%_48%] bg-white md:h-24 md:w-24">
+          {logo ? (
+            <Image
+              src={getOptimizedImageSrc(logo.src, "logo")}
+              alt={logo.alt}
+              fill
+              unoptimized={isCloudinaryUrl(logo.src)}
+              sizes="96px"
+              className="object-contain p-3"
+            />
+          ) : (
+            <span aria-hidden="true" className="font-accent text-2xl font-bold text-navy-deep">
+              {initials}
+            </span>
+          )}
+        </div>
+        <div className="text-[0.8rem] leading-snug text-white/80 md:text-sm">
+          {metaLines.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+          <p className="mt-0.5 line-clamp-2 font-semibold text-white">{boldLine}</p>
+        </div>
+        {action && (
+          <Link
+            href={action.href}
+            className="text-xs font-medium text-white underline decoration-brand-red decoration-2 underline-offset-4 hover:text-white/80"
+          >
+            {action.label}
+          </Link>
+        )}
+      </div>
+    </article>
+  );
 }
 
 export function PartnersAboutSection({
   section,
   statsMap,
   settings,
+  universities = [],
+  destinations = [],
 }: PartnersAboutSectionProps) {
-  const universities = statsMap.universities ?? {
-    value: 500,
-    suffix: "+",
-    label: "Partner Universities",
-  };
-  const countries = statsMap.countries ?? { value: 8, suffix: "", label: "Study Countries" };
-
-  const eyebrow = section?.eyebrow ?? "About CANBROAD";
+  const universitiesStat = statsMap.universities;
   const headingBefore = section?.headingBefore ?? "Our University";
   const headingHighlight = section?.headingHighlight ?? "Network";
   const subtitle =
     section?.subtitle ??
     `Connecting ambitious students with trusted international universities since ${settings.foundedLabel}.`;
-  const cardTitle = section?.headingFull ?? "Moulding Aspirations Into Academic Success";
-  const body =
-    section?.body ??
-    `Since its foundation in ${settings.foundedLabel}, our primary goal has been to give students thorough and ongoing support throughout the study abroad experience. At Canbroad, we are committed to moulding ambitious students’ aspirations and encouraging them to embark on a path of academic success and personal development.`;
-  const bodySecondary =
-    section?.bodySecondary ??
-    "As the market leader in comprehensive study abroad solutions, we strive to be your reliable partner in achieving your educational goals.";
-  const imageUrl = section?.imageUrl ?? "/images/universities/campus.jpg";
-  const imageAlt =
-    section?.imageAlt ?? "Historic university campus quad with students walking across green lawns";
-  const extra = section?.extraJson ?? {};
-  const cardEyebrow =
-    typeof extra.cardEyebrow === "string" ? extra.cardEyebrow : "Welcome to CANBROAD";
-  const ctaPrimaryLabel = section?.ctaPrimaryLabel ?? "About Us";
-  const ctaPrimaryHref = section?.ctaPrimaryHref ?? "/about";
-  const ctaSecondaryLabel = section?.ctaSecondaryLabel ?? "University Partners";
-  const ctaSecondaryHref = section?.ctaSecondaryHref ?? "/universities";
+  const eyebrow = section?.eyebrow ?? "About CANBROAD";
+  const viewAllLabel = section?.ctaSecondaryLabel ?? "View All";
+  const viewAllHref = section?.ctaSecondaryHref ?? "/universities";
+  const fallbackImage = section?.imageUrl ?? "/images/universities/campus.jpg";
+  const fallbackAlt = section?.imageAlt ?? "University campus";
+
+  const destinationBySlug = new Map(destinations.map((d) => [d.slug, d]));
+  const hasUniversities = universities.length > 0;
 
   return (
-    <section className="section-pad bg-white">
+    <section className="section-pad overflow-x-clip bg-surface">
       <div className="container">
         <Reveal>
-          <SectionHeading
-            eyebrow={eyebrow}
-            before={headingBefore}
-            highlight={headingHighlight}
-            description={subtitle}
-          />
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="mb-3 text-sm font-medium tracking-[0.2em] text-brand-red uppercase">{eyebrow}</p>
+            <h2 className="md:!leading-[1.25] xl:!leading-[1.3]">
+              {headingBefore}
+              <br />
+              <Highlight>{headingHighlight}</Highlight>
+            </h2>
+            <p className="mt-5 text-lg text-muted">
+              {subtitle}
+              {universitiesStat ? (
+                <>
+                  {" "}
+                  <span className="font-medium text-navy-deep">
+                    {universitiesStat.value}
+                    {universitiesStat.suffix} {universitiesStat.label}
+                  </span>
+                </>
+              ) : null}
+            </p>
+          </div>
         </Reveal>
 
-        <Reveal delay={120} className="mt-12 md:mt-20">
-          <div className="grid overflow-hidden rounded-3xl border border-line bg-white shadow-card lg:grid-cols-2">
-            <div className="relative min-h-[280px] bg-soft lg:min-h-[420px]">
-              <Image
-                src={getOptimizedImageSrc(imageUrl, "card")}
-                alt={imageAlt}
-                fill
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
-              />
-              <div
-                aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-navy-ink/75 via-navy-ink/20 to-transparent"
-              />
-              <div className="relative flex h-full items-end p-6 md:p-10">
-                <div className="flex flex-wrap gap-3">
-                  <span className="rounded-xl bg-white/95 px-4 py-2 text-sm font-medium text-navy-deep shadow backdrop-blur-sm md:text-base">
-                    {universities.value}
-                    {universities.suffix} {universities.label}
-                  </span>
-                  <span className="rounded-xl bg-brand-red px-4 py-2 text-sm font-medium text-white shadow md:text-base">
-                    {countries.value} Study Countries
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col justify-center bg-navy-deep p-7 text-white sm:p-10 lg:p-14">
-              <p className="text-xs font-medium tracking-[0.2em] text-white/75 uppercase">
-                {cardEyebrow}
-              </p>
-              <h3 className="mt-2 !text-2xl !font-light !text-white md:!text-4xl">{cardTitle}</h3>
-              <p className="mt-5 leading-relaxed text-white/85">{body}</p>
-              {bodySecondary && <p className="mt-4 leading-relaxed text-white/80">{bodySecondary}</p>}
-
-              <div className="mt-8 flex flex-wrap gap-4">
-                <ButtonLink href={ctaPrimaryHref} variant="accent" size="md">
-                  {ctaPrimaryLabel}
-                </ButtonLink>
-                <ButtonLink href={ctaSecondaryHref} variant="outline-light" size="md">
-                  {ctaSecondaryLabel}
-                </ButtonLink>
-              </div>
-            </div>
-          </div>
+        <Reveal delay={120} className="mt-10 md:mt-14">
+          <SnapCarousel
+            label={hasUniversities ? "Partner universities" : "Study destinations"}
+            itemClassName={slideClass}
+            surface="light"
+            viewAll={
+              <ButtonLink href={viewAllHref} variant="primary" size="md">
+                {viewAllLabel}
+              </ButtonLink>
+            }
+          >
+            {hasUniversities
+              ? universities.map((uni) => {
+                  const dest = destinationBySlug.get(uni.destinationSlug ?? "");
+                  return (
+                    <SplitCard
+                      key={uni.slug ?? uni.name}
+                      imageSrc={dest?.image.src ?? fallbackImage}
+                      imageAlt={dest ? `${dest.name} – ${dest.image.alt}` : fallbackAlt}
+                      overlayTitle={uni.name}
+                      logo={uni.logo ? { src: uni.logo.src, alt: uni.logo.alt } : undefined}
+                      initials={initialsOf(uni.name)}
+                      metaLines={[uni.city, uni.country].filter((v): v is string => Boolean(v))}
+                      boldLine={uni.name}
+                    />
+                  );
+                })
+              : destinations.map((dest) => (
+                  <SplitCard
+                    key={dest.slug}
+                    imageSrc={dest.image.src}
+                    imageAlt={dest.image.alt}
+                    overlayTitle={dest.name}
+                    initials={initialsOf(dest.name) || dest.name.slice(0, 2).toUpperCase()}
+                    metaLines={["Study destination"]}
+                    boldLine={dest.name}
+                    action={{ href: `/destinations/${dest.slug}`, label: dest.ctaLabel || "Explore" }}
+                  />
+                ))}
+          </SnapCarousel>
         </Reveal>
       </div>
     </section>

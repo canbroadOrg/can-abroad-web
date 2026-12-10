@@ -1,9 +1,9 @@
 import Image from "next/image";
 import { Phone } from "lucide-react";
-import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
-import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
-import { WaveBackdrop } from "@/components/ui/PageBanner";
+import { ButtonAnchor } from "@/components/ui/Button";
 import { Highlight } from "@/components/ui/SectionHeading";
+import { HeroFlightPath } from "@/components/sections/HeroFlightPath";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import type {
   Destination,
   PageSectionRecord,
@@ -22,17 +22,61 @@ interface HeroSectionProps {
   contact: PublicContactBundle;
 }
 
+const LEGACY_OPAQUE_HERO_IMAGE = "/images/hero/hero-student.jpg";
+const CUTOUT_HERO_IMAGE = "/images/hero/hero-student-cutout.png";
+
+const PRIMARY_HEXAGON_PATH =
+  "M 349.54,122.89 Q 376.87,149.28 367.68,186.15 L 341.55,290.95 Q 332.36,327.82 295.83,338.29 L 192.01,368.06 Q 155.49,378.53 128.15,352.14 L 50.46,277.11 Q 23.13,250.72 32.32,213.85 L 58.45,109.05 Q 67.64,72.18 104.17,61.71 L 207.99,31.94 Q 244.51,21.47 271.85,47.86 Z";
+const SECONDARY_HEXAGON_PATH =
+  "M 374.40,187.78 Q 390.13,226.72 364.27,259.82 L 297.78,344.92 Q 271.92,378.02 230.33,372.17 L 123.38,357.14 Q 81.79,351.30 66.06,312.36 L 25.60,212.22 Q 9.87,173.28 35.73,140.18 L 102.22,55.08 Q 128.08,21.98 169.67,27.83 L 276.62,42.86 Q 318.21,48.70 333.94,87.64 Z";
+
 function Lines({ text }: { text: string }) {
   const parts = text.split("\n");
   return (
     <>
       {parts.map((part, i) => (
         <span key={i}>
-          {i > 0 && <br className={i === 1 ? "hidden sm:block" : undefined} />}
+          {i > 0 && (
+            <>
+              {" "}
+              <br className={i === 1 ? "hidden sm:block" : undefined} />
+            </>
+          )}
           {part}
         </span>
       ))}
     </>
+  );
+}
+
+/**
+ * Overlapping translucent geometric rounded-hexagon backdrop behind the student cutout,
+ * subtly illuminating the silhouette against CANBROAD's brand blue gradient.
+ */
+function HeroGeometricBackdrop() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute -top-6 left-1/2 z-0 aspect-square w-[114%] -translate-x-1/2 sm:-top-8 md:-top-10 lg:-top-14"
+    >
+      <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(145,166,255,0.22)_0%,transparent_68%)]" />
+      <svg viewBox="0 0 400 400" className="relative h-full w-full" fill="none">
+        <defs>
+          <linearGradient id="canbroad-hero-hex" x1="88%" y1="10%" x2="14%" y2="88%">
+            <stop offset="0%" stopColor="#9EB0FF" stopOpacity="0.12" />
+            <stop offset="48%" stopColor="#DCE3FF" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.34" />
+          </linearGradient>
+        </defs>
+        <path
+          d={SECONDARY_HEXAGON_PATH}
+          fill="#FFFFFF"
+          fillOpacity="0.08"
+          transform="translate(10, -8) scale(1.03)"
+        />
+        <path d={PRIMARY_HEXAGON_PATH} fill="url(#canbroad-hero-hex)" />
+      </svg>
+    </div>
   );
 }
 
@@ -63,15 +107,17 @@ export function HeroSection({
   const body =
     section?.body ??
     "Since April 2021, CANBROAD has supported ambitious students with course advice, counselling, university applications, visa assistance and accommodation across 8 study destinations.";
-  const ctaPrimaryLabel = section?.ctaPrimaryLabel ?? "Free Counselling";
-  const ctaPrimaryHref = section?.ctaPrimaryHref ?? "/contact#enquiry";
-  const ctaSecondaryLabel = section?.ctaSecondaryLabel ?? "Explore Destinations";
-  const ctaSecondaryHref = section?.ctaSecondaryHref ?? "/destinations";
-  const heroImageUrl = section?.imageUrl ?? "/images/hero/hero-student.jpg";
+
+  // Swap legacy studio-white JPEG path to transparent cutout while honoring any custom CMS upload
+  const rawHeroImageUrl = section?.imageUrl?.trim();
+  const heroImageUrl =
+    !rawHeroImageUrl || rawHeroImageUrl === LEGACY_OPAQUE_HERO_IMAGE
+      ? CUTOUT_HERO_IMAGE
+      : rawHeroImageUrl;
   const heroImageAlt =
     section?.imageAlt ?? "Smiling international student holding a passport and boarding pass";
+
   const extra = section?.extraJson ?? {};
-  const badgeLabel = typeof extra.badgeLabel === "string" ? extra.badgeLabel : "Since 2021";
   const quickStatsSuffix =
     typeof extra.quickStatsSuffix === "string"
       ? extra.quickStatsSuffix
@@ -81,70 +127,47 @@ export function HeroSection({
 
   return (
     <div className="bg-white">
-      <section className="relative isolate flex min-h-[540px] items-center overflow-hidden bg-[linear-gradient(105deg,#202b78_0%,#303a96_100%)] pt-24 pb-12 text-white sm:pt-28 sm:pb-16 lg:min-h-[84dvh] lg:pt-36 lg:pb-20">
-        <WaveBackdrop />
-        {/* Orbit ring echoing the CANBROAD emblem */}
+      <section className="relative isolate flex min-h-[540px] flex-col overflow-hidden bg-[linear-gradient(105deg,#202b78_0%,#303a96_100%)] pt-24 pb-0 text-white sm:min-h-[580px] sm:pt-28 md:min-h-[600px] md:pt-28 lg:min-h-[min(84dvh,840px)] lg:pt-32">
+        {/* Ambient radial highlight integrated with the brand blue background */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 -right-24 h-[26rem] w-[26rem] rounded-full border border-white/10 lg:-top-16 lg:right-12 lg:h-[38rem] lg:w-[38rem]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute right-20 bottom-12 hidden h-72 w-72 rounded-full border border-white/10 lg:block"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_78%_54%,rgba(120,140,255,0.20),transparent_54%)]"
         />
 
-        <div className="relative z-10 container">
-          <div className="grid items-center gap-8 sm:gap-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
-            <div className="animate-[hero-in_0.85s_cubic-bezier(0.22,1,0.36,1)_both] md:pl-4 xl:pl-16">
-              <p className="mb-2.5 text-sm font-light tracking-wide text-white/85 sm:mb-3 sm:text-base md:text-2xl">
-                {eyebrow}
-              </p>
-              <h1 className="!text-white [text-wrap:balance]">
-                <Lines text={headingBefore} />{" "}
-                <Highlight className="!text-white">{headingHighlight}</Highlight>
-              </h1>
-              <p className="mt-4 max-w-xl text-[0.95rem] leading-relaxed text-white/85 sm:mt-5 sm:text-base md:text-lg">
-                {body}
-              </p>
-              <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
-                <ButtonLink href={ctaPrimaryHref} variant="accent" size="lg" className="w-full sm:w-auto">
-                  {ctaPrimaryLabel}
-                </ButtonLink>
-                <ButtonLink
-                  href={ctaSecondaryHref}
-                  variant="outline-light"
-                  size="lg"
-                  className="w-full sm:w-auto"
-                >
-                  {ctaSecondaryLabel}
-                </ButtonLink>
-              </div>
-            </div>
+        {/* Curved dotted flight path, concentric markers, and animated tangent-following airplane */}
+        <HeroFlightPath />
 
-            <div className="relative mx-auto flex w-full max-w-[230px] items-center justify-center min-[375px]:max-w-[265px] sm:max-w-[330px] lg:max-w-[420px]">
-              <div
-                aria-hidden="true"
-                className="animate-[float_7s_ease-in-out_infinite] absolute inset-4 rounded-full bg-white/10 backdrop-blur-sm"
+        <div className="relative z-20 container flex flex-1 flex-col justify-between gap-4 md:grid md:grid-cols-[minmax(0,1.18fr)_minmax(0,0.82fr)] md:items-center md:gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-10">
+          <div className="min-w-0 animate-[hero-in_0.85s_cubic-bezier(0.22,1,0.36,1)_both] pt-1 pb-2 md:pt-10 md:pb-28 md:pl-4 lg:pt-14 lg:pb-32 xl:pl-16">
+            <p className="mb-2 text-sm font-light tracking-wide text-white/85 sm:mb-3 sm:text-lg md:text-xl xl:text-2xl">
+              {eyebrow}
+            </p>
+            <h1 className="!font-light !text-white [text-wrap:balance]">
+              <Lines text={headingBefore} />{" "}
+              <Highlight
+                className="!font-bold !text-white"
+                barClassName="bg-brand-red !-bottom-0.5 md:!bottom-0 !h-2 lg:!h-3.5 !rounded-[2px]"
+              >
+                {headingHighlight}
+              </Highlight>
+            </h1>
+            <p className="mt-4 max-w-xl text-[0.95rem] leading-relaxed text-white/85 sm:mt-5 sm:text-base md:text-lg">
+              {body}
+            </p>
+          </div>
+
+          <div className="relative flex min-w-0 justify-center self-end pt-3 md:justify-end md:pt-8">
+            <div className="relative w-[210px] min-[375px]:w-[235px] sm:w-[270px] md:w-[265px] lg:w-[325px] xl:w-[375px] 2xl:w-[400px]">
+              <HeroGeometricBackdrop />
+              <Image
+                src={getOptimizedImageSrc(heroImageUrl, "hero")}
+                alt={heroImageAlt}
+                width={701}
+                height={1081}
+                preload
+                sizes="(min-width: 1536px) 400px, (min-width: 1280px) 375px, (min-width: 1024px) 325px, (min-width: 768px) 265px, 240px"
+                className="relative z-10 block h-auto w-full object-contain object-bottom"
               />
-              <div className="relative aspect-[4/4.3] w-full overflow-hidden rounded-full border-[8px] border-white/15 bg-surface shadow-2xl sm:border-[10px]">
-                <Image
-                  src={getOptimizedImageSrc(heroImageUrl, "hero")}
-                  alt={heroImageAlt}
-                  fill
-                  priority
-                  sizes="(min-width: 1024px) 420px, 340px"
-                  className="object-cover object-top"
-                />
-              </div>
-              <div className="absolute -bottom-3 left-2 rounded-2xl border border-line bg-white px-3.5 py-2 text-navy-deep shadow-lg sm:-bottom-2 sm:-left-4 sm:px-4 sm:py-2.5">
-                <p className="!text-[0.7rem] font-medium tracking-wider text-brand-red uppercase sm:!text-xs">
-                  {badgeLabel}
-                </p>
-                <p className="!text-xs font-medium text-navy-deep sm:!text-sm">
-                  {universities.value}
-                  {universities.suffix} {universities.label}
-                </p>
-              </div>
             </div>
           </div>
         </div>
