@@ -33,11 +33,11 @@ export function TestimonialsSection({
       ? "Celebrated university offers secured by CANBROAD students across partner institutions."
       : "Hear directly from students who trusted CANBROAD with their applications and visas.");
 
-  const baseCta = section?.ctaPrimaryLabel ?? "Read All Testimonials";
+  const rawCta = section?.ctaPrimaryLabel?.trim();
   const ctaLabel =
-    testimonials.length > 0 && baseCta === "Read All Testimonials"
-      ? `Read All ${testimonials.length} Testimonials`
-      : baseCta;
+    !rawCta || /^Read All(?:\s+\d+)?\s+Testimonials$/i.test(rawCta)
+      ? "View All"
+      : rawCta;
   const ctaHref = section?.ctaPrimaryHref ?? "/success-stories";
 
   return (

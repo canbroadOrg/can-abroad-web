@@ -3,6 +3,7 @@ import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/p
 import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { getPublishedBlogPosts } from "@/lib/queries/blogs";
 import { BlogCard } from "@/components/cards/BlogCard";
+import { CardGrid } from "@/components/ui/CardGrid";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
 import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { PageBanner } from "@/components/ui/PageBanner";
@@ -96,13 +97,13 @@ export default async function BlogPage() {
               />
             </div>
           ) : (
-            <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
+            <CardGrid columns={2} gap="lg" twoColAt="lg" className="mt-10">
               {blogPosts.map((post, i) => (
                 <Reveal key={post.slug} delay={i * 60}>
                   <BlogCard post={post} />
                 </Reveal>
               ))}
-            </div>
+            </CardGrid>
           )}
         </div>
       </section>

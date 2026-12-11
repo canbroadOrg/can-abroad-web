@@ -7,6 +7,7 @@ import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { getActiveTestimonials } from "@/lib/queries/testimonials";
 import { getActiveStats, indexStats } from "@/lib/queries/statistics";
 import { ButtonLink } from "@/components/ui/Button";
+import { CardGrid } from "@/components/ui/CardGrid";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
 import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { PageBanner } from "@/components/ui/PageBanner";
@@ -63,7 +64,7 @@ export default async function SuccessStoriesPage() {
         subtitle={
           banner?.subtitle ??
           (admissions
-            ? `${admissions.value}${admissions.suffix} admissions supported with personal guidance from first inquiry to visa approval.`
+            ? `${admissions.prefix ?? ""}${admissions.value}${admissions.suffix} admissions supported with personal guidance from first inquiry to visa approval.`
             : "Student stories and verified reviews from our counselling desk.")
         }
         crumbs={[{ label: "Success Stories" }]}
@@ -120,7 +121,7 @@ export default async function SuccessStoriesPage() {
               />
             </div>
           ) : (
-            <div className="mt-12 grid grid-cols-1 gap-8 md:mt-16 md:grid-cols-2 lg:grid-cols-3">
+            <CardGrid columns={3} gap="lg" className="mt-12 md:mt-16">
               {testimonials.map((t, i) => (
                 <Reveal key={t.id} delay={i * 60}>
                   <article className="flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-card transition hover:-translate-y-1 hover:shadow-lift">
@@ -151,7 +152,7 @@ export default async function SuccessStoriesPage() {
                   </article>
                 </Reveal>
               ))}
-            </div>
+            </CardGrid>
           )}
 
           <div className="mt-14 flex justify-center">

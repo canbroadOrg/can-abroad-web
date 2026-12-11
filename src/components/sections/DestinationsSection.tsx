@@ -1,5 +1,6 @@
 import { DestinationCard } from "@/components/cards/DestinationCard";
 import { ButtonLink } from "@/components/ui/Button";
+import { CardGrid } from "@/components/ui/CardGrid";
 import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { Reveal } from "@/components/ui/Reveal";
 import { Highlight } from "@/components/ui/SectionHeading";
@@ -30,8 +31,12 @@ export function DestinationsSection({ section, destinations }: DestinationsSecti
   const headingAfter = section?.headingAfter ?? "do you\nwant to study";
   const subtitle =
     section?.subtitle ??
-    `Explore diverse global opportunities across the ${destinations.length} countries CANBROAD supports.`;
-  const ctaLabel = section?.ctaPrimaryLabel ?? `Compare All ${destinations.length} Destinations`;
+    "Explore diverse global opportunities across the international destinations CANBROAD supports.";
+  const rawCta = section?.ctaPrimaryLabel?.trim();
+  const ctaLabel =
+    !rawCta || /^Compare All \d+ Destinations$/i.test(rawCta)
+      ? "Compare All Destinations"
+      : rawCta;
   const ctaHref = section?.ctaPrimaryHref ?? "/destinations";
 
   return (
@@ -65,13 +70,13 @@ export function DestinationsSection({ section, destinations }: DestinationsSecti
             />
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-6 md:mt-20 md:grid-cols-2 lg:grid-cols-4">
+          <CardGrid columns={4} gap="md" className="mt-10 md:mt-20">
             {destinations.map((dest, i) => (
               <Reveal key={dest.slug} delay={i * 60}>
                 <DestinationCard destination={dest} />
               </Reveal>
             ))}
-          </div>
+          </CardGrid>
         )}
 
         <div className="mt-12 flex justify-center">

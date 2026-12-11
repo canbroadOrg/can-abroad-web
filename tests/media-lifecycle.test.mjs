@@ -171,10 +171,38 @@ describe("Form State Isolation & Stale-Closure Regression Checks", () => {
         `${file} still has a stale-closure object spread in onChangeUrl`,
       );
       assert.equal(
-        /onChangePublicId=\{[^}]*set(?:Editing|FormState|OfficeForm|DestForm)\(\{\s*\.\.\./.test(content),
+        /onChangePublicId=\{[^}]*set(?:Editing|FormState|OfficeForm|DestForm|Values)\(\{\s*\.\.\./.test(content),
         false,
         `${file} still has a stale-closure object spread in onChangePublicId`,
       );
     }
+  });
+});
+
+describe("CMS & Frontend Consistency Checks", () => {
+  it("Accepted Students CTA never appends testimonial or student counts", async () => {
+    const src = await fs.readFile(
+      path.resolve(process.cwd(), "src/components/sections/TestimonialsSection.tsx"),
+      "utf8",
+    );
+    assert.equal(src.includes("Read All ${testimonials.length}"), false);
+    assert.ok(src.includes('"View All"'));
+  });
+
+  it("VideoFacade supports optional custom thumbnailUrl without altering YouTube playback", async () => {
+    const src = await fs.readFile(
+      path.resolve(process.cwd(), "src/components/ui/VideoFacade.tsx"),
+      "utf8",
+    );
+    assert.ok(src.includes("thumbnailUrl?: string"));
+    assert.ok(src.includes("https://www.youtube-nocookie.com/embed/${youtubeId}"));
+  });
+
+  it("CardGrid centers incomplete card rows with flex-wrap justify-center", async () => {
+    const src = await fs.readFile(
+      path.resolve(process.cwd(), "src/components/ui/CardGrid.tsx"),
+      "utf8",
+    );
+    assert.ok(src.includes("flex-wrap justify-center"));
   });
 });

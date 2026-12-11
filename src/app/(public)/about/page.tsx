@@ -114,20 +114,25 @@ export default async function AboutPage() {
       )}
 
       {/* Animated stats bar */}
-      <section className="section-pad bg-white !pb-12">
-        <div className="container">
-          <div className="mx-auto grid max-w-5xl grid-cols-2 gap-6 rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-10 lg:grid-cols-4">
-            {stats.map((stat) => (
-              <div key={stat.id} className="text-center">
-                <p className="font-accent text-4xl font-bold text-navy-deep md:text-6xl">
-                  <CountUp value={stat.value} suffix={stat.suffix} />
-                </p>
-                <p className="mt-2 text-base font-medium text-navy md:text-lg">{stat.label}</p>
-              </div>
-            ))}
+      {stats.length > 0 && (
+        <section className="section-pad bg-white !pb-12">
+          <div className="container">
+            <div className="mx-auto flex max-w-5xl flex-wrap justify-center gap-6 rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-10">
+              {stats.map((stat) => (
+                <div
+                  key={stat.id}
+                  className="w-[calc((100%-1.5rem)/2)] text-center lg:w-[calc((100%-4.5rem)/4)]"
+                >
+                  <p className="font-accent text-4xl font-bold text-navy-deep md:text-6xl">
+                    <CountUp value={stat.value} prefix={stat.prefix} suffix={stat.suffix} />
+                  </p>
+                  <p className="mt-2 text-base font-medium text-navy md:text-lg">{stat.label}</p>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Verbatim CANBROAD story & structured overview */}
       {story && (
@@ -221,7 +226,9 @@ export default async function AboutPage() {
                   variant="outline"
                   size="lg"
                 >
-                  {cta.ctaSecondaryLabel ?? "Explore 8 Destinations"}
+                  {!cta.ctaSecondaryLabel?.trim() || /^Explore \d+ Destinations$/i.test(cta.ctaSecondaryLabel.trim())
+                    ? "Explore Destinations"
+                    : cta.ctaSecondaryLabel}
                 </ButtonLink>
               </div>
             </Reveal>

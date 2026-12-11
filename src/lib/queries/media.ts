@@ -471,6 +471,26 @@ export async function findMediaAssetReferences(input: {
     });
   }
 
+  interface SiteSettingRefRow extends RowDataPacket {
+    id: number;
+    label: string;
+  }
+  const settingRows = await query<SiteSettingRefRow[]>(
+    `SELECT id, label
+     FROM site_settings
+     WHERE setting_key IN ('tour_video_thumbnail_url', 'tour_video_thumbnail_public_id')
+       AND (setting_value = ? OR setting_value = ?)`,
+    [url, pid],
+  );
+  for (const r of settingRows) {
+    refs.push({
+      entityType: "Site Setting",
+      entityId: Number(r.id),
+      label: r.label,
+      editHref: "/admin/settings",
+    });
+  }
+
   return refs;
 }
 
@@ -515,7 +535,14 @@ async function loadBulkReferenceSnapshots() {
        UNION ALL
        SELECT 'SEO Metadata', id, CONCAT(page_label, ' (', route_path, ')'), '/admin/seo', og_image_url, og_image_public_id FROM page_metadata WHERE og_image_url IS NOT NULL OR og_image_public_id IS NOT NULL
        UNION ALL
-       SELECT 'Office Location', id, office_title, '/admin/settings', image_url, image_public_id FROM office_locations`,
+       SELECT 'Office Location', id, office_title, '/admin/settings', image_url, image_public_id FROM office_locations
+       UNION ALL
+       SELECT 'Site Setting', id, label, '/admin/settings',
+              CASE WHEN setting_key = 'tour_video_thumbnail_url' THEN setting_value ELSE NULL END,
+              CASE WHEN setting_key = 'tour_video_thumbnail_public_id' THEN setting_value ELSE NULL END
+       FROM site_settings
+       WHERE setting_key IN ('tour_video_thumbnail_url', 'tour_video_thumbnail_public_id')
+         AND setting_value <> ''`,
     ),
     query<TextBodyRow[]>(
       `SELECT 'Blog Article Body' AS entity_type, id AS entity_id, title AS label, '/admin/blogs' AS edit_href, content AS body_text FROM blog_posts WHERE content IS NOT NULL AND content <> ''

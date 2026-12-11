@@ -148,6 +148,7 @@ export function PartnersAboutSection({
                 <>
                   {" "}
                   <span className="font-medium text-navy-deep">
+                    {universitiesStat.prefix ?? ""}
                     {universitiesStat.value}
                     {universitiesStat.suffix} {universitiesStat.label}
                   </span>

@@ -169,6 +169,7 @@ export function HeroSection({
             {admissions && (
               <span className="inline-flex items-baseline gap-1.5">
                 <strong className="font-accent font-semibold italic text-navy">
+                  {admissions.prefix ?? ""}
                   {admissions.value}
                   {admissions.suffix}
                 </strong>
@@ -183,6 +184,7 @@ export function HeroSection({
             {universities && (
               <span className="inline-flex items-baseline gap-1.5">
                 <strong className="font-accent font-semibold italic text-navy">
+                  {universities.prefix ?? ""}
                   {universities.value}
                   {universities.suffix}
                 </strong>
@@ -198,6 +200,7 @@ export function HeroSection({
               <span>
                 {quickStatsSuffix ? `${quickStatsSuffix} ` : ""}
                 <strong className="font-accent font-semibold italic text-navy">
+                  {countries.prefix ?? ""}
                   {countries.value}
                   {countries.suffix} {countries.label}
                 </strong>

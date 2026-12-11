@@ -7,6 +7,7 @@ import { getActiveDestinations } from "@/lib/queries/destinations";
 import { getActiveIntakes } from "@/lib/queries/intakes";
 import { IntakeCard } from "@/components/cards/IntakeCard";
 import { ButtonLink } from "@/components/ui/Button";
+import { CardGrid } from "@/components/ui/CardGrid";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
 import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { PageBanner } from "@/components/ui/PageBanner";
@@ -84,13 +85,13 @@ export default async function IntakesPage() {
               description="Upcoming university intake schedules will appear here once published in the CMS."
             />
           ) : (
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <CardGrid columns={3} gap="md">
               {items.map(({ info, destination }, i) => (
                 <Reveal key={destination.slug} delay={i * 50}>
                   <IntakeCard destination={destination} seasons={info.seasons} />
                 </Reveal>
               ))}
-            </div>
+            </CardGrid>
           )}
 
           <div className="mt-12 flex justify-center">

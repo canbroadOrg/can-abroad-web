@@ -9,6 +9,7 @@ import { getPublicShellData } from "@/lib/queries/navigation";
 import { getActivePartnerUniversities } from "@/lib/queries/universities";
 import { getActiveStats, indexStats } from "@/lib/queries/statistics";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
+import { CardGrid } from "@/components/ui/CardGrid";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
 import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { PageBanner } from "@/components/ui/PageBanner";
@@ -67,7 +68,7 @@ export default async function UniversitiesPage() {
         subtitle={
           banner?.subtitle ??
           (universitiesStat && countriesStat
-            ? `Access guidance for ${universitiesStat.value}${universitiesStat.suffix} partner universities across ${countriesStat.value} international study destinations.`
+            ? `Access guidance for ${universitiesStat.prefix ?? ""}${universitiesStat.value}${universitiesStat.suffix} partner universities across ${countriesStat.prefix ?? ""}${countriesStat.value}${countriesStat.suffix ?? ""} international study destinations.`
             : "Explore partner universities across our supported international study destinations.")
         }
         crumbs={[{ label: "University Partners" }]}
@@ -145,7 +146,7 @@ export default async function UniversitiesPage() {
                 />
               </Reveal>
 
-              <div className="mt-12 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <CardGrid columns={3} gap="md" className="mt-12">
                 {partnerUniversities.map((uni, i) => (
                   <Reveal key={uni.slug ?? uni.name} delay={i * 40}>
                     <article className="flex h-full flex-col justify-between rounded-2xl border border-line bg-white p-6 shadow-card transition hover:-translate-y-1 hover:shadow-lift">
@@ -214,7 +215,7 @@ export default async function UniversitiesPage() {
                     </article>
                   </Reveal>
                 ))}
-              </div>
+              </CardGrid>
             </div>
           )}
 

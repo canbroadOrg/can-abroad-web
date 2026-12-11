@@ -5,6 +5,7 @@ import { getPublicSiteSettings } from "@/lib/queries/settings";
 import { getActiveDestinations } from "@/lib/queries/destinations";
 import { DestinationCard } from "@/components/cards/DestinationCard";
 import { ButtonLink } from "@/components/ui/Button";
+import { CardGrid } from "@/components/ui/CardGrid";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
 import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { PageBanner } from "@/components/ui/PageBanner";
@@ -95,13 +96,13 @@ export default async function DestinationsPage() {
               />
             </div>
           ) : (
-            <div className="mt-12 grid grid-cols-1 gap-6 md:mt-16 md:grid-cols-2 lg:grid-cols-4">
+            <CardGrid columns={4} gap="md" className="mt-12 md:mt-16">
               {destinations.map((dest, i) => (
                 <Reveal key={dest.slug} delay={i * 50}>
                   <DestinationCard destination={dest} />
                 </Reveal>
               ))}
-            </div>
+            </CardGrid>
           )}
         </div>
       </section>
@@ -129,6 +130,7 @@ export default async function DestinationsPage() {
                     youtubeId={settings.tourVideoYoutubeId}
                     title={settings.tourVideoTitle || "Take a Tour"}
                     watchUrl={settings.tourVideoWatchUrl}
+                    thumbnailUrl={settings.tourVideoThumbnailUrl || undefined}
                   />
                 </div>
                 <div className="mt-8 flex flex-wrap justify-center gap-4">

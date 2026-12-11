@@ -58,14 +58,87 @@ export async function saveSiteSettingsBatchAction(
       }
     }
 
+    interface PrevSettingRow extends RowDataPacket {
+      setting_key: string;
+      setting_value: string;
+    }
+
+    let prevThumbUrl: string | null = null;
+    let prevThumbPublicId: string | null = null;
+    const nextThumbUpdate = updates.find((u) => u.settingKey === "tour_video_thumbnail_url");
+    const nextThumbPidUpdate = updates.find((u) => u.settingKey === "tour_video_thumbnail_public_id");
+
+    if (nextThumbUpdate) {
+      const thumbErr = validateImageUrl(nextThumbUpdate.settingValue.trim(), false);
+      if (thumbErr) return { ok: false, message: thumbErr };
+
+      const prevRows = await query<PrevSettingRow[]>(
+        `SELECT setting_key, setting_value
+         FROM site_settings
+         WHERE setting_key IN ('tour_video_thumbnail_url', 'tour_video_thumbnail_public_id')`,
+      );
+      for (const r of prevRows) {
+        if (r.setting_key === "tour_video_thumbnail_url") prevThumbUrl = r.setting_value || null;
+        if (r.setting_key === "tour_video_thumbnail_public_id") prevThumbPublicId = r.setting_value || null;
+      }
+    }
+
+    const UPSERTABLE_VIDEO_KEYS: Record<string, { label: string; valueType: string; description: string; order: number }> = {
+      tour_video_thumbnail_url: {
+        label: "Tour Video Thumbnail URL",
+        valueType: "image",
+        description: "Optional custom thumbnail image URL displayed before the tour video plays.",
+        order: 4,
+      },
+      tour_video_thumbnail_public_id: {
+        label: "Tour Video Thumbnail Public ID",
+        valueType: "text",
+        description: "Cloudinary public ID for the optional custom tour video thumbnail.",
+        order: 5,
+      },
+    };
+
+    const resolvedThumbPublicId =
+      nextThumbUpdate && nextThumbUpdate.settingValue.trim()
+        ? await resolvePublicIdForImageUrl(
+            nextThumbUpdate.settingValue.trim(),
+            nextThumbPidUpdate?.settingValue.trim() || null,
+          )
+        : null;
+
     await withTransaction(async (conn) => {
       for (const item of updates) {
-        await conn.execute(
+        const trimmedVal =
+          item.settingKey === "tour_video_thumbnail_public_id" && nextThumbUpdate
+            ? resolvedThumbPublicId ?? ""
+            : item.settingValue.trim();
+
+        const [result] = await conn.execute<import("mysql2/promise").ResultSetHeader>(
           "UPDATE site_settings SET setting_value = ? WHERE setting_key = ?",
-          [item.settingValue.trim(), item.settingKey],
+          [trimmedVal, item.settingKey],
         );
+
+        if (result.affectedRows === 0 && UPSERTABLE_VIDEO_KEYS[item.settingKey]) {
+          const meta = UPSERTABLE_VIDEO_KEYS[item.settingKey];
+          await conn.execute(
+            `INSERT INTO site_settings (setting_key, setting_group, label, setting_value, value_type, description, is_public, display_order)
+             VALUES (?, 'video', ?, ?, ?, ?, 1, ?)`,
+            [item.settingKey, meta.label, trimmedVal, meta.valueType, meta.description, meta.order],
+          );
+        }
       }
     });
+
+    if (nextThumbUpdate) {
+      const nextThumbUrl = nextThumbUpdate.settingValue.trim() || null;
+      await cleanupReplacedMediaAsset({
+        oldUrl: prevThumbUrl,
+        oldPublicId: prevThumbPublicId,
+        newUrl: nextThumbUrl,
+        newPublicId: resolvedThumbPublicId,
+        contextLabel: "site_settings:tour_video_thumbnail",
+      });
+    }
 
     invalidatePublicCaches(
       [CACHE_TAGS.settings, CACHE_TAGS.navigation, CACHE_TAGS.intakes],
@@ -254,12 +327,21 @@ export async function saveOfficeLocationAction(input: {
   }
 }
 
+const STATS_REVALIDATE_PATHS = ["/", "/about", "/services", "/universities", "/success-stories"];
+
+function isMissingPrefixColError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return msg.includes("Unknown column") && msg.includes("prefix");
+}
+
 export async function saveStatAction(input: {
   id: number;
   value: number;
+  prefix?: string;
   suffix: string;
   label: string;
   description?: string | null;
+  iconName?: string;
   displayOrder: number;
   isActive: boolean;
 }): Promise<ActionResult> {
@@ -269,31 +351,153 @@ export async function saveStatAction(input: {
     if (!statId) return { ok: false, message: "Invalid statistic ID." };
 
     const value = parseNonNegativeInt(input.value, 0);
+    const prefix = (input.prefix ?? "").trim().slice(0, 16);
     const suffix = input.suffix.trim().slice(0, 16);
     const label = input.label.trim();
     const description = (input.description ?? "").trim() || null;
+    const iconName = (input.iconName ?? "Globe").trim().slice(0, 64) || "Globe";
     const displayOrder = parseNonNegativeInt(input.displayOrder, 1);
     const isActive = input.isActive ? 1 : 0;
 
     if (!label) return { ok: false, message: "Statistic label is required." };
 
-    await execute(
-      `UPDATE stats
-       SET value = ?, suffix = ?, label = ?, description = ?, display_order = ?, is_active = ?
-       WHERE id = ?`,
-      [value, suffix, label, description, displayOrder, isActive, statId],
-    );
+    try {
+      await execute(
+        `UPDATE stats
+         SET value = ?, prefix = ?, suffix = ?, label = ?, description = ?, icon_name = ?, display_order = ?, is_active = ?
+         WHERE id = ?`,
+        [value, prefix, suffix, label, description, iconName, displayOrder, isActive, statId],
+      );
+    } catch (err) {
+      if (!isMissingPrefixColError(err)) throw err;
+      await execute(
+        `UPDATE stats
+         SET value = ?, suffix = ?, label = ?, description = ?, icon_name = ?, display_order = ?, is_active = ?
+         WHERE id = ?`,
+        [value, suffix, label, description, iconName, displayOrder, isActive, statId],
+      );
+    }
 
-    invalidatePublicCaches(
-      [CACHE_TAGS.stats],
-      ["/", "/about", "/services", "/universities", "/success-stories"],
-    );
+    invalidatePublicCaches([CACHE_TAGS.stats], STATS_REVALIDATE_PATHS);
     revalidatePath("/admin/settings");
     return { ok: true, message: `Statistic "${label}" updated.` };
   } catch (err) {
     return {
       ok: false,
       message: err instanceof Error ? err.message : "Failed to update statistic.",
+    };
+  }
+}
+
+export async function createStatAction(input: {
+  statKey?: string;
+  value: number;
+  prefix?: string;
+  suffix: string;
+  label: string;
+  description?: string | null;
+  iconName?: string;
+  displayOrder?: number;
+  isActive: boolean;
+}): Promise<ActionResult> {
+  try {
+    await requireAdminAction();
+    const label = input.label.trim();
+    if (!label) return { ok: false, message: "Statistic label is required." };
+
+    const baseKey = slugify(input.statKey?.trim() || label).replace(/-/g, "_");
+    const statKey = (baseKey || `metric_${Date.now()}`).slice(0, 64);
+
+    const existing = await query<RowDataPacket[]>(
+      "SELECT id FROM stats WHERE stat_key = ? LIMIT 1",
+      [statKey],
+    );
+    const finalKey =
+      existing.length > 0 ? `${statKey.slice(0, 50)}_${Date.now().toString().slice(-6)}` : statKey;
+
+    const value = parseNonNegativeInt(input.value, 0);
+    const prefix = (input.prefix ?? "").trim().slice(0, 16);
+    const suffix = input.suffix.trim().slice(0, 16);
+    const description = (input.description ?? "").trim() || null;
+    const iconName = (input.iconName ?? "Globe").trim().slice(0, 64) || "Globe";
+    const isActive = input.isActive ? 1 : 0;
+
+    let displayOrder = parseNonNegativeInt(input.displayOrder, 0);
+    if (!displayOrder) {
+      interface MaxOrderRow extends RowDataPacket {
+        max_order: number | null;
+      }
+      const maxRows = await query<MaxOrderRow[]>("SELECT MAX(display_order) AS max_order FROM stats");
+      displayOrder = Number(maxRows[0]?.max_order ?? 0) + 1;
+    }
+
+    try {
+      await execute(
+        `INSERT INTO stats (stat_key, value, prefix, suffix, label, description, icon_name, display_order, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [finalKey, value, prefix, suffix, label, description, iconName, displayOrder, isActive],
+      );
+    } catch (err) {
+      if (!isMissingPrefixColError(err)) throw err;
+      await execute(
+        `INSERT INTO stats (stat_key, value, suffix, label, description, icon_name, display_order, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [finalKey, value, suffix, label, description, iconName, displayOrder, isActive],
+      );
+    }
+
+    invalidatePublicCaches([CACHE_TAGS.stats], STATS_REVALIDATE_PATHS);
+    revalidatePath("/admin/settings");
+    return { ok: true, message: `Metric "${label}" created.` };
+  } catch (err) {
+    return {
+      ok: false,
+      message: err instanceof Error ? err.message : "Failed to create statistic.",
+    };
+  }
+}
+
+export async function deleteStatAction(id: number): Promise<ActionResult> {
+  try {
+    await requireAdminAction();
+    const statId = parsePositiveInt(id);
+    if (!statId) return { ok: false, message: "Invalid statistic ID." };
+
+    await execute("DELETE FROM stats WHERE id = ?", [statId]);
+
+    invalidatePublicCaches([CACHE_TAGS.stats], STATS_REVALIDATE_PATHS);
+    revalidatePath("/admin/settings");
+    return { ok: true, message: "Metric deleted." };
+  } catch (err) {
+    return {
+      ok: false,
+      message: err instanceof Error ? err.message : "Failed to delete statistic.",
+    };
+  }
+}
+
+export async function reorderStatsAction(orderedIds: number[]): Promise<ActionResult> {
+  try {
+    await requireAdminAction();
+    if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+      return { ok: false, message: "No metrics provided to reorder." };
+    }
+
+    await withTransaction(async (conn) => {
+      for (let idx = 0; idx < orderedIds.length; idx += 1) {
+        const statId = parsePositiveInt(orderedIds[idx]);
+        if (!statId) continue;
+        await conn.execute("UPDATE stats SET display_order = ? WHERE id = ?", [idx + 1, statId]);
+      }
+    });
+
+    invalidatePublicCaches([CACHE_TAGS.stats], STATS_REVALIDATE_PATHS);
+    revalidatePath("/admin/settings");
+    return { ok: true, message: "Metric order updated." };
+  } catch (err) {
+    return {
+      ok: false,
+      message: err instanceof Error ? err.message : "Failed to reorder metrics.",
     };
   }
 }

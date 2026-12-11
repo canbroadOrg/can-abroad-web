@@ -98,6 +98,7 @@ export interface Stat {
   id: string;
   dbId?: number;
   value: number;
+  prefix?: string;
   suffix?: string;
   label: string;
   description?: string | null;
@@ -306,6 +307,8 @@ export interface PublicSiteSettings {
   tourVideoYoutubeId: string;
   tourVideoWatchUrl: string;
   tourVideoTitle: string;
+  tourVideoThumbnailUrl: string;
+  tourVideoThumbnailPublicId: string;
   intakeDisclaimer: string;
   hotlineHeadlinePrefix: string;
   hotlineHeadlineSuffix: string;

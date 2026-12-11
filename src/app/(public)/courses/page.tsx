@@ -14,6 +14,7 @@ import { getActiveIntakes } from "@/lib/queries/intakes";
 import { getServiceBySlug } from "@/lib/queries/services";
 import { CourseExplorer } from "@/components/sections/CourseExplorer";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
+import { CardGrid } from "@/components/ui/CardGrid";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
 import { PageBanner } from "@/components/ui/PageBanner";
 import { Reveal } from "@/components/ui/Reveal";
@@ -172,6 +173,7 @@ export default async function CoursesPage() {
                   youtubeId={settings.tourVideoYoutubeId}
                   title={settings.tourVideoTitle || "Take a Tour"}
                   watchUrl={settings.tourVideoWatchUrl}
+                  thumbnailUrl={settings.tourVideoThumbnailUrl || undefined}
                 />
               )}
             </div>
@@ -181,7 +183,7 @@ export default async function CoursesPage() {
             <h2 className="border-b-2 border-navy/15 pb-5 !text-3xl !font-light md:!text-4xl">
               Supported <span className="font-accent font-bold">Study Areas</span>
             </h2>
-            <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+            <CardGrid columns={5} gap="sm" className="mt-10">
               {studyAreas.map((area, i) => {
                 const Icon =
                   areaIcons[(area.iconName ?? area.slug) as keyof typeof areaIcons] ?? Compass;
@@ -197,7 +199,7 @@ export default async function CoursesPage() {
                   </Reveal>
                 );
               })}
-            </div>
+            </CardGrid>
           </div>
         </div>
       </section>

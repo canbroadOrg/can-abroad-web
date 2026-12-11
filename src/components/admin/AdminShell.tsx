@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import {
   Award,
@@ -56,6 +56,16 @@ export function AdminShell({
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+
+  // Lock background document scrolling while the mobile drawer is open, and always restore on close/unmount
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
 
   const navGroups: NavGroup[] = [
     {
@@ -144,7 +154,7 @@ export function AdminShell({
         </button>
       </div>
 
-      <nav aria-label="Admin Navigation" className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
+      <nav aria-label="Admin Navigation" className="admin-scrollbar-dark flex-1 space-y-5 overflow-y-auto px-3 py-5">
         {navGroups.map((group) => (
           <div key={group.label}>
             <p className="px-3 text-[11px] font-semibold tracking-wider text-white/50 uppercase">
@@ -219,9 +229,9 @@ export function AdminShell({
   );
 
   return (
-    <div className="min-h-screen bg-surface text-body">
-      {/* Desktop fixed sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 lg:block">{sidebarContent}</aside>
+    <div className="min-h-dvh bg-surface text-body lg:flex lg:h-dvh lg:overflow-hidden">
+      {/* Desktop fixed-height sidebar */}
+      <aside className="hidden w-64 shrink-0 lg:block lg:h-full">{sidebarContent}</aside>
 
       {/* Mobile drawer */}
       {mobileOpen && (
@@ -240,9 +250,9 @@ export function AdminShell({
         {sidebarContent}
       </aside>
 
-      {/* Main Content */}
-      <div className="flex min-h-screen flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-white/95 px-4 py-3 backdrop-blur-sm lg:hidden">
+      {/* Main Content — single predictable vertical scroll container on desktop */}
+      <div className="flex min-w-0 flex-1 flex-col lg:h-full lg:overflow-hidden">
+        <header className="sticky top-0 z-20 flex shrink-0 items-center justify-between border-b border-line bg-white/95 px-4 py-3 backdrop-blur-sm lg:hidden">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
@@ -261,7 +271,9 @@ export function AdminShell({
           </Link>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="admin-scrollbar min-w-0 flex-1 p-4 sm:p-6 lg:overflow-y-auto lg:p-8">
+          {children}
+        </main>
       </div>
     </div>
   );

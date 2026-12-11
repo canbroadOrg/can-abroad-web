@@ -274,6 +274,7 @@ export function CoursesCtaSection({
                 youtubeId={settings.tourVideoYoutubeId}
                 title={settings.tourVideoTitle}
                 watchUrl={settings.tourVideoWatchUrl}
+                thumbnailUrl={settings.tourVideoThumbnailUrl || undefined}
                 className="shadow-lift ring-1 ring-white/15"
               />
             ) : bannerImage ? (

@@ -10,6 +10,7 @@ import { getActiveServices } from "@/lib/queries/services";
 import { getActiveStats, indexStats } from "@/lib/queries/statistics";
 import { ServiceCard } from "@/components/cards/ServiceCard";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
+import { CardGrid } from "@/components/ui/CardGrid";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
 import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { WhatsAppIcon } from "@/components/ui/icons";
@@ -96,6 +97,7 @@ export default async function ServicesPage() {
               {universities && (
                 <div>
                   <p className="font-accent text-3xl font-bold">
+                    {universities.prefix ?? ""}
                     {universities.value}
                     {universities.suffix}
                   </p>
@@ -105,7 +107,9 @@ export default async function ServicesPage() {
               {countries && (
                 <div>
                   <p className="font-accent text-3xl font-bold">
-                    {countries.value} {countries.label}
+                    {countries.prefix ?? ""}
+                    {countries.value}
+                    {countries.suffix} {countries.label}
                   </p>
                   <p className="mt-1 text-lg text-white/80">Global Study Destinations</p>
                 </div>
@@ -113,6 +117,7 @@ export default async function ServicesPage() {
               {admissions && (
                 <div>
                   <p className="font-accent text-3xl font-bold">
+                    {admissions.prefix ?? ""}
                     {admissions.value}
                     {admissions.suffix} {admissions.label}
                   </p>
@@ -149,7 +154,7 @@ export default async function ServicesPage() {
               />
             </div>
           ) : (
-            <div className="mx-auto mt-12 grid max-w-6xl grid-cols-1 gap-8 md:mt-16 md:grid-cols-2">
+            <CardGrid columns={2} gap="lg" className="mx-auto mt-12 max-w-6xl md:mt-16">
               {services.map((service, i) => (
                 <Reveal key={service.slug} delay={i * 70}>
                   <ServiceCard service={service} index={i} variant="detailed" />
@@ -186,7 +191,7 @@ export default async function ServicesPage() {
                   </div>
                 </div>
               </Reveal>
-            </div>
+            </CardGrid>
           )}
         </div>
       </section>

@@ -78,6 +78,8 @@ async function fetchPublicSettingsCached(): Promise<PublicSiteSettings> {
     tourVideoYoutubeId: get("tour_video_youtube_id"),
     tourVideoWatchUrl: get("tour_video_watch_url"),
     tourVideoTitle: get("tour_video_title"),
+    tourVideoThumbnailUrl: get("tour_video_thumbnail_url"),
+    tourVideoThumbnailPublicId: get("tour_video_thumbnail_public_id"),
     intakeDisclaimer: get("intake_disclaimer"),
     hotlineHeadlinePrefix: get("hotline_headline_prefix"),
     hotlineHeadlineSuffix: get("hotline_headline_suffix"),

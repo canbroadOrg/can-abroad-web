@@ -22,13 +22,21 @@ export function ServicesSection({ section, services, contact }: ServicesSectionP
     "Comprehensive overseas education services covering every milestone from course selection to accommodation.";
   const ctaLabel = section?.ctaPrimaryLabel ?? "View Full Service Details";
   const ctaHref = section?.ctaPrimaryHref ?? "/services";
-  const secondaryLabel = section?.ctaSecondaryLabel ?? `Compare All ${services.length} Services`;
+  const rawSecondary = section?.ctaSecondaryLabel?.trim();
+  const secondaryLabel =
+    !rawSecondary || /^Compare All \d+ Services$/i.test(rawSecondary)
+      ? "Compare All Services"
+      : rawSecondary;
   const secondaryHref = section?.ctaSecondaryHref ?? "/services";
 
   const extra = section?.extraJson ?? {};
   const promoBadge = typeof extra.promoBadge === "string" ? extra.promoBadge : "Free Consultation";
   const promoTitle =
     typeof extra.promoTitle === "string" ? extra.promoTitle : "Ready to Plan Your Study Abroad Path?";
+  const promoBody =
+    typeof extra.promoBody === "string"
+      ? extra.promoBody
+      : "Speak directly with a CANBROAD counsellor for tailored course, university, and visa support.";
 
   return (
     <section className="section-pad bg-white">
@@ -98,27 +106,48 @@ export function ServicesSection({ section, services, contact }: ServicesSectionP
           </div>
         )}
 
-        {/* Call-to-action row (CMS-managed promo copy + real contact number) */}
-        <Reveal delay={120} className="mt-12 md:mt-14">
-          <div className="mx-auto flex max-w-4xl flex-col items-center gap-5 rounded-3xl bg-navy-deep px-6 py-8 text-center text-white shadow-lift md:flex-row md:justify-between md:px-10 md:text-left">
-            <div>
-              <span className="inline-block rounded-full bg-brand-red px-3 py-1 text-xs font-medium tracking-wider uppercase">
-                {promoBadge}
-              </span>
-              <p className="mt-3 text-xl font-light md:text-2xl">{promoTitle}</p>
-            </div>
-            <div className="flex flex-col items-center gap-3 sm:flex-row">
-              <ButtonAnchor href={contact.primaryTel} variant="accent" size="md">
-                <Phone className="h-5 w-5" aria-hidden="true" />
-                Call {contact.primaryDisplay}
-              </ButtonAnchor>
-              <Link
-                href={secondaryHref}
-                className="inline-flex min-h-11 items-center gap-2 px-2 text-sm font-medium text-white/90 hover:text-white"
-              >
-                {secondaryLabel}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+        {/* Call-to-action banner spanning full section container width */}
+        <Reveal delay={120} className="mt-12 md:mt-16">
+          <div className="relative overflow-hidden rounded-3xl bg-navy-deep px-6 py-8 text-white shadow-lift sm:px-10 sm:py-10 lg:px-12 lg:py-11">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_24%,rgba(96,132,255,0.22),transparent_48%)]"
+            />
+            <div className="relative z-10 flex flex-col items-center justify-between gap-6 text-center lg:flex-row lg:gap-10 lg:text-left">
+              <div className="max-w-2xl">
+                <span className="inline-block rounded-full bg-brand-red px-3.5 py-1 text-xs font-medium tracking-wider uppercase">
+                  {promoBadge}
+                </span>
+                <h3 className="mt-3 !text-2xl !font-light !leading-snug !text-white sm:!text-3xl">
+                  {promoTitle}
+                </h3>
+                {promoBody && (
+                  <p className="mt-2 text-sm leading-relaxed text-white/80 sm:text-base">
+                    {promoBody}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row lg:shrink-0 lg:justify-end">
+                <ButtonAnchor
+                  href={contact.primaryTel}
+                  variant="accent"
+                  size="lg"
+                  className="w-full whitespace-nowrap sm:w-auto"
+                >
+                  <Phone className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  Call {contact.primaryDisplay}
+                </ButtonAnchor>
+                <ButtonLink
+                  href={secondaryHref}
+                  variant="outline-light"
+                  size="lg"
+                  className="w-full whitespace-nowrap sm:w-auto"
+                >
+                  {secondaryLabel}
+                  <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                </ButtonLink>
+              </div>
             </div>
           </div>
         </Reveal>
