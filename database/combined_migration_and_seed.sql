@@ -1,14 +1,527 @@
 -- ============================================================================
--- CANBROAD Study Abroad Consultancy - Combined Seed SQL
--- Generated from database/seeds/cloudinary-manifest.json & initial-data.mjs
--- Idempotent (uses INSERT IGNORE on unique natural keys)
+-- CANBROAD Study Abroad Consultancy
+-- Combined Schema Migration (001-005) + Initial Seed SQL
+-- Compatible with TiDB (MySQL-compatible), MySQL 8.0+, and MariaDB 10.6+
+-- Safe to paste directly into TiDB Cloud SQL Editor or any MySQL client.
 -- ============================================================================
 
 SET NAMES utf8mb4;
 
--- ----------------------------------------------------------------------------
+-- ============================================================================
+-- PART 1: SCHEMA (23 TABLES)
+-- ============================================================================
+
+CREATE TABLE IF NOT EXISTS `schema_migrations` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `version` VARCHAR(64) NOT NULL,
+  `filename` VARCHAR(255) NOT NULL,
+  `checksum` CHAR(64) NOT NULL,
+  `applied_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `execution_time_ms` INT UNSIGNED NOT NULL DEFAULT 0,
+  `status` VARCHAR(32) NOT NULL DEFAULT 'applied',
+  `notes` VARCHAR(500) NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_schema_migrations_version` (`version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `admin_users` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `email` VARCHAR(191) NOT NULL,
+  `full_name` VARCHAR(150) NOT NULL,
+  `role` VARCHAR(50) NOT NULL DEFAULT 'admin',
+  `password_hash` VARCHAR(255) NOT NULL,
+  `password_salt` VARCHAR(128) NOT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `last_login_at` DATETIME NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_admin_users_email` (`email`),
+  KEY `idx_admin_users_active` (`is_active`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `admin_sessions` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `admin_user_id` BIGINT UNSIGNED NOT NULL,
+  `token_hash` CHAR(64) NOT NULL,
+  `ip_address` VARCHAR(64) NULL,
+  `user_agent` VARCHAR(512) NULL,
+  `expires_at` DATETIME NOT NULL,
+  `revoked_at` DATETIME NULL,
+  `last_seen_at` DATETIME NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_admin_sessions_token_hash` (`token_hash`),
+  KEY `idx_admin_sessions_user` (`admin_user_id`),
+  KEY `idx_admin_sessions_expires` (`expires_at`),
+  CONSTRAINT `fk_admin_sessions_user`
+    FOREIGN KEY (`admin_user_id`) REFERENCES `admin_users` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `media_assets` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `cloudinary_public_id` VARCHAR(255) NOT NULL,
+  `secure_url` VARCHAR(500) NOT NULL,
+  `original_filename` VARCHAR(255) NOT NULL,
+  `resource_type` VARCHAR(32) NOT NULL DEFAULT 'image',
+  `format` VARCHAR(32) NOT NULL,
+  `width` INT UNSIGNED NULL,
+  `height` INT UNSIGNED NULL,
+  `bytes` BIGINT UNSIGNED NOT NULL DEFAULT 0,
+  `folder` VARCHAR(160) NOT NULL,
+  `category` VARCHAR(64) NOT NULL DEFAULT 'general',
+  `alt_text` VARCHAR(255) NULL,
+  `uploaded_by_admin_id` BIGINT UNSIGNED NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_media_assets_public_id` (`cloudinary_public_id`),
+  KEY `idx_media_assets_secure_url` (`secure_url`(255)),
+  KEY `idx_media_assets_category_created` (`category`, `created_at`),
+  KEY `idx_media_assets_folder` (`folder`),
+  KEY `idx_media_assets_filename` (`original_filename`),
+  CONSTRAINT `fk_media_assets_admin`
+    FOREIGN KEY (`uploaded_by_admin_id`) REFERENCES `admin_users` (`id`)
+    ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `site_settings` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `setting_key` VARCHAR(120) NOT NULL,
+  `setting_group` VARCHAR(64) NOT NULL,
+  `label` VARCHAR(150) NOT NULL,
+  `setting_value` TEXT NOT NULL,
+  `value_type` VARCHAR(32) NOT NULL DEFAULT 'text',
+  `description` VARCHAR(500) NULL,
+  `is_public` TINYINT(1) NOT NULL DEFAULT 1,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_site_settings_key` (`setting_key`),
+  KEY `idx_site_settings_group` (`setting_group`, `display_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `office_locations` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `slug` VARCHAR(100) NOT NULL,
+  `name` VARCHAR(150) NOT NULL,
+  `office_title` VARCHAR(150) NOT NULL,
+  `badge_label` VARCHAR(150) NOT NULL,
+  `area_label` VARCHAR(150) NOT NULL,
+  `address_line_1` VARCHAR(255) NOT NULL,
+  `address_line_2` VARCHAR(255) NULL,
+  `address_line_3` VARCHAR(255) NULL,
+  `locality` VARCHAR(100) NOT NULL,
+  `region` VARCHAR(100) NOT NULL,
+  `postal_code` VARCHAR(32) NOT NULL,
+  `country_code` VARCHAR(10) NOT NULL DEFAULT 'IN',
+  `phone_primary` VARCHAR(50) NULL,
+  `phone_secondary` VARCHAR(50) NULL,
+  `email` VARCHAR(191) NULL,
+  `image_url` VARCHAR(500) NOT NULL,
+  `image_alt` VARCHAR(255) NOT NULL,
+  `image_public_id` VARCHAR(255) NULL,
+  `maps_search_url` VARCHAR(1000) NOT NULL,
+  `maps_embed_url` VARCHAR(1000) NULL,
+  `is_primary` TINYINT(1) NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_office_locations_slug` (`slug`),
+  KEY `idx_office_locations_active_order` (`is_active`, `display_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `page_metadata` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `route_path` VARCHAR(191) NOT NULL,
+  `page_key` VARCHAR(80) NOT NULL,
+  `page_label` VARCHAR(120) NOT NULL,
+  `seo_title` VARCHAR(160) NOT NULL,
+  `seo_description` VARCHAR(500) NOT NULL,
+  `og_image_url` VARCHAR(500) NULL,
+  `og_image_alt` VARCHAR(255) NULL,
+  `og_image_public_id` VARCHAR(255) NULL,
+  `no_index` TINYINT(1) NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_page_metadata_route_path` (`route_path`),
+  KEY `idx_page_metadata_key` (`page_key`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `page_sections` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `page_key` VARCHAR(80) NOT NULL,
+  `section_key` VARCHAR(100) NOT NULL,
+  `section_label` VARCHAR(150) NOT NULL,
+  `eyebrow` VARCHAR(150) NULL,
+  `heading_before` VARCHAR(255) NULL,
+  `heading_highlight` VARCHAR(255) NULL,
+  `heading_after` VARCHAR(255) NULL,
+  `heading_full` VARCHAR(300) NULL,
+  `subtitle` VARCHAR(500) NULL,
+  `body` MEDIUMTEXT NULL,
+  `body_secondary` MEDIUMTEXT NULL,
+  `cta_primary_label` VARCHAR(120) NULL,
+  `cta_primary_href` VARCHAR(255) NULL,
+  `cta_secondary_label` VARCHAR(120) NULL,
+  `cta_secondary_href` VARCHAR(255) NULL,
+  `image_url` VARCHAR(500) NULL,
+  `image_alt` VARCHAR(255) NULL,
+  `image_public_id` VARCHAR(255) NULL,
+  `extra_json` MEDIUMTEXT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_page_sections_page_section` (`page_key`, `section_key`),
+  KEY `idx_page_sections_order` (`page_key`, `is_active`, `display_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `stats` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `stat_key` VARCHAR(64) NOT NULL,
+  `value` INT UNSIGNED NOT NULL,
+  `prefix` VARCHAR(16) NOT NULL DEFAULT '',
+  `suffix` VARCHAR(16) NOT NULL DEFAULT '+',
+  `label` VARCHAR(120) NOT NULL,
+  `description` VARCHAR(255) NULL,
+  `icon_name` VARCHAR(64) NOT NULL DEFAULT 'Globe',
+  `display_order` INT NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_stats_key` (`stat_key`),
+  KEY `idx_stats_active_order` (`is_active`, `display_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `destinations` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `slug` VARCHAR(120) NOT NULL,
+  `name` VARCHAR(120) NOT NULL,
+  `cta_label` VARCHAR(120) NOT NULL,
+  `summary` TEXT NOT NULL,
+  `image_url` VARCHAR(500) NOT NULL,
+  `image_alt` VARCHAR(255) NOT NULL,
+  `image_public_id` VARCHAR(255) NULL,
+  `capital` VARCHAR(120) NOT NULL,
+  `language` VARCHAR(150) NOT NULL,
+  `currency` VARCHAR(120) NOT NULL,
+  `article_title` VARCHAR(300) NOT NULL,
+  `seo_title` VARCHAR(160) NULL,
+  `seo_description` VARCHAR(500) NULL,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_destinations_slug` (`slug`),
+  KEY `idx_destinations_active_order` (`is_active`, `display_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `destination_sections` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `destination_id` BIGINT UNSIGNED NOT NULL,
+  `heading` VARCHAR(255) NOT NULL,
+  `body` MEDIUMTEXT NOT NULL,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_destination_sections_order` (`destination_id`, `display_order`),
+  KEY `idx_destination_sections_dest` (`destination_id`),
+  CONSTRAINT `fk_destination_sections_dest`
+    FOREIGN KEY (`destination_id`) REFERENCES `destinations` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `services` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `slug` VARCHAR(120) NOT NULL,
+  `title` VARCHAR(180) NOT NULL,
+  `short_title` VARCHAR(120) NOT NULL,
+  `description` TEXT NOT NULL,
+  `image_url` VARCHAR(500) NOT NULL,
+  `image_alt` VARCHAR(255) NOT NULL,
+  `image_public_id` VARCHAR(255) NULL,
+  `seo_title` VARCHAR(160) NULL,
+  `seo_description` VARCHAR(500) NULL,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_services_slug` (`slug`),
+  KEY `idx_services_active_order` (`is_active`, `display_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `service_highlights` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `service_id` BIGINT UNSIGNED NOT NULL,
+  `highlight_text` VARCHAR(500) NOT NULL,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_service_highlights_order` (`service_id`, `display_order`),
+  KEY `idx_service_highlights_service` (`service_id`),
+  CONSTRAINT `fk_service_highlights_service`
+    FOREIGN KEY (`service_id`) REFERENCES `services` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `intakes` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `destination_id` BIGINT UNSIGNED NOT NULL,
+  `seasons` VARCHAR(255) NOT NULL,
+  `notes` TEXT NULL,
+  `disclaimer` TEXT NULL,
+  `is_featured` TINYINT(1) NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_intakes_destination_id` (`destination_id`),
+  KEY `idx_intakes_active_featured_order` (`is_active`, `is_featured`, `display_order`),
+  CONSTRAINT `fk_intakes_destination`
+    FOREIGN KEY (`destination_id`) REFERENCES `destinations` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `testimonials` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `slug` VARCHAR(120) NOT NULL,
+  `student_name` VARCHAR(150) NOT NULL,
+  `quote` TEXT NOT NULL,
+  `destination_label` VARCHAR(150) NULL,
+  `university_label` VARCHAR(200) NULL,
+  `photo_url` VARCHAR(500) NOT NULL,
+  `photo_alt` VARCHAR(255) NOT NULL,
+  `photo_public_id` VARCHAR(255) NULL,
+  `photo_position` VARCHAR(64) NOT NULL DEFAULT '50% 25%',
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_testimonials_slug` (`slug`),
+  KEY `idx_testimonials_active_order` (`is_active`, `display_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `accepted_students` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `slug` VARCHAR(160) NOT NULL,
+  `student_name` VARCHAR(150) NOT NULL,
+  `university_name` VARCHAR(220) NOT NULL,
+  `course_name` VARCHAR(220) NOT NULL,
+  `destination_label` VARCHAR(120) NULL,
+  `photo_url` VARCHAR(500) NOT NULL,
+  `photo_alt` VARCHAR(255) NOT NULL,
+  `photo_public_id` VARCHAR(255) NULL,
+  `photo_position` VARCHAR(40) NOT NULL DEFAULT '50% 20%',
+  `display_order` INT NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_accepted_students_slug` (`slug`),
+  KEY `idx_accepted_students_active_order` (`is_active`, `display_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `blog_posts` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `slug` VARCHAR(160) NOT NULL,
+  `title` VARCHAR(255) NOT NULL,
+  `category` VARCHAR(100) NOT NULL,
+  `excerpt` TEXT NOT NULL,
+  `content` MEDIUMTEXT NULL,
+  `featured_image_url` VARCHAR(500) NOT NULL,
+  `featured_image_alt` VARCHAR(255) NOT NULL,
+  `featured_image_public_id` VARCHAR(255) NULL,
+  `status` VARCHAR(32) NOT NULL DEFAULT 'published',
+  `is_featured` TINYINT(1) NOT NULL DEFAULT 0,
+  `published_at` DATETIME NULL,
+  `seo_title` VARCHAR(160) NULL,
+  `seo_description` VARCHAR(500) NULL,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_blog_posts_slug` (`slug`),
+  KEY `idx_blog_posts_status_order` (`status`, `display_order`, `published_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `study_levels` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `slug` VARCHAR(80) NOT NULL,
+  `name` VARCHAR(120) NOT NULL,
+  `short_code` VARCHAR(32) NOT NULL,
+  `description` VARCHAR(255) NULL,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_study_levels_slug` (`slug`),
+  KEY `idx_study_levels_active_order` (`is_active`, `display_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `study_areas` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `slug` VARCHAR(80) NOT NULL,
+  `label` VARCHAR(120) NOT NULL,
+  `description` VARCHAR(500) NOT NULL,
+  `icon_name` VARCHAR(64) NOT NULL DEFAULT 'Compass',
+  `display_order` INT NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_study_areas_slug` (`slug`),
+  KEY `idx_study_areas_active_order` (`is_active`, `display_order`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `partner_universities` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `slug` VARCHAR(160) NOT NULL,
+  `name` VARCHAR(200) NOT NULL,
+  `destination_id` BIGINT UNSIGNED NOT NULL,
+  `city` VARCHAR(120) NULL,
+  `website_url` VARCHAR(500) NULL,
+  `logo_url` VARCHAR(500) NULL,
+  `logo_alt` VARCHAR(255) NULL,
+  `logo_public_id` VARCHAR(255) NULL,
+  `description` TEXT NULL,
+  `is_featured` TINYINT(1) NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_partner_universities_slug` (`slug`),
+  KEY `idx_partner_universities_dest_active` (`destination_id`, `is_active`, `display_order`),
+  CONSTRAINT `fk_partner_universities_dest`
+    FOREIGN KEY (`destination_id`) REFERENCES `destinations` (`id`)
+    ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `courses` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `slug` VARCHAR(180) NOT NULL,
+  `title` VARCHAR(220) NOT NULL,
+  `destination_id` BIGINT UNSIGNED NOT NULL,
+  `study_level_id` BIGINT UNSIGNED NOT NULL,
+  `study_area_id` BIGINT UNSIGNED NOT NULL,
+  `university_id` BIGINT UNSIGNED NULL,
+  `duration` VARCHAR(100) NULL,
+  `intake_months` VARCHAR(150) NULL,
+  `tuition_note` VARCHAR(255) NULL,
+  `description` MEDIUMTEXT NULL,
+  `is_featured` TINYINT(1) NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_courses_slug` (`slug`),
+  KEY `idx_courses_filters` (`is_active`, `destination_id`, `study_level_id`, `study_area_id`),
+  KEY `idx_courses_university` (`university_id`),
+  CONSTRAINT `fk_courses_destination`
+    FOREIGN KEY (`destination_id`) REFERENCES `destinations` (`id`)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_courses_study_level`
+    FOREIGN KEY (`study_level_id`) REFERENCES `study_levels` (`id`)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_courses_study_area`
+    FOREIGN KEY (`study_area_id`) REFERENCES `study_areas` (`id`)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_courses_university`
+    FOREIGN KEY (`university_id`) REFERENCES `partner_universities` (`id`)
+    ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `events` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `slug` VARCHAR(160) NOT NULL,
+  `title` VARCHAR(220) NOT NULL,
+  `event_type` VARCHAR(80) NOT NULL DEFAULT 'Counselling Fair',
+  `event_date` DATETIME NOT NULL,
+  `end_date` DATETIME NULL,
+  `date_label` VARCHAR(120) NULL,
+  `location` VARCHAR(220) NOT NULL,
+  `mode` VARCHAR(50) NOT NULL DEFAULT 'In-Person',
+  `destination_id` BIGINT UNSIGNED NULL,
+  `description` MEDIUMTEXT NOT NULL,
+  `image_url` VARCHAR(500) NULL,
+  `image_alt` VARCHAR(255) NULL,
+  `image_public_id` VARCHAR(255) NULL,
+  `registration_url` VARCHAR(500) NULL,
+  `is_featured` TINYINT(1) NOT NULL DEFAULT 0,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `display_order` INT NOT NULL DEFAULT 0,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_events_slug` (`slug`),
+  KEY `idx_events_active_date` (`is_active`, `event_date`, `display_order`),
+  KEY `idx_events_destination` (`destination_id`),
+  CONSTRAINT `fk_events_destination`
+    FOREIGN KEY (`destination_id`) REFERENCES `destinations` (`id`)
+    ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `enquiries` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `full_name` VARCHAR(150) NOT NULL,
+  `email` VARCHAR(191) NOT NULL,
+  `phone` VARCHAR(40) NOT NULL,
+  `destination_name` VARCHAR(120) NULL,
+  `destination_id` BIGINT UNSIGNED NULL,
+  `study_level` VARCHAR(100) NULL,
+  `message` TEXT NULL,
+  `source_page` VARCHAR(120) NOT NULL DEFAULT 'website',
+  `status` VARCHAR(32) NOT NULL DEFAULT 'new',
+  `admin_notes` MEDIUMTEXT NULL,
+  `assigned_admin_id` BIGINT UNSIGNED NULL,
+  `ip_address` VARCHAR(64) NULL,
+  `user_agent` VARCHAR(512) NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_enquiries_status_created` (`status`, `created_at`),
+  KEY `idx_enquiries_email` (`email`),
+  KEY `idx_enquiries_dest` (`destination_id`),
+  KEY `idx_enquiries_assigned_admin` (`assigned_admin_id`),
+  CONSTRAINT `fk_enquiries_destination`
+    FOREIGN KEY (`destination_id`) REFERENCES `destinations` (`id`)
+    ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `fk_enquiries_assigned_admin`
+    FOREIGN KEY (`assigned_admin_id`) REFERENCES `admin_users` (`id`)
+    ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================================
+-- PART 2: RECORD MIGRATION VERSIONS (for db:migrate compatibility)
+-- ============================================================================
+
+INSERT IGNORE INTO `schema_migrations` (`version`, `filename`, `checksum`, `execution_time_ms`, `status`, `notes`) VALUES ('001_initial_schema', '001_initial_schema.sql', 'ca0335c74c5d2d19bd31be0c5e53a1de5f52cd5a2ad8a039015202141e467d4a', 0, 'applied', 'Applied via combined_migration_and_seed.sql');
+INSERT IGNORE INTO `schema_migrations` (`version`, `filename`, `checksum`, `execution_time_ms`, `status`, `notes`) VALUES ('002_media_assets', '002_media_assets.sql', '95fe574179244b163b4d82a8b4650157f2e3b3acde0342ade7e11459f4469034', 0, 'applied', 'Applied via combined_migration_and_seed.sql');
+INSERT IGNORE INTO `schema_migrations` (`version`, `filename`, `checksum`, `execution_time_ms`, `status`, `notes`) VALUES ('003_accepted_students', '003_accepted_students.sql', '2a8dc39a0879f8a69eb373853a93ccd584b34626c351c8e1ab1aae4073c70a8e', 0, 'applied', 'Applied via combined_migration_and_seed.sql');
+INSERT IGNORE INTO `schema_migrations` (`version`, `filename`, `checksum`, `execution_time_ms`, `status`, `notes`) VALUES ('004_cloudinary_media_urls', '004_cloudinary_media_urls.sql', 'c997477870f54ec064b74b3d95219da42f2fb9cbf2d961ec94929c0b2b0398ec', 0, 'applied', 'Applied via combined_migration_and_seed.sql');
+INSERT IGNORE INTO `schema_migrations` (`version`, `filename`, `checksum`, `execution_time_ms`, `status`, `notes`) VALUES ('005_stats_prefix_and_video_thumbnails', '005_stats_prefix_and_video_thumbnails.sql', '1f767f0ad32b1b530f115ba6895330245e1b7d08d842b867353d9cde037f2e71', 0, 'applied', 'Applied via combined_migration_and_seed.sql');
+
+-- ============================================================================
+-- PART 3: SEED DATA (IDEMPOTENT)
+-- ============================================================================
+
 -- 0. media_assets
--- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `media_assets` (`cloudinary_public_id`, `secure_url`, `original_filename`, `resource_type`, `format`, `width`, `height`, `bytes`, `folder`, `category`) VALUES ('canbroad/blogs/benefits-of-studying-abroad', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905302/canbroad/blogs/benefits-of-studying-abroad.jpg', 'benefits-of-studying-abroad.jpg', 'image', 'jpg', 600, 373, 34732, 'canbroad/blogs', 'blogs');
 INSERT IGNORE INTO `media_assets` (`cloudinary_public_id`, `secure_url`, `original_filename`, `resource_type`, `format`, `width`, `height`, `bytes`, `folder`, `category`) VALUES ('canbroad/blogs/choose-the-right-program', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905305/canbroad/blogs/choose-the-right-program.jpg', 'choose-the-right-program.jpg', 'image', 'jpg', 600, 373, 30904, 'canbroad/blogs', 'blogs');
 INSERT IGNORE INTO `media_assets` (`cloudinary_public_id`, `secure_url`, `original_filename`, `resource_type`, `format`, `width`, `height`, `bytes`, `folder`, `category`) VALUES ('canbroad/blogs/financial-planning', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905306/canbroad/blogs/financial-planning.jpg', 'financial-planning.jpg', 'image', 'jpg', 600, 373, 33687, 'canbroad/blogs', 'blogs');
@@ -41,9 +554,7 @@ INSERT IGNORE INTO `media_assets` (`cloudinary_public_id`, `secure_url`, `origin
 INSERT IGNORE INTO `media_assets` (`cloudinary_public_id`, `secure_url`, `original_filename`, `resource_type`, `format`, `width`, `height`, `bytes`, `folder`, `category`) VALUES ('canbroad/testimonials/sharon-das', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905361/canbroad/testimonials/sharon-das.png', 'sharon-das.png', 'image', 'png', 444, 434, 85640, 'canbroad/testimonials', 'testimonials');
 INSERT IGNORE INTO `media_assets` (`cloudinary_public_id`, `secure_url`, `original_filename`, `resource_type`, `format`, `width`, `height`, `bytes`, `folder`, `category`) VALUES ('canbroad/universities/campus', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905363/canbroad/universities/campus.jpg', 'campus.jpg', 'image', 'jpg', 1376, 768, 1007966, 'canbroad/universities', 'universities');
 
--- ----------------------------------------------------------------------------
 -- 1. site_settings
--- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `site_settings` (`setting_key`, `setting_group`, `label`, `setting_value`, `value_type`, `description`, `is_public`, `display_order`) VALUES ('company_name', 'identity', 'Company Name', 'CANBROAD', 'text', 'Primary brand display name shown in headers, footers, and metadata.', 1, 1);
 INSERT IGNORE INTO `site_settings` (`setting_key`, `setting_group`, `label`, `setting_value`, `value_type`, `description`, `is_public`, `display_order`) VALUES ('legal_name', 'identity', 'Legal Name', 'Canbroad Consultancy', 'text', 'Official consultancy entity name used in office address and advisory cards.', 1, 2);
 INSERT IGNORE INTO `site_settings` (`setting_key`, `setting_group`, `label`, `setting_value`, `value_type`, `description`, `is_public`, `display_order`) VALUES ('tagline', 'identity', 'Tagline', 'Navigating Your Global Education Journey', 'text', 'Primary brand tagline displayed on homepage hero and social previews.', 1, 3);
@@ -67,135 +578,125 @@ INSERT IGNORE INTO `site_settings` (`setting_key`, `setting_group`, `label`, `se
 INSERT IGNORE INTO `site_settings` (`setting_key`, `setting_group`, `label`, `setting_value`, `value_type`, `description`, `is_public`, `display_order`) VALUES ('footer_about_text', 'footer', 'Footer About Summary', 'Since April 2021, CANBROAD has given students thorough and ongoing support throughout the study abroad experience.', 'textarea', 'Short consultancy summary shown beneath the white logo in the footer.', 1, 3);
 INSERT IGNORE INTO `site_settings` (`setting_key`, `setting_group`, `label`, `setting_value`, `value_type`, `description`, `is_public`, `display_order`) VALUES ('footer_copyright_text', 'footer', 'Footer Copyright Text', '© CANBROAD. All rights reserved.', 'text', 'Copyright line at the bottom of the footer.', 1, 4);
 INSERT IGNORE INTO `site_settings` (`setting_key`, `setting_group`, `label`, `setting_value`, `value_type`, `description`, `is_public`, `display_order`) VALUES ('footer_bottom_tagline', 'footer', 'Footer Bottom Location Tagline', 'Overseas education consultancy · Calicut, Kerala', 'text', 'Secondary tagline shown opposite copyright in the footer bar.', 1, 5);
+INSERT IGNORE INTO `site_settings` (`setting_key`, `setting_group`, `label`, `setting_value`, `value_type`, `description`, `is_public`, `display_order`) VALUES ('tour_video_thumbnail_url', 'video', 'Tour Video Thumbnail URL', '', 'image', 'Optional custom thumbnail image URL displayed before the tour video plays.', 1, 4);
+INSERT IGNORE INTO `site_settings` (`setting_key`, `setting_group`, `label`, `setting_value`, `value_type`, `description`, `is_public`, `display_order`) VALUES ('tour_video_thumbnail_public_id', 'video', 'Tour Video Thumbnail Public ID', '', 'text', 'Cloudinary public ID for the optional custom tour video thumbnail.', 1, 5);
 
--- ----------------------------------------------------------------------------
 -- 2. office_locations
--- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `office_locations` (`slug`, `name`, `office_title`, `badge_label`, `area_label`, `address_line_1`, `address_line_2`, `address_line_3`, `locality`, `region`, `postal_code`, `country_code`, `phone_primary`, `phone_secondary`, `email`, `image_url`, `image_alt`, `image_public_id`, `maps_search_url`, `maps_embed_url`, `is_primary`, `is_active`, `display_order`) VALUES ('calicut-head-office', 'Canbroad Consultancy', 'Calicut Office', 'Chakkorathukulam · Head Office', 'Chakkorathukulam', '68/1520, 2nd Floor, CM Mathew Brothers Arcade', 'Near Westway Hotel, Chakkorathukulam', 'Calicut - 673006, Kerala', 'Calicut', 'Kerala', '673006', 'IN', '+91 70125 35487', '+91 98952 26299', 'info@canbroad.com', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905339/canbroad/offices/counselling.jpg', 'Inside the CANBROAD counselling office in Calicut', 'canbroad/offices/counselling', 'https://www.google.com/maps/search/?api=1&query=Canbroad%20Consultancy%2C%2068%2F1520%2C%202nd%20Floor%2C%20CM%20Mathew%20Brothers%20Arcade%2C%20Near%20Westway%20Hotel%2C%20Chakkorathukulam%2C%20Calicut%20-%20673006%2C%20Kerala', 'https://maps.google.com/maps?q=Canbroad%20Consultancy%2C%2068%2F1520%2C%202nd%20Floor%2C%20CM%20Mathew%20Brothers%20Arcade%2C%20Near%20Westway%20Hotel%2C%20Chakkorathukulam%2C%20Calicut%20-%20673006%2C%20Kerala&output=embed', 1, 1, 1);
 
--- ----------------------------------------------------------------------------
 -- 3. stats
--- ----------------------------------------------------------------------------
-INSERT IGNORE INTO `stats` (`stat_key`, `value`, `suffix`, `label`, `description`, `icon_name`, `display_order`, `is_active`) VALUES ('universities', 500, '+', 'Partner Universities', NULL, 'Building2', 1, 1);
-INSERT IGNORE INTO `stats` (`stat_key`, `value`, `suffix`, `label`, `description`, `icon_name`, `display_order`, `is_active`) VALUES ('countries', 8, '', 'Countries', NULL, 'Globe', 2, 1);
-INSERT IGNORE INTO `stats` (`stat_key`, `value`, `suffix`, `label`, `description`, `icon_name`, `display_order`, `is_active`) VALUES ('admissions', 700, '+', 'Admissions', NULL, 'GraduationCap', 3, 1);
-INSERT IGNORE INTO `stats` (`stat_key`, `value`, `suffix`, `label`, `description`, `icon_name`, `display_order`, `is_active`) VALUES ('team', 50, '+', 'Team Members', NULL, 'Users', 4, 1);
+INSERT IGNORE INTO `stats` (`stat_key`, `value`, `prefix`, `suffix`, `label`, `description`, `icon_name`, `display_order`, `is_active`) VALUES ('universities', 500, '', '+', 'Partner Universities', NULL, 'Building2', 1, 1);
+INSERT IGNORE INTO `stats` (`stat_key`, `value`, `prefix`, `suffix`, `label`, `description`, `icon_name`, `display_order`, `is_active`) VALUES ('countries', 8, '', '', 'Countries', NULL, 'Globe', 2, 1);
+INSERT IGNORE INTO `stats` (`stat_key`, `value`, `prefix`, `suffix`, `label`, `description`, `icon_name`, `display_order`, `is_active`) VALUES ('admissions', 700, '', '+', 'Admissions', NULL, 'GraduationCap', 3, 1);
+INSERT IGNORE INTO `stats` (`stat_key`, `value`, `prefix`, `suffix`, `label`, `description`, `icon_name`, `display_order`, `is_active`) VALUES ('team', 50, '', '+', 'Team Members', NULL, 'Users', 4, 1);
 
--- ----------------------------------------------------------------------------
 -- 4. destinations & destination_sections
--- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `destinations` (`slug`, `name`, `cta_label`, `summary`, `image_url`, `image_alt`, `image_public_id`, `capital`, `language`, `currency`, `article_title`, `seo_title`, `seo_description`, `display_order`, `is_active`) VALUES ('united-kingdom', 'United Kingdom', 'Explore UK', 'Studying in the UK offers core benefits such as prestigious universities, high-quality education, research opportunities, cultural immersion, European travel access, and post-study work opportunities.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905328/canbroad/destinations/united-kingdom.jpg', 'Standing on the Tower Bridge with the Union Jack', 'canbroad/destinations/united-kingdom', 'London', 'English', 'Pound sterling (GBP)', 'Exploring the Wide Range of UG and PG Courses in the United Kingdom and the Advantages for Students', 'Study in United Kingdom', 'Studying in the UK offers core benefits such as prestigious universities, high-quality education, research opportunities, cultural immersion, European travel access, and post-study work opportunities.', 1, 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1), 'Introduction', 'Studying abroad can be an exciting and life-changing experience, and the United Kingdom is a popular destination for students from around the world. With its prestigious universities and diverse educational opportunities, the UK offers a wide range of undergraduate (UG) and postgraduate (PG) courses across various disciplines. In this guide, we\'ll delve into the different courses available and highlight the benefits and advantages that students can gain by pursuing their studies in the UK.', 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1), 'Academic Excellence and Reputation', 'One of the key reasons students choose the UK for higher education is the country\'s academic excellence and renowned reputation. UK universities consistently rank among the best in the world, providing students with access to top-notch education and research facilities. The high standards set by these institutions ensure that students receive a quality education and are equipped with the skills and knowledge valued by employers globally.', 2);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1), 'Diverse Range of Courses', 'The UK offers a diverse range of UG and PG courses across multiple disciplines. Whether you\'re interested in business, engineering, humanities, sciences, arts, or any other field, you\'ll find a multitude of options to choose from. From specialized programs to interdisciplinary studies, the UK universities cater to various academic interests, allowing students to pursue their passions and explore new areas of knowledge.', 3);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1), 'Flexibility in Course Structure', 'Another advantage of studying in the UK is the flexibility in course structure. Many universities offer modular courses, allowing students to tailor their studies based on their interests and career goals. This flexibility empowers students to customize their learning experience, select optional modules, and even switch fields or disciplines if desired. It enables students to gain a well-rounded education while focusing on their specific areas of interest.', 4);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1), 'Internationally Recognized Degrees', 'A degree from a UK university holds significant global recognition and credibility. UK qualifications are highly regarded by employers worldwide, opening up numerous career opportunities for graduates. Studying in the UK not only enhances your knowledge but also enhances your employability, giving you a competitive edge in the job market.', 5);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1), 'Cultural Diversity and Global Connections', 'Studying in the UK provides a rich cultural experience due to its diverse student population. You\'ll have the opportunity to meet and collaborate with students from different backgrounds, fostering cultural understanding and building a global network. This exposure to various perspectives and cultures enhances personal development and helps students develop valuable interpersonal and intercultural skills.', 6);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1), 'Research Opportunities and Resources', 'The UK is at the forefront of cutting-edge research across various fields. As a student, you\'ll have access to state-of-the-art research facilities, libraries, and resources, providing you with an immersive learning environment. Engaging in research projects and collaborations can broaden your knowledge, develop critical thinking skills, and potentially contribute to groundbreaking discoveries.', 7);
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Introduction', 'Studying abroad can be an exciting and life-changing experience, and the United Kingdom is a popular destination for students from around the world. With its prestigious universities and diverse educational opportunities, the UK offers a wide range of undergraduate (UG) and postgraduate (PG) courses across various disciplines. In this guide, we\'ll delve into the different courses available and highlight the benefits and advantages that students can gain by pursuing their studies in the UK.', 1 FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Academic Excellence and Reputation', 'One of the key reasons students choose the UK for higher education is the country\'s academic excellence and renowned reputation. UK universities consistently rank among the best in the world, providing students with access to top-notch education and research facilities. The high standards set by these institutions ensure that students receive a quality education and are equipped with the skills and knowledge valued by employers globally.', 2 FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Diverse Range of Courses', 'The UK offers a diverse range of UG and PG courses across multiple disciplines. Whether you\'re interested in business, engineering, humanities, sciences, arts, or any other field, you\'ll find a multitude of options to choose from. From specialized programs to interdisciplinary studies, the UK universities cater to various academic interests, allowing students to pursue their passions and explore new areas of knowledge.', 3 FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Flexibility in Course Structure', 'Another advantage of studying in the UK is the flexibility in course structure. Many universities offer modular courses, allowing students to tailor their studies based on their interests and career goals. This flexibility empowers students to customize their learning experience, select optional modules, and even switch fields or disciplines if desired. It enables students to gain a well-rounded education while focusing on their specific areas of interest.', 4 FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Internationally Recognized Degrees', 'A degree from a UK university holds significant global recognition and credibility. UK qualifications are highly regarded by employers worldwide, opening up numerous career opportunities for graduates. Studying in the UK not only enhances your knowledge but also enhances your employability, giving you a competitive edge in the job market.', 5 FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Cultural Diversity and Global Connections', 'Studying in the UK provides a rich cultural experience due to its diverse student population. You\'ll have the opportunity to meet and collaborate with students from different backgrounds, fostering cultural understanding and building a global network. This exposure to various perspectives and cultures enhances personal development and helps students develop valuable interpersonal and intercultural skills.', 6 FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Research Opportunities and Resources', 'The UK is at the forefront of cutting-edge research across various fields. As a student, you\'ll have access to state-of-the-art research facilities, libraries, and resources, providing you with an immersive learning environment. Engaging in research projects and collaborations can broaden your knowledge, develop critical thinking skills, and potentially contribute to groundbreaking discoveries.', 7 FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1;
 INSERT IGNORE INTO `destinations` (`slug`, `name`, `cta_label`, `summary`, `image_url`, `image_alt`, `image_public_id`, `capital`, `language`, `currency`, `article_title`, `seo_title`, `seo_description`, `display_order`, `is_active`) VALUES ('canada', 'Canada', 'Explore Canada', 'Studying in Canada offers core benefits such as a world-class education system, diverse institutions and programs, emphasis on research and practical learning, inclusive society, post-graduation opportunities, and a safe and innovative environment.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905318/canbroad/destinations/canada.jpg', 'Students celebrating with the Canadian flag', 'canbroad/destinations/canada', 'Ottawa', 'English & French', 'Canadian dollar (CAD)', 'Exploring the Wide Range of UG and PG Courses in Canada and the Advantages for Students', 'Study in Canada', 'Studying in Canada offers core benefits such as a world-class education system, diverse institutions and programs, emphasis on research and practical learning, inclusive society, post-graduation opportunities, and a safe and innovative environment.', 2, 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'canada' LIMIT 1), 'Introduction', 'Studying abroad can be an exciting and transformative experience, and Canada is a popular choice for international students. With its world-class universities and colleges, Canada offers a diverse range of undergraduate (UG) and postgraduate (PG) courses across various fields. In this guide, we\'ll delve into the different courses available and highlight the benefits and advantages that students can gain by pursuing their studies in Canada.', 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'canada' LIMIT 1), 'Academic Excellence and Research Opportunities', 'Canada is renowned for its academic excellence and commitment to research. Canadian universities consistently rank among the best in the world and offer state-of-the-art facilities, laboratories, and libraries. Studying in Canada allows students to receive a top-quality education, engage in innovative research projects, and work alongside renowned professors and experts in their respective fields.', 2);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'canada' LIMIT 1), 'Diverse Range of Courses and Specializations', 'One of the major advantages of studying in Canada is the wide array of UG and PG courses available. From business and engineering to arts, sciences, and healthcare, Canadian institutions offer diverse specializations to cater to the unique interests and career aspirations of students. This allows individuals to pursue their passions and acquire specialized knowledge in their chosen fields.', 3);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'canada' LIMIT 1), 'Multicultural Environment and Global Connections', 'Canada is known for its multicultural society and welcoming environment. Studying in Canada provides an opportunity to interact with students from different cultural backgrounds, fostering cross-cultural understanding and creating a global network of connections. This exposure to diverse perspectives enhances personal growth, promotes intercultural skills, and prepares students for a globalized world.', 4);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'canada' LIMIT 1), 'Work Opportunities and Immigration Pathways', 'Canada offers excellent work opportunities for international students during and after their studies. Part-time work options enable students to gain valuable work experience while studying, helping them to develop essential skills and build professional networks. Moreover, Canada\'s post-graduation work permit program allows eligible graduates to work in Canada for up to three years, providing a pathway to gain Canadian work experience and potentially apply for permanent residency.', 5);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'canada' LIMIT 1), 'Quality of Life and Safety', 'Canada consistently ranks high in terms of quality of life and safety. Students studying in Canada can enjoy a high standard of living, access to healthcare, and a safe environment. Canadian cities offer a blend of urban amenities and natural beauty, with opportunities for outdoor activities and a vibrant cultural scene, ensuring a well-rounded and enjoyable student life.', 6);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'canada' LIMIT 1), 'Affordability and Scholarships', 'Studying in Canada can be financially viable for international students. Tuition fees in Canadian universities and colleges are relatively affordable compared to other popular study destinations. Additionally, numerous scholarships, grants, and bursaries are available to help support students\' educational expenses, making it more accessible and reducing the financial burden.', 7);
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Introduction', 'Studying abroad can be an exciting and transformative experience, and Canada is a popular choice for international students. With its world-class universities and colleges, Canada offers a diverse range of undergraduate (UG) and postgraduate (PG) courses across various fields. In this guide, we\'ll delve into the different courses available and highlight the benefits and advantages that students can gain by pursuing their studies in Canada.', 1 FROM `destinations` WHERE `slug` = 'canada' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Academic Excellence and Research Opportunities', 'Canada is renowned for its academic excellence and commitment to research. Canadian universities consistently rank among the best in the world and offer state-of-the-art facilities, laboratories, and libraries. Studying in Canada allows students to receive a top-quality education, engage in innovative research projects, and work alongside renowned professors and experts in their respective fields.', 2 FROM `destinations` WHERE `slug` = 'canada' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Diverse Range of Courses and Specializations', 'One of the major advantages of studying in Canada is the wide array of UG and PG courses available. From business and engineering to arts, sciences, and healthcare, Canadian institutions offer diverse specializations to cater to the unique interests and career aspirations of students. This allows individuals to pursue their passions and acquire specialized knowledge in their chosen fields.', 3 FROM `destinations` WHERE `slug` = 'canada' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Multicultural Environment and Global Connections', 'Canada is known for its multicultural society and welcoming environment. Studying in Canada provides an opportunity to interact with students from different cultural backgrounds, fostering cross-cultural understanding and creating a global network of connections. This exposure to diverse perspectives enhances personal growth, promotes intercultural skills, and prepares students for a globalized world.', 4 FROM `destinations` WHERE `slug` = 'canada' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Work Opportunities and Immigration Pathways', 'Canada offers excellent work opportunities for international students during and after their studies. Part-time work options enable students to gain valuable work experience while studying, helping them to develop essential skills and build professional networks. Moreover, Canada\'s post-graduation work permit program allows eligible graduates to work in Canada for up to three years, providing a pathway to gain Canadian work experience and potentially apply for permanent residency.', 5 FROM `destinations` WHERE `slug` = 'canada' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Quality of Life and Safety', 'Canada consistently ranks high in terms of quality of life and safety. Students studying in Canada can enjoy a high standard of living, access to healthcare, and a safe environment. Canadian cities offer a blend of urban amenities and natural beauty, with opportunities for outdoor activities and a vibrant cultural scene, ensuring a well-rounded and enjoyable student life.', 6 FROM `destinations` WHERE `slug` = 'canada' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Affordability and Scholarships', 'Studying in Canada can be financially viable for international students. Tuition fees in Canadian universities and colleges are relatively affordable compared to other popular study destinations. Additionally, numerous scholarships, grants, and bursaries are available to help support students\' educational expenses, making it more accessible and reducing the financial burden.', 7 FROM `destinations` WHERE `slug` = 'canada' LIMIT 1;
 INSERT IGNORE INTO `destinations` (`slug`, `name`, `cta_label`, `summary`, `image_url`, `image_alt`, `image_public_id`, `capital`, `language`, `currency`, `article_title`, `seo_title`, `seo_description`, `display_order`, `is_active`) VALUES ('france', 'France', 'Explore France', 'Studying in France offers core benefits such as prestigious universities, high-quality education, research opportunities, rich cultural experience, European travel access, and post-study work opportunities.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905320/canbroad/destinations/france.jpg', 'Student holding the French flag in front of the Eiffel Tower', 'canbroad/destinations/france', 'Paris', 'French', 'Euro (EUR)', 'Exploring the Wide Range of UG and PG Courses in France and the Advantages for Students', 'Study in France', 'Studying in France offers core benefits such as prestigious universities, high-quality education, research opportunities, rich cultural experience, European travel access, and post-study work opportunities.', 3, 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'france' LIMIT 1), 'Introduction', 'Studying abroad is an enriching experience, and France is a popular destination for international students seeking high-quality education. With its rich history, vibrant culture, and renowned academic institutions, France offers a diverse range of undergraduate (UG) and postgraduate (PG) courses across various disciplines. In this guide, we\'ll explore the different courses available and highlight the benefits and advantages that students can gain by studying in France.', 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'france' LIMIT 1), 'Academic Excellence and Prestigious Institutions', 'France is known for its long-standing tradition of academic excellence. The country is home to some of the world\'s most prestigious institutions, including universities, grandes écoles, and specialized schools. Studying in France provides access to quality education, renowned faculty, and cutting-edge research opportunities that contribute to personal and intellectual growth.', 2);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'france' LIMIT 1), 'Specialized Programs and Fields of Study', 'One of the advantages of studying in France is the availability of specialized programs and fields of study. Whether you\'re interested in arts, humanities, sciences, engineering, business, or other disciplines, French institutions offer a wide range of courses tailored to specific areas of expertise. This specialization allows students to develop in-depth knowledge and skills in their chosen fields.', 3);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'france' LIMIT 1), 'Cultural Immersion and Language Learning', 'Studying in France provides a unique opportunity for cultural immersion and language learning. French culture, art, history, and cuisine are renowned worldwide, and studying in France allows students to experience them firsthand. Additionally, studying in a French-speaking environment enhances language skills and opens doors to international career opportunities in Francophone countries.', 4);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'france' LIMIT 1), 'Research and Innovation', 'France has a strong focus on research and innovation. Many universities and research institutions in France are at the forefront of scientific advancements and technological innovations. Students studying in France have access to state-of-the-art research facilities, collaborative projects, and mentorship from leading experts, enabling them to contribute to groundbreaking discoveries.', 5);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'france' LIMIT 1), 'Affordable Education and Scholarships', 'Studying in France can be affordable compared to other study destinations. French universities offer reasonable tuition fees, particularly for EU and international students. Additionally, various scholarships, grants, and financial aid options are available to support students in their educational journey, making it accessible to a wider range of students.', 6);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'france' LIMIT 1), 'Quality of Life and Cultural Experiences', 'France is known for its high quality of life and rich cultural experiences. From picturesque landscapes and architectural marvels to world-class museums and vibrant cities, France offers a diverse and captivating environment for students. The country\'s emphasis on art, literature, fashion, and cuisine creates a unique atmosphere that fosters creativity and inspiration.', 7);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'france' LIMIT 1), 'Global Connections and Networking', 'Studying in France provides opportunities for global connections and networking. The country attracts a diverse community of students from around the world, facilitating cross-cultural interactions and the formation of international friendships and professional networks. These connections can be valuable assets in future career prospects and collaborations.', 8);
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Introduction', 'Studying abroad is an enriching experience, and France is a popular destination for international students seeking high-quality education. With its rich history, vibrant culture, and renowned academic institutions, France offers a diverse range of undergraduate (UG) and postgraduate (PG) courses across various disciplines. In this guide, we\'ll explore the different courses available and highlight the benefits and advantages that students can gain by studying in France.', 1 FROM `destinations` WHERE `slug` = 'france' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Academic Excellence and Prestigious Institutions', 'France is known for its long-standing tradition of academic excellence. The country is home to some of the world\'s most prestigious institutions, including universities, grandes écoles, and specialized schools. Studying in France provides access to quality education, renowned faculty, and cutting-edge research opportunities that contribute to personal and intellectual growth.', 2 FROM `destinations` WHERE `slug` = 'france' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Specialized Programs and Fields of Study', 'One of the advantages of studying in France is the availability of specialized programs and fields of study. Whether you\'re interested in arts, humanities, sciences, engineering, business, or other disciplines, French institutions offer a wide range of courses tailored to specific areas of expertise. This specialization allows students to develop in-depth knowledge and skills in their chosen fields.', 3 FROM `destinations` WHERE `slug` = 'france' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Cultural Immersion and Language Learning', 'Studying in France provides a unique opportunity for cultural immersion and language learning. French culture, art, history, and cuisine are renowned worldwide, and studying in France allows students to experience them firsthand. Additionally, studying in a French-speaking environment enhances language skills and opens doors to international career opportunities in Francophone countries.', 4 FROM `destinations` WHERE `slug` = 'france' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Research and Innovation', 'France has a strong focus on research and innovation. Many universities and research institutions in France are at the forefront of scientific advancements and technological innovations. Students studying in France have access to state-of-the-art research facilities, collaborative projects, and mentorship from leading experts, enabling them to contribute to groundbreaking discoveries.', 5 FROM `destinations` WHERE `slug` = 'france' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Affordable Education and Scholarships', 'Studying in France can be affordable compared to other study destinations. French universities offer reasonable tuition fees, particularly for EU and international students. Additionally, various scholarships, grants, and financial aid options are available to support students in their educational journey, making it accessible to a wider range of students.', 6 FROM `destinations` WHERE `slug` = 'france' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Quality of Life and Cultural Experiences', 'France is known for its high quality of life and rich cultural experiences. From picturesque landscapes and architectural marvels to world-class museums and vibrant cities, France offers a diverse and captivating environment for students. The country\'s emphasis on art, literature, fashion, and cuisine creates a unique atmosphere that fosters creativity and inspiration.', 7 FROM `destinations` WHERE `slug` = 'france' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Global Connections and Networking', 'Studying in France provides opportunities for global connections and networking. The country attracts a diverse community of students from around the world, facilitating cross-cultural interactions and the formation of international friendships and professional networks. These connections can be valuable assets in future career prospects and collaborations.', 8 FROM `destinations` WHERE `slug` = 'france' LIMIT 1;
 INSERT IGNORE INTO `destinations` (`slug`, `name`, `cta_label`, `summary`, `image_url`, `image_alt`, `image_public_id`, `capital`, `language`, `currency`, `article_title`, `seo_title`, `seo_description`, `display_order`, `is_active`) VALUES ('australia', 'Australia', 'Explore Australia', 'Studying in Australia offers core benefits such as prestigious universities, high-quality education, research opportunities, multicultural experience, beautiful landscapes, and post-study work opportunities.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905316/canbroad/destinations/australia.jpg', 'Student with the Australian flag reading a book', 'canbroad/destinations/australia', 'Canberra', 'English', 'Australian dollar (AUD)', 'Exploring the Wide Range of UG and PG Courses in Australia and the Advantages for Students', 'Study in Australia', 'Studying in Australia offers core benefits such as prestigious universities, high-quality education, research opportunities, multicultural experience, beautiful landscapes, and post-study work opportunities.', 4, 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'australia' LIMIT 1), 'Introduction', 'Australia is a popular study destination for international students, known for its high-quality education and welcoming environment. With its diverse landscapes, vibrant cities, and reputable universities, Australia offers a wide range of undergraduate (UG) and postgraduate (PG) courses across various disciplines. In this guide, we\'ll explore the different courses available and highlight the benefits and advantages that students can gain by studying in Australia.', 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'australia' LIMIT 1), 'Academic Excellence and Globally Recognized Degrees', 'Australian universities are recognized for their academic excellence and rigorous standards. Studying in Australia allows students to receive a world-class education, with degrees that are globally recognized and valued by employers worldwide. The emphasis on practical skills and industry-relevant knowledge equips students with the tools they need for their future careers.', 2);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'australia' LIMIT 1), 'Multicultural Society and Diversity', 'Australia is known for its multicultural society, where students from all over the world come together to study and share their diverse experiences. Studying in Australia provides an opportunity to immerse oneself in a multicultural environment, fostering cultural understanding, tolerance, and global connections. This exposure to different perspectives enhances personal growth and expands one\'s worldview.', 3);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'australia' LIMIT 1), 'Cutting-Edge Research and Innovation', 'Australian universities are at the forefront of research and innovation in various fields. Students have access to state-of-the-art facilities, research centers, and collaborative opportunities that allow them to engage in groundbreaking research projects. Studying in Australia enables students to work alongside leading academics and make significant contributions to their chosen fields.', 4);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'australia' LIMIT 1), 'Vocational Education and Practical Skills', 'Australia offers a strong emphasis on vocational education and practical skills. Apart from traditional academic programs, vocational courses and training are highly regarded in Australia. This focus on practical skills development ensures that students are equipped with industry-specific knowledge and are job-ready upon graduation.', 5);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'australia' LIMIT 1), 'Safe and Welcoming Environment', 'Australia is known for its safety and welcoming nature towards international students. The country provides a secure environment, ensuring the well-being of students during their stay. Moreover, Australian universities have dedicated support services and resources to assist international students, making the transition and integration into campus life more seamless.', 6);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'australia' LIMIT 1), 'Work Opportunities and Post-Study Work Rights', 'Australia offers excellent work opportunities for international students. With a student visa, students can work part-time during their studies, allowing them to gain practical experience and supplement their finances. Additionally, Australia provides post-study work rights, enabling eligible graduates to work in the country after completing their studies, gaining valuable work experience and enhancing their career prospects.', 7);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'australia' LIMIT 1), 'Stunning Natural Beauty and Outdoor Lifestyle', 'Australia is renowned for its stunning natural beauty, including beautiful beaches, diverse wildlife, and breathtaking landscapes. Students studying in Australia have the opportunity to explore and enjoy the country\'s outdoor lifestyle, engaging in activities such as hiking, surfing, and wildlife adventures. This unique aspect of living in Australia enhances the overall student experience.', 8);
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Introduction', 'Australia is a popular study destination for international students, known for its high-quality education and welcoming environment. With its diverse landscapes, vibrant cities, and reputable universities, Australia offers a wide range of undergraduate (UG) and postgraduate (PG) courses across various disciplines. In this guide, we\'ll explore the different courses available and highlight the benefits and advantages that students can gain by studying in Australia.', 1 FROM `destinations` WHERE `slug` = 'australia' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Academic Excellence and Globally Recognized Degrees', 'Australian universities are recognized for their academic excellence and rigorous standards. Studying in Australia allows students to receive a world-class education, with degrees that are globally recognized and valued by employers worldwide. The emphasis on practical skills and industry-relevant knowledge equips students with the tools they need for their future careers.', 2 FROM `destinations` WHERE `slug` = 'australia' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Multicultural Society and Diversity', 'Australia is known for its multicultural society, where students from all over the world come together to study and share their diverse experiences. Studying in Australia provides an opportunity to immerse oneself in a multicultural environment, fostering cultural understanding, tolerance, and global connections. This exposure to different perspectives enhances personal growth and expands one\'s worldview.', 3 FROM `destinations` WHERE `slug` = 'australia' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Cutting-Edge Research and Innovation', 'Australian universities are at the forefront of research and innovation in various fields. Students have access to state-of-the-art facilities, research centers, and collaborative opportunities that allow them to engage in groundbreaking research projects. Studying in Australia enables students to work alongside leading academics and make significant contributions to their chosen fields.', 4 FROM `destinations` WHERE `slug` = 'australia' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Vocational Education and Practical Skills', 'Australia offers a strong emphasis on vocational education and practical skills. Apart from traditional academic programs, vocational courses and training are highly regarded in Australia. This focus on practical skills development ensures that students are equipped with industry-specific knowledge and are job-ready upon graduation.', 5 FROM `destinations` WHERE `slug` = 'australia' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Safe and Welcoming Environment', 'Australia is known for its safety and welcoming nature towards international students. The country provides a secure environment, ensuring the well-being of students during their stay. Moreover, Australian universities have dedicated support services and resources to assist international students, making the transition and integration into campus life more seamless.', 6 FROM `destinations` WHERE `slug` = 'australia' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Work Opportunities and Post-Study Work Rights', 'Australia offers excellent work opportunities for international students. With a student visa, students can work part-time during their studies, allowing them to gain practical experience and supplement their finances. Additionally, Australia provides post-study work rights, enabling eligible graduates to work in the country after completing their studies, gaining valuable work experience and enhancing their career prospects.', 7 FROM `destinations` WHERE `slug` = 'australia' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Stunning Natural Beauty and Outdoor Lifestyle', 'Australia is renowned for its stunning natural beauty, including beautiful beaches, diverse wildlife, and breathtaking landscapes. Students studying in Australia have the opportunity to explore and enjoy the country\'s outdoor lifestyle, engaging in activities such as hiking, surfing, and wildlife adventures. This unique aspect of living in Australia enhances the overall student experience.', 8 FROM `destinations` WHERE `slug` = 'australia' LIMIT 1;
 INSERT IGNORE INTO `destinations` (`slug`, `name`, `cta_label`, `summary`, `image_url`, `image_alt`, `image_public_id`, `capital`, `language`, `currency`, `article_title`, `seo_title`, `seo_description`, `display_order`, `is_active`) VALUES ('united-states', 'United States', 'Explore United States', 'Studying in the United States offers core benefits such as prestigious universities, world-class education, diverse study options, cultural diversity, exciting campus life, and a wide range of career opportunities.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905330/canbroad/destinations/united-states.jpg', 'Students celebrating in front of the US flag', 'canbroad/destinations/united-states', 'Washington, D.C.', 'English', 'US dollar (USD)', 'Exploring the Wide Range of UG and PG Courses in the United States and the Advantages for Students', 'Study in United States', 'Studying in the United States offers core benefits such as prestigious universities, world-class education, diverse study options, cultural diversity, exciting campus life, and a wide range of career opportunities.', 5, 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1), 'Introduction', 'The United States is a popular destination for international students seeking a world-class education and diverse cultural experiences. With its renowned universities, cutting-edge research facilities, and extensive range of undergraduate (UG) and postgraduate (PG) courses, the United States offers numerous advantages for students. In this guide, we\'ll explore the different courses available and highlight the benefits of studying in the United States.', 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1), 'Academic Excellence and Prestigious Institutions', 'The United States is known for its academic excellence and prestigious institutions. American universities consistently rank among the top in global university rankings, offering high-quality education and innovative teaching methods. Studying in the United States provides access to renowned faculty, state-of-the-art facilities, and a challenging academic environment that fosters intellectual growth.', 2);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1), 'Wide Range of Courses and Specializations', 'One of the key advantages of studying in the United States is the wide range of courses and specializations available. Whether you\'re interested in business, engineering, arts, sciences, or any other field, American universities offer extensive options to cater to diverse academic interests. This breadth of choices allows students to explore their passions and customize their education to suit their career goals.', 3);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1), 'Research Opportunities and Cutting-Edge Facilities', 'The United States is at the forefront of research and innovation across various disciplines. American universities provide excellent research opportunities, allowing students to work on groundbreaking projects and contribute to advancements in their fields. State-of-the-art facilities, well-equipped laboratories, and collaborative research environments create a conducive atmosphere for intellectual exploration.', 4);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1), 'Flexibility in Education System', 'The U.S. education system offers flexibility in course selection and academic pathways. Students have the opportunity to explore diverse subjects and tailor their curriculum based on their interests and career aspirations. This flexibility allows students to combine different disciplines, pursue double majors or minors, and customize their educational journey to match their unique goals.', 5);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1), 'Career Opportunities and Networking', 'Studying in the United States provides access to a vast network of professionals and career opportunities. American universities have strong connections with industries, offering internships, cooperative education programs, and job placement services. This exposure to real-world experiences and professional networks enhances students\' employability and paves the way for successful careers.', 6);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1), 'Cultural Diversity and Global Exposure', 'The United States is known for its cultural diversity, welcoming students from all around the world. Studying in the U.S. offers a multicultural environment where students can learn from their peers, exchange ideas, and gain a global perspective. This exposure to diverse cultures and viewpoints enriches students\' personal growth and intercultural communication skills.', 7);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1), 'Campus Life and Extracurricular Activities', 'American universities offer vibrant campus life with a wide range of extracurricular activities, clubs, and organizations. Students have the opportunity to engage in sports, arts, leadership roles, community service, and other activities outside the classroom. These experiences contribute to holistic development, foster friendships, and create lasting memories.', 8);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1), 'Scholarship and Financial Aid Opportunities', 'Studying in the United States can be made more affordable through various scholarship and financial aid opportunities. Many American universities offer merit-based scholarships, need-based financial aid, and assistantship programs, helping students manage their educational expenses. Exploring these options can make studying in the U.S. a viable choice for international students.', 9);
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Introduction', 'The United States is a popular destination for international students seeking a world-class education and diverse cultural experiences. With its renowned universities, cutting-edge research facilities, and extensive range of undergraduate (UG) and postgraduate (PG) courses, the United States offers numerous advantages for students. In this guide, we\'ll explore the different courses available and highlight the benefits of studying in the United States.', 1 FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Academic Excellence and Prestigious Institutions', 'The United States is known for its academic excellence and prestigious institutions. American universities consistently rank among the top in global university rankings, offering high-quality education and innovative teaching methods. Studying in the United States provides access to renowned faculty, state-of-the-art facilities, and a challenging academic environment that fosters intellectual growth.', 2 FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Wide Range of Courses and Specializations', 'One of the key advantages of studying in the United States is the wide range of courses and specializations available. Whether you\'re interested in business, engineering, arts, sciences, or any other field, American universities offer extensive options to cater to diverse academic interests. This breadth of choices allows students to explore their passions and customize their education to suit their career goals.', 3 FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Research Opportunities and Cutting-Edge Facilities', 'The United States is at the forefront of research and innovation across various disciplines. American universities provide excellent research opportunities, allowing students to work on groundbreaking projects and contribute to advancements in their fields. State-of-the-art facilities, well-equipped laboratories, and collaborative research environments create a conducive atmosphere for intellectual exploration.', 4 FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Flexibility in Education System', 'The U.S. education system offers flexibility in course selection and academic pathways. Students have the opportunity to explore diverse subjects and tailor their curriculum based on their interests and career aspirations. This flexibility allows students to combine different disciplines, pursue double majors or minors, and customize their educational journey to match their unique goals.', 5 FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Career Opportunities and Networking', 'Studying in the United States provides access to a vast network of professionals and career opportunities. American universities have strong connections with industries, offering internships, cooperative education programs, and job placement services. This exposure to real-world experiences and professional networks enhances students\' employability and paves the way for successful careers.', 6 FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Cultural Diversity and Global Exposure', 'The United States is known for its cultural diversity, welcoming students from all around the world. Studying in the U.S. offers a multicultural environment where students can learn from their peers, exchange ideas, and gain a global perspective. This exposure to diverse cultures and viewpoints enriches students\' personal growth and intercultural communication skills.', 7 FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Campus Life and Extracurricular Activities', 'American universities offer vibrant campus life with a wide range of extracurricular activities, clubs, and organizations. Students have the opportunity to engage in sports, arts, leadership roles, community service, and other activities outside the classroom. These experiences contribute to holistic development, foster friendships, and create lasting memories.', 8 FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Scholarship and Financial Aid Opportunities', 'Studying in the United States can be made more affordable through various scholarship and financial aid opportunities. Many American universities offer merit-based scholarships, need-based financial aid, and assistantship programs, helping students manage their educational expenses. Exploring these options can make studying in the U.S. a viable choice for international students.', 9 FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1;
 INSERT IGNORE INTO `destinations` (`slug`, `name`, `cta_label`, `summary`, `image_url`, `image_alt`, `image_public_id`, `capital`, `language`, `currency`, `article_title`, `seo_title`, `seo_description`, `display_order`, `is_active`) VALUES ('germany', 'Germany', 'Explore Germany', 'Studying in Germany offers core benefits such as world-class universities, diverse study programs, emphasis on research and innovation, cultural immersion, vibrant cities, and excellent career opportunities.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905322/canbroad/destinations/germany.jpg', 'Group of students with the German flag', 'canbroad/destinations/germany', 'Berlin', 'German', 'Euro (EUR)', 'Exploring the Wide Range of UG and PG Courses in Germany and the Advantages for Students', 'Study in Germany', 'Studying in Germany offers core benefits such as world-class universities, diverse study programs, emphasis on research and innovation, cultural immersion, vibrant cities, and excellent career opportunities.', 6, 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'germany' LIMIT 1), 'Introduction', 'Germany is renowned for its excellence in education and is a top destination for international students. With its world-class universities, diverse range of undergraduate (UG) and postgraduate (PG) courses, and strong focus on research and innovation, Germany offers numerous advantages for students. In this guide, we\'ll explore the different courses available and highlight the benefits of studying in Germany.', 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'germany' LIMIT 1), 'High-Quality Education and Academic Reputation', 'German universities are known for their high-quality education and academic reputation. The country has a long-standing tradition of excellence in research and teaching, and its universities consistently rank among the best in the world. Studying in Germany provides students with access to cutting-edge knowledge, state-of-the-art facilities, and renowned faculty members.', 2);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'germany' LIMIT 1), 'Wide Range of UG and PG Courses', 'Germany offers a diverse range of UG and PG courses across various disciplines. Whether you\'re interested in engineering, sciences, humanities, business, or any other field, German universities provide extensive options to suit your academic interests. The flexibility and depth of the course offerings allow students to pursue their passions and specialize in their chosen areas.', 3);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'germany' LIMIT 1), 'Tuition-Free and Affordable Education', 'One of the major advantages of studying in Germany is the affordability of education. Many German universities offer tuition-free education, even for international students. This makes studying in Germany an attractive option for those seeking high-quality education without the burden of hefty tuition fees. Additionally, the cost of living in Germany is relatively affordable compared to other European countries.', 4);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'germany' LIMIT 1), 'Strong Focus on Research and Innovation', 'Germany is known for its strong focus on research and innovation. The country invests heavily in research projects and provides excellent opportunities for students to engage in cutting-edge research. Studying in Germany exposes students to a research-oriented environment, where they can work alongside renowned researchers, gain valuable practical skills, and contribute to advancements in their fields.', 5);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'germany' LIMIT 1), 'Career Opportunities and Job Prospects', 'Germany offers excellent career opportunities for international students. The country has a robust economy with a high demand for skilled professionals in various industries. Studying in Germany enhances students\' employability, as they gain access to internships, cooperative education programs, and networking opportunities with industry leaders. The strong emphasis on practical skills prepares students for the job market and increases their job prospects.', 6);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'germany' LIMIT 1), 'Multicultural Environment and Language Skills', 'Studying in Germany provides a multicultural and international learning environment. Students have the opportunity to interact with peers from different backgrounds, fostering cultural exchange and global connections. Moreover, learning in a German-speaking country offers the chance to improve language skills, which can be advantageous for future career prospects, especially in Europe.', 7);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'germany' LIMIT 1), 'Rich Cultural Heritage and Vibrant Lifestyle', 'Germany is known for its rich cultural heritage, historical landmarks, and vibrant lifestyle. Students studying in Germany have the opportunity to explore its vibrant cities, immerse themselves in its art and music scene, and experience its diverse traditions. The country\'s central location in Europe also makes it a convenient base for traveling and exploring other European countries.', 8);
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Introduction', 'Germany is renowned for its excellence in education and is a top destination for international students. With its world-class universities, diverse range of undergraduate (UG) and postgraduate (PG) courses, and strong focus on research and innovation, Germany offers numerous advantages for students. In this guide, we\'ll explore the different courses available and highlight the benefits of studying in Germany.', 1 FROM `destinations` WHERE `slug` = 'germany' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'High-Quality Education and Academic Reputation', 'German universities are known for their high-quality education and academic reputation. The country has a long-standing tradition of excellence in research and teaching, and its universities consistently rank among the best in the world. Studying in Germany provides students with access to cutting-edge knowledge, state-of-the-art facilities, and renowned faculty members.', 2 FROM `destinations` WHERE `slug` = 'germany' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Wide Range of UG and PG Courses', 'Germany offers a diverse range of UG and PG courses across various disciplines. Whether you\'re interested in engineering, sciences, humanities, business, or any other field, German universities provide extensive options to suit your academic interests. The flexibility and depth of the course offerings allow students to pursue their passions and specialize in their chosen areas.', 3 FROM `destinations` WHERE `slug` = 'germany' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Tuition-Free and Affordable Education', 'One of the major advantages of studying in Germany is the affordability of education. Many German universities offer tuition-free education, even for international students. This makes studying in Germany an attractive option for those seeking high-quality education without the burden of hefty tuition fees. Additionally, the cost of living in Germany is relatively affordable compared to other European countries.', 4 FROM `destinations` WHERE `slug` = 'germany' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Strong Focus on Research and Innovation', 'Germany is known for its strong focus on research and innovation. The country invests heavily in research projects and provides excellent opportunities for students to engage in cutting-edge research. Studying in Germany exposes students to a research-oriented environment, where they can work alongside renowned researchers, gain valuable practical skills, and contribute to advancements in their fields.', 5 FROM `destinations` WHERE `slug` = 'germany' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Career Opportunities and Job Prospects', 'Germany offers excellent career opportunities for international students. The country has a robust economy with a high demand for skilled professionals in various industries. Studying in Germany enhances students\' employability, as they gain access to internships, cooperative education programs, and networking opportunities with industry leaders. The strong emphasis on practical skills prepares students for the job market and increases their job prospects.', 6 FROM `destinations` WHERE `slug` = 'germany' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Multicultural Environment and Language Skills', 'Studying in Germany provides a multicultural and international learning environment. Students have the opportunity to interact with peers from different backgrounds, fostering cultural exchange and global connections. Moreover, learning in a German-speaking country offers the chance to improve language skills, which can be advantageous for future career prospects, especially in Europe.', 7 FROM `destinations` WHERE `slug` = 'germany' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Rich Cultural Heritage and Vibrant Lifestyle', 'Germany is known for its rich cultural heritage, historical landmarks, and vibrant lifestyle. Students studying in Germany have the opportunity to explore its vibrant cities, immerse themselves in its art and music scene, and experience its diverse traditions. The country\'s central location in Europe also makes it a convenient base for traveling and exploring other European countries.', 8 FROM `destinations` WHERE `slug` = 'germany' LIMIT 1;
 INSERT IGNORE INTO `destinations` (`slug`, `name`, `cta_label`, `summary`, `image_url`, `image_alt`, `image_public_id`, `capital`, `language`, `currency`, `article_title`, `seo_title`, `seo_description`, `display_order`, `is_active`) VALUES ('switzerland', 'Switzerland', 'Explore Switzerland', 'Studying in Switzerland offers core benefits such as renowned universities, high-quality education, global networking opportunities, cultural diversity, beautiful landscapes, and excellent career prospects.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905326/canbroad/destinations/switzerland.jpg', 'Students studying outdoors with the Swiss flag', 'canbroad/destinations/switzerland', 'Bern', 'German, French, Italian & Romansh', 'Swiss franc (CHF)', 'Exploring the Wide Range of UG and PG Courses in Switzerland and the Advantages for Students', 'Study in Switzerland', 'Studying in Switzerland offers core benefits such as renowned universities, high-quality education, global networking opportunities, cultural diversity, beautiful landscapes, and excellent career prospects.', 7, 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1), 'Introduction', 'Switzerland is renowned for its high-quality education system and picturesque landscapes, making it an attractive destination for international students. With its diverse range of undergraduate (UG) and postgraduate (PG) courses, emphasis on innovation and research, multicultural environment, and excellent standards of living, Switzerland offers numerous advantages for students. In this guide, we\'ll explore the different courses available and highlight the benefits of studying in Switzerland.', 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1), 'Academic Excellence and Innovation', 'Switzerland is known for its academic excellence and commitment to innovation. The country is home to top-ranked universities and research institutions that offer world-class education. Studying in Switzerland provides students with access to cutting-edge research, state-of-the-art facilities, and experienced faculty members who are at the forefront of their respective fields.', 2);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1), 'Multilingual Environment', 'Switzerland is a multilingual country, with four official languages: German, French, Italian, and Romansh. This multilingual environment offers students a unique opportunity to develop language skills and gain a competitive edge in the global job market. Studying in Switzerland allows students to immerse themselves in different cultures and broaden their horizons.', 3);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1), 'Internationally Recognized Degrees', 'Degrees earned from Swiss universities and institutions are internationally recognized and highly regarded. Switzerland has a reputation for providing high-quality education and producing graduates with strong analytical and problem-solving skills. A degree from a Swiss university can open doors to global career opportunities and increase employability.', 4);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1), 'Strong Focus on Research and Innovation', 'Switzerland has a strong focus on research and innovation, which is reflected in its universities and institutions. Students have access to cutting-edge research facilities, collaborative projects, and opportunities to work with renowned researchers. Engaging in research activities during studies in Switzerland enhances critical thinking, creativity, and the ability to contribute to advancements in various fields.', 5);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1), 'Internship and Job Opportunities', 'Switzerland offers excellent internship and job opportunities for international students. The country is known for its strong economy, thriving industries, and multinational companies. Studying in Switzerland can provide students with access to internships, cooperative education programs, and networking opportunities, paving the way for a successful career both within Switzerland and internationally.', 6);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1), 'Quality of Life and Safety', 'Switzerland consistently ranks among the top countries in terms of quality of life and safety. The country offers a high standard of living, efficient public transportation, excellent healthcare facilities, and a clean environment. Students studying in Switzerland can enjoy a safe and comfortable lifestyle, with access to outdoor activities, cultural events, and a well-rounded social life.', 7);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1), 'Location and Travel Opportunities', 'Switzerland\'s central location in Europe provides students with easy access to travel and explore neighboring countries. Students can take advantage of Switzerland\'s well-connected transportation system to visit other European destinations and experience different cultures. This offers a unique opportunity for personal growth, global exposure, and building international connections.', 8);
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Introduction', 'Switzerland is renowned for its high-quality education system and picturesque landscapes, making it an attractive destination for international students. With its diverse range of undergraduate (UG) and postgraduate (PG) courses, emphasis on innovation and research, multicultural environment, and excellent standards of living, Switzerland offers numerous advantages for students. In this guide, we\'ll explore the different courses available and highlight the benefits of studying in Switzerland.', 1 FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Academic Excellence and Innovation', 'Switzerland is known for its academic excellence and commitment to innovation. The country is home to top-ranked universities and research institutions that offer world-class education. Studying in Switzerland provides students with access to cutting-edge research, state-of-the-art facilities, and experienced faculty members who are at the forefront of their respective fields.', 2 FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Multilingual Environment', 'Switzerland is a multilingual country, with four official languages: German, French, Italian, and Romansh. This multilingual environment offers students a unique opportunity to develop language skills and gain a competitive edge in the global job market. Studying in Switzerland allows students to immerse themselves in different cultures and broaden their horizons.', 3 FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Internationally Recognized Degrees', 'Degrees earned from Swiss universities and institutions are internationally recognized and highly regarded. Switzerland has a reputation for providing high-quality education and producing graduates with strong analytical and problem-solving skills. A degree from a Swiss university can open doors to global career opportunities and increase employability.', 4 FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Strong Focus on Research and Innovation', 'Switzerland has a strong focus on research and innovation, which is reflected in its universities and institutions. Students have access to cutting-edge research facilities, collaborative projects, and opportunities to work with renowned researchers. Engaging in research activities during studies in Switzerland enhances critical thinking, creativity, and the ability to contribute to advancements in various fields.', 5 FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Internship and Job Opportunities', 'Switzerland offers excellent internship and job opportunities for international students. The country is known for its strong economy, thriving industries, and multinational companies. Studying in Switzerland can provide students with access to internships, cooperative education programs, and networking opportunities, paving the way for a successful career both within Switzerland and internationally.', 6 FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Quality of Life and Safety', 'Switzerland consistently ranks among the top countries in terms of quality of life and safety. The country offers a high standard of living, efficient public transportation, excellent healthcare facilities, and a clean environment. Students studying in Switzerland can enjoy a safe and comfortable lifestyle, with access to outdoor activities, cultural events, and a well-rounded social life.', 7 FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Location and Travel Opportunities', 'Switzerland\'s central location in Europe provides students with easy access to travel and explore neighboring countries. Students can take advantage of Switzerland\'s well-connected transportation system to visit other European destinations and experience different cultures. This offers a unique opportunity for personal growth, global exposure, and building international connections.', 8 FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1;
 INSERT IGNORE INTO `destinations` (`slug`, `name`, `cta_label`, `summary`, `image_url`, `image_alt`, `image_public_id`, `capital`, `language`, `currency`, `article_title`, `seo_title`, `seo_description`, `display_order`, `is_active`) VALUES ('poland', 'Poland', 'Explore Poland', 'Studying in Poland offers core benefits such as affordable education, academic excellence, cultural experience, European travel access, student support services, and post-graduation work opportunities.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905324/canbroad/destinations/poland.png', 'Graduate holding the Polish flag in front of a university building', 'canbroad/destinations/poland', 'Warsaw', 'Polish', 'Polish złoty (PLN)', 'Exploring the Wide Range of UG and PG Courses in Poland and the Advantages for Students', 'Study in Poland', 'Studying in Poland offers core benefits such as affordable education, academic excellence, cultural experience, European travel access, student support services, and post-graduation work opportunities.', 8, 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'poland' LIMIT 1), 'Introduction', 'Poland is becoming an increasingly popular destination for international students seeking high-quality education. With its rich history, vibrant culture, and diverse range of undergraduate (UG) and postgraduate (PG) courses, Poland offers numerous advantages for students. In this guide, we\'ll explore the different courses available and highlight the benefits of studying in Poland.', 1);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'poland' LIMIT 1), 'Academic Excellence and Quality Education', 'Polish universities are known for their academic excellence and commitment to providing quality education. The country has a strong emphasis on research and offers modern facilities, experienced faculty members, and innovative teaching methods. Studying in Poland ensures that students receive a high-standard education that is recognized globally.', 2);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'poland' LIMIT 1), 'Affordable Tuition Fees and Cost of Living', 'One of the major advantages of studying in Poland is its affordable tuition fees and cost of living compared to other European countries. Polish universities offer competitive tuition rates, making education more accessible to international students. Additionally, the cost of living in Poland is relatively affordable, allowing students to comfortably manage their expenses while enjoying a high quality of life.', 3);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'poland' LIMIT 1), 'Wide Range of UG and PG Courses', 'Poland offers a wide range of UG and PG courses across various disciplines. Whether you\'re interested in humanities, sciences, engineering, business, or arts, you\'ll find numerous options to suit your academic interests. Polish universities provide comprehensive programs that combine theoretical knowledge with practical skills, preparing students for their future careers.', 4);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'poland' LIMIT 1), 'Multicultural Environment and Global Connections', 'Studying in Poland provides a multicultural environment where students from around the world come together to learn and exchange ideas. This multicultural experience fosters cultural diversity, promotes intercultural understanding, and helps students build global connections. It offers a unique opportunity to expand one\'s horizons and develop a global mindset.', 5);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'poland' LIMIT 1), 'Research Opportunities and Innovation', 'Poland is a hub for research and innovation, offering numerous opportunities for students to engage in cutting-edge research projects. Polish universities collaborate with international institutions and industry partners, providing students with access to state-of-the-art facilities and resources. Engaging in research activities enhances critical thinking, problem-solving skills, and prepares students for future challenges.', 6);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'poland' LIMIT 1), 'Scholarships and Financial Support', 'Poland offers various scholarships and financial support programs for international students. These scholarships are awarded based on academic merit, talent, and financial need. Students can explore these opportunities to reduce the financial burden of their education and focus on their studies. The availability of scholarships makes studying in Poland more affordable and accessible.', 7);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'poland' LIMIT 1), 'Rich History and Cultural Heritage', 'Poland is a country with a rich history and cultural heritage. Students studying in Poland have the opportunity to explore historical sites, museums, and experience the vibrant Polish culture. The country\'s central location in Europe also provides easy access to travel and explore neighboring countries, further enriching the cultural experience.', 8);
-INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'poland' LIMIT 1), 'Career Opportunities and Networking', 'Poland\'s growing economy offers excellent career opportunities for international students. The country has a thriving job market, especially in sectors such as IT, engineering, finance, and healthcare. Studying in Poland allows students to build a strong professional network, gain practical experience through internships, and increase their employability in the global job market.', 9);
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Introduction', 'Poland is becoming an increasingly popular destination for international students seeking high-quality education. With its rich history, vibrant culture, and diverse range of undergraduate (UG) and postgraduate (PG) courses, Poland offers numerous advantages for students. In this guide, we\'ll explore the different courses available and highlight the benefits of studying in Poland.', 1 FROM `destinations` WHERE `slug` = 'poland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Academic Excellence and Quality Education', 'Polish universities are known for their academic excellence and commitment to providing quality education. The country has a strong emphasis on research and offers modern facilities, experienced faculty members, and innovative teaching methods. Studying in Poland ensures that students receive a high-standard education that is recognized globally.', 2 FROM `destinations` WHERE `slug` = 'poland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Affordable Tuition Fees and Cost of Living', 'One of the major advantages of studying in Poland is its affordable tuition fees and cost of living compared to other European countries. Polish universities offer competitive tuition rates, making education more accessible to international students. Additionally, the cost of living in Poland is relatively affordable, allowing students to comfortably manage their expenses while enjoying a high quality of life.', 3 FROM `destinations` WHERE `slug` = 'poland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Wide Range of UG and PG Courses', 'Poland offers a wide range of UG and PG courses across various disciplines. Whether you\'re interested in humanities, sciences, engineering, business, or arts, you\'ll find numerous options to suit your academic interests. Polish universities provide comprehensive programs that combine theoretical knowledge with practical skills, preparing students for their future careers.', 4 FROM `destinations` WHERE `slug` = 'poland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Multicultural Environment and Global Connections', 'Studying in Poland provides a multicultural environment where students from around the world come together to learn and exchange ideas. This multicultural experience fosters cultural diversity, promotes intercultural understanding, and helps students build global connections. It offers a unique opportunity to expand one\'s horizons and develop a global mindset.', 5 FROM `destinations` WHERE `slug` = 'poland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Research Opportunities and Innovation', 'Poland is a hub for research and innovation, offering numerous opportunities for students to engage in cutting-edge research projects. Polish universities collaborate with international institutions and industry partners, providing students with access to state-of-the-art facilities and resources. Engaging in research activities enhances critical thinking, problem-solving skills, and prepares students for future challenges.', 6 FROM `destinations` WHERE `slug` = 'poland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Scholarships and Financial Support', 'Poland offers various scholarships and financial support programs for international students. These scholarships are awarded based on academic merit, talent, and financial need. Students can explore these opportunities to reduce the financial burden of their education and focus on their studies. The availability of scholarships makes studying in Poland more affordable and accessible.', 7 FROM `destinations` WHERE `slug` = 'poland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Rich History and Cultural Heritage', 'Poland is a country with a rich history and cultural heritage. Students studying in Poland have the opportunity to explore historical sites, museums, and experience the vibrant Polish culture. The country\'s central location in Europe also provides easy access to travel and explore neighboring countries, further enriching the cultural experience.', 8 FROM `destinations` WHERE `slug` = 'poland' LIMIT 1;
+INSERT IGNORE INTO `destination_sections` (`destination_id`, `heading`, `body`, `display_order`) SELECT `id`, 'Career Opportunities and Networking', 'Poland\'s growing economy offers excellent career opportunities for international students. The country has a thriving job market, especially in sectors such as IT, engineering, finance, and healthcare. Studying in Poland allows students to build a strong professional network, gain practical experience through internships, and increase their employability in the global job market.', 9 FROM `destinations` WHERE `slug` = 'poland' LIMIT 1;
 
--- ----------------------------------------------------------------------------
 -- 5. services & service_highlights
--- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `services` (`slug`, `title`, `short_title`, `description`, `image_url`, `image_alt`, `image_public_id`, `seo_title`, `seo_description`, `display_order`, `is_active`) VALUES ('course-advice', 'Course Advice', 'Course Advice', 'Canbroad is a leading educational service provider that offers an exceptional Course Advice service to students. With a team of experienced academic advisors, Canbroad aims to assist students in making informed decisions about their academic journey.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905343/canbroad/services/course-advice.jpg', 'Illustration of an adviser presenting course options to a student', 'canbroad/services/course-advice', 'Course Advice', 'Canbroad is a leading educational service provider that offers an exceptional Course Advice service to students. With a team of experienced academic advisors, Canbroad aims to assist students in making informed decisions about their academic journey.', 1, 1);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'course-advice' LIMIT 1), 'Assessment of your academic qualifications and career direction', 1);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'course-advice' LIMIT 1), 'Comparison of Undergraduate (UG) and Postgraduate (PG) options', 2);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'course-advice' LIMIT 1), 'Guidance across all 8 CANBROAD study destinations', 3);
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Assessment of your academic qualifications and career direction', 1 FROM `services` WHERE `slug` = 'course-advice' LIMIT 1;
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Comparison of Undergraduate (UG) and Postgraduate (PG) options', 2 FROM `services` WHERE `slug` = 'course-advice' LIMIT 1;
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Guidance across all 8 CANBROAD study destinations', 3 FROM `services` WHERE `slug` = 'course-advice' LIMIT 1;
 INSERT IGNORE INTO `services` (`slug`, `title`, `short_title`, `description`, `image_url`, `image_alt`, `image_public_id`, `seo_title`, `seo_description`, `display_order`, `is_active`) VALUES ('study-abroad-counselling', 'Study Abroad Counselling', 'Study Abroad Counselling', 'Study Abroad Counselling is a comprehensive service offered by Canbroad, a trusted educational consultancy. The Study Abroad Counselling service is designed to assist students in exploring international education opportunities and navigating the complex process of studying abroad.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905345/canbroad/services/study-abroad-counselling.jpg', 'Illustration of a counsellor talking with a student at a desk', 'canbroad/services/study-abroad-counselling', 'Study Abroad Counselling', 'Study Abroad Counselling is a comprehensive service offered by Canbroad, a trusted educational consultancy. The Study Abroad Counselling service is designed to assist students in exploring international education opportunities and navigating the complex process of studying abroad.', 2, 1);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'study-abroad-counselling' LIMIT 1), 'One-to-one sessions to explore international education opportunities', 1);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'study-abroad-counselling' LIMIT 1), 'Clear roadmap covering timelines, entry rules and preparation', 2);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'study-abroad-counselling' LIMIT 1), 'Ongoing guidance from first inquiry through departure', 3);
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'One-to-one sessions to explore international education opportunities', 1 FROM `services` WHERE `slug` = 'study-abroad-counselling' LIMIT 1;
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Clear roadmap covering timelines, entry rules and preparation', 2 FROM `services` WHERE `slug` = 'study-abroad-counselling' LIMIT 1;
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Ongoing guidance from first inquiry through departure', 3 FROM `services` WHERE `slug` = 'study-abroad-counselling' LIMIT 1;
 INSERT IGNORE INTO `services` (`slug`, `title`, `short_title`, `description`, `image_url`, `image_alt`, `image_public_id`, `seo_title`, `seo_description`, `display_order`, `is_active`) VALUES ('university-application-processing', 'University / College Application Processing', 'Application Processing', 'Canbroad offers a comprehensive College Application Processing service to support students in their journey towards higher education. With a dedicated team of experienced professionals, Canbroad aims to simplify and streamline the college application process, ensuring that students can focus on their academic goals with confidence.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905347/canbroad/services/university-application-processing.jpg', 'Illustration of a laptop, books and stationery for university applications', 'canbroad/services/university-application-processing', 'University / College Application Processing', 'Canbroad offers a comprehensive College Application Processing service to support students in their journey towards higher education. With a dedicated team of experienced professionals, Canbroad aims to simplify and streamline the college application process, ensuring that students can focus on their academic goals with confidence.', 3, 1);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'university-application-processing' LIMIT 1), 'Structured preparation and checking of application documents', 1);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'university-application-processing' LIMIT 1), 'Streamlined submissions to shortlisted universities and colleges', 2);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'university-application-processing' LIMIT 1), 'Coordinated follow-up until offer decisions arrive', 3);
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Structured preparation and checking of application documents', 1 FROM `services` WHERE `slug` = 'university-application-processing' LIMIT 1;
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Streamlined submissions to shortlisted universities and colleges', 2 FROM `services` WHERE `slug` = 'university-application-processing' LIMIT 1;
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Coordinated follow-up until offer decisions arrive', 3 FROM `services` WHERE `slug` = 'university-application-processing' LIMIT 1;
 INSERT IGNORE INTO `services` (`slug`, `title`, `short_title`, `description`, `image_url`, `image_alt`, `image_public_id`, `seo_title`, `seo_description`, `display_order`, `is_active`) VALUES ('visa-application-assistance', 'Visa Application Assistance', 'Visa Assistance', 'Canbroad offers comprehensive Visa Application Assistance services to support students and individuals in their pursuit of studying or working abroad. Navigating the visa application process can be complex and overwhelming, but Canbroad\'s experienced team is dedicated to providing guidance and expertise to ensure a smooth and successful visa application experience.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905349/canbroad/services/visa-application-assistance.jpg', 'Illustration of a globe, passports and travel documents', 'canbroad/services/visa-application-assistance', 'Visa Application Assistance', 'Canbroad offers comprehensive Visa Application Assistance services to support students and individuals in their pursuit of studying or working abroad. Navigating the visa application process can be complex and overwhelming, but Canbroad\'s experienced team is dedicated to providing guidance and expertise to ensure a smooth and successful visa application experience.', 4, 1);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'visa-application-assistance' LIMIT 1), 'Step-by-step guidance through complex visa requirements', 1);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'visa-application-assistance' LIMIT 1), 'Document checklists and application review for accuracy', 2);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'visa-application-assistance' LIMIT 1), 'Dedicated support aimed at a smooth visa process', 3);
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Step-by-step guidance through complex visa requirements', 1 FROM `services` WHERE `slug` = 'visa-application-assistance' LIMIT 1;
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Document checklists and application review for accuracy', 2 FROM `services` WHERE `slug` = 'visa-application-assistance' LIMIT 1;
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Dedicated support aimed at a smooth visa process', 3 FROM `services` WHERE `slug` = 'visa-application-assistance' LIMIT 1;
 INSERT IGNORE INTO `services` (`slug`, `title`, `short_title`, `description`, `image_url`, `image_alt`, `image_public_id`, `seo_title`, `seo_description`, `display_order`, `is_active`) VALUES ('accommodation-assistance', 'Accommodation Assistance', 'Accommodation', 'Canbroad offers Accommodation Assistance services for students and individuals planning to study or work abroad, providing expert support in finding comfortable and convenient housing.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905341/canbroad/services/accommodation-assistance.jpg', 'Illustration of students living together in shared student accommodation', 'canbroad/services/accommodation-assistance', 'Accommodation Assistance', 'Canbroad offers Accommodation Assistance services for students and individuals planning to study or work abroad, providing expert support in finding comfortable and convenient housing.', 5, 1);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'accommodation-assistance' LIMIT 1), 'Support identifying comfortable and convenient student housing', 1);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'accommodation-assistance' LIMIT 1), 'Options suited to your study city and budget', 2);
-INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) VALUES ((SELECT `id` FROM `services` WHERE `slug` = 'accommodation-assistance' LIMIT 1), 'Practical settlement guidance before arrival', 3);
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Support identifying comfortable and convenient student housing', 1 FROM `services` WHERE `slug` = 'accommodation-assistance' LIMIT 1;
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Options suited to your study city and budget', 2 FROM `services` WHERE `slug` = 'accommodation-assistance' LIMIT 1;
+INSERT IGNORE INTO `service_highlights` (`service_id`, `highlight_text`, `display_order`) SELECT `id`, 'Practical settlement guidance before arrival', 3 FROM `services` WHERE `slug` = 'accommodation-assistance' LIMIT 1;
 
--- ----------------------------------------------------------------------------
 -- 6. intakes
--- ----------------------------------------------------------------------------
-INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1), 'September & January', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 1, 1, 1);
-INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'canada' LIMIT 1), 'September, January & May', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 1, 1, 2);
-INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'france' LIMIT 1), 'September & January', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 0, 1, 3);
-INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'australia' LIMIT 1), 'February & July', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 1, 1, 4);
-INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1), 'August / Fall & January / Spring', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 0, 1, 5);
-INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'germany' LIMIT 1), 'October (Winter) & April (Summer)', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 0, 1, 6);
-INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1), 'September & February', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 0, 1, 7);
-INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) VALUES ((SELECT `id` FROM `destinations` WHERE `slug` = 'poland' LIMIT 1), 'October & February / March', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 0, 1, 8);
+INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) SELECT `id`, 'September & January', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 1, 1, 1 FROM `destinations` WHERE `slug` = 'united-kingdom' LIMIT 1;
+INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) SELECT `id`, 'September, January & May', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 1, 1, 2 FROM `destinations` WHERE `slug` = 'canada' LIMIT 1;
+INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) SELECT `id`, 'September & January', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 0, 1, 3 FROM `destinations` WHERE `slug` = 'france' LIMIT 1;
+INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) SELECT `id`, 'February & July', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 1, 1, 4 FROM `destinations` WHERE `slug` = 'australia' LIMIT 1;
+INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) SELECT `id`, 'August / Fall & January / Spring', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 0, 1, 5 FROM `destinations` WHERE `slug` = 'united-states' LIMIT 1;
+INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) SELECT `id`, 'October (Winter) & April (Summer)', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 0, 1, 6 FROM `destinations` WHERE `slug` = 'germany' LIMIT 1;
+INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) SELECT `id`, 'September & February', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 0, 1, 7 FROM `destinations` WHERE `slug` = 'switzerland' LIMIT 1;
+INSERT IGNORE INTO `intakes` (`destination_id`, `seasons`, `notes`, `disclaimer`, `is_featured`, `is_active`, `display_order`) SELECT `id`, 'October & February / March', NULL, 'Intake seasons shown are indicative and vary by university and programme. Please confirm current dates and availability with a CANBROAD counsellor.', 0, 1, 8 FROM `destinations` WHERE `slug` = 'poland' LIMIT 1;
 
--- ----------------------------------------------------------------------------
 -- 7. testimonials
--- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `testimonials` (`slug`, `student_name`, `quote`, `destination_label`, `university_label`, `photo_url`, `photo_alt`, `photo_public_id`, `photo_position`, `is_active`, `display_order`) VALUES ('amal', 'Amal', 'Studying abroad has been a life-changing experience, and I owe it all to Canbroad. They guided me through the entire process, from choosing the right university to visa application assistance. Thanks to their expert advice and support, I am now pursuing my dreams at a renowned international university.', NULL, NULL, 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905351/canbroad/testimonials/amal.png', 'Portrait of student Amal', 'canbroad/testimonials/amal', '50% 20%', 1, 1);
 INSERT IGNORE INTO `testimonials` (`slug`, `student_name`, `quote`, `destination_label`, `university_label`, `photo_url`, `photo_alt`, `photo_public_id`, `photo_position`, `is_active`, `display_order`) VALUES ('ashik-anish', 'Ashik Anish', 'Canbroad made my study abroad journey smooth and hassle-free. Their study abroad counseling was exceptional, helping me choose the perfect course and university that aligned with my goals. Their guidance during the college application and processing phase was invaluable. I am grateful for their professionalism and dedication..', NULL, NULL, 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905353/canbroad/testimonials/ashik-anish.png', 'Portrait of student Ashik Anish', 'canbroad/testimonials/ashik-anish', '50% 25%', 1, 2);
 INSERT IGNORE INTO `testimonials` (`slug`, `student_name`, `quote`, `destination_label`, `university_label`, `photo_url`, `photo_alt`, `photo_public_id`, `photo_position`, `is_active`, `display_order`) VALUES ('mayoogh-muraleedharan', 'Mayoogh Muraleedharan', 'I can\'t thank Canbroad enough for their assistance in my study abroad journey. From the moment I reached out to them, they provided personalized guidance and helped me navigate the complex visa application process. With their expertise, I successfully secured my student visa and embarked on an incredible international educational experience.', NULL, NULL, 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905355/canbroad/testimonials/mayoogh-muraleedharan.png', 'Portrait of student Mayoogh Muraleedharan holding documents', 'canbroad/testimonials/mayoogh-muraleedharan', '50% 20%', 1, 3);
@@ -203,33 +704,25 @@ INSERT IGNORE INTO `testimonials` (`slug`, `student_name`, `quote`, `destination
 INSERT IGNORE INTO `testimonials` (`slug`, `student_name`, `quote`, `destination_label`, `university_label`, `photo_url`, `photo_alt`, `photo_public_id`, `photo_position`, `is_active`, `display_order`) VALUES ('nabeel', 'Nabeel', 'Canbroad\'s study abroad counseling was instrumental in helping me make informed decisions about my academic future. They took the time to understand my interests and aspirations, providing valuable insights and recommendations. Their expertise in college application processing ensured that I submitted high-quality applications and ultimately secured admission to my dream university', NULL, NULL, 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905359/canbroad/testimonials/nabeel.png', 'Portrait of student Nabeel', 'canbroad/testimonials/nabeel', '50% 20%', 1, 5);
 INSERT IGNORE INTO `testimonials` (`slug`, `student_name`, `quote`, `destination_label`, `university_label`, `photo_url`, `photo_alt`, `photo_public_id`, `photo_position`, `is_active`, `display_order`) VALUES ('sharon-das', 'Sharon Das', 'Canbroad\'s visa application assistance was crucial in making my study abroad dream a reality. They guided me through the intricate visa requirements, ensuring that I had all the necessary documents and information. Their meticulous support and professionalism made the visa application process smooth and efficient. I am grateful to Canbroad for their unwavering support.', NULL, NULL, 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905361/canbroad/testimonials/sharon-das.png', 'Portrait of student Sharon Das', 'canbroad/testimonials/sharon-das', '50% 25%', 1, 6);
 
--- ----------------------------------------------------------------------------
 -- 8. blog_posts
--- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `blog_posts` (`slug`, `title`, `category`, `excerpt`, `content`, `featured_image_url`, `featured_image_alt`, `featured_image_public_id`, `status`, `is_featured`, `published_at`, `seo_title`, `seo_description`, `display_order`) VALUES ('benefits-of-studying-abroad', 'The Benefits of Studying Abroad', 'Study Abroad', 'Studying abroad offers numerous advantages, including cultural immersion, personal growth, and enhanced career prospects. Discover why studying abroad can be a life-changing experience.', NULL, 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905302/canbroad/blogs/benefits-of-studying-abroad.jpg', 'A student holding a book, thinking about studying abroad', 'canbroad/blogs/benefits-of-studying-abroad', 'published', 1, NULL, 'The Benefits of Studying Abroad', 'Studying abroad offers numerous advantages, including cultural immersion, personal growth, and enhanced career prospects. Discover why studying abroad can be a life-changing experience.', 1);
 INSERT IGNORE INTO `blog_posts` (`slug`, `title`, `category`, `excerpt`, `content`, `featured_image_url`, `featured_image_alt`, `featured_image_public_id`, `status`, `is_featured`, `published_at`, `seo_title`, `seo_description`, `display_order`) VALUES ('how-to-choose-the-right-study-abroad-program', 'How to Choose the Right Study Abroad Program', 'Course Guidance', 'Selecting the perfect study abroad program can be overwhelming. Learn about key factors to consider when choosing a program that aligns with your academic goals and personal preferences.', NULL, 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905305/canbroad/blogs/choose-the-right-program.jpg', 'A student with a laptop and coloured pencils planning her studies', 'canbroad/blogs/choose-the-right-program', 'published', 0, NULL, 'How to Choose the Right Study Abroad Program', 'Selecting the perfect study abroad program can be overwhelming. Learn about key factors to consider when choosing a program that aligns with your academic goals and personal preferences.', 2);
 INSERT IGNORE INTO `blog_posts` (`slug`, `title`, `category`, `excerpt`, `content`, `featured_image_url`, `featured_image_alt`, `featured_image_public_id`, `status`, `is_featured`, `published_at`, `seo_title`, `seo_description`, `display_order`) VALUES ('tips-for-a-successful-study-abroad-experience', 'Tips for a Successful Study Abroad Experience', 'Student Life', 'Maximize your study abroad experience with these helpful tips. From cultural immersion to academic success, discover how to make the most of your time studying abroad.', NULL, 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905311/canbroad/blogs/successful-study-abroad-tips.jpg', 'A group of students in a classroom with a presentation screen', 'canbroad/blogs/successful-study-abroad-tips', 'published', 0, NULL, 'Tips for a Successful Study Abroad Experience', 'Maximize your study abroad experience with these helpful tips. From cultural immersion to academic success, discover how to make the most of your time studying abroad.', 3);
 INSERT IGNORE INTO `blog_posts` (`slug`, `title`, `category`, `excerpt`, `content`, `featured_image_url`, `featured_image_alt`, `featured_image_public_id`, `status`, `is_featured`, `published_at`, `seo_title`, `seo_description`, `display_order`) VALUES ('navigating-cultural-differences-while-studying-abroad', 'Navigating Cultural Differences While Studying Abroad', 'Student Life', 'Living in a different country comes with its own set of cultural nuances. Learn how to navigate cultural differences and embrace new perspectives during your study abroad journey.', NULL, 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905309/canbroad/blogs/navigating-cultural-differences.jpg', 'Rows of books on a library shelf', 'canbroad/blogs/navigating-cultural-differences', 'published', 0, NULL, 'Navigating Cultural Differences While Studying Abroad', 'Living in a different country comes with its own set of cultural nuances. Learn how to navigate cultural differences and embrace new perspectives during your study abroad journey.', 4);
 INSERT IGNORE INTO `blog_posts` (`slug`, `title`, `category`, `excerpt`, `content`, `featured_image_url`, `featured_image_alt`, `featured_image_public_id`, `status`, `is_featured`, `published_at`, `seo_title`, `seo_description`, `display_order`) VALUES ('financial-planning-for-study-abroad', 'Financial Planning for Study Abroad', 'Planning', 'Learn about effective financial planning strategies to make studying abroad more affordable. Discover scholarships, grants, and budgeting tips to support your international education.', NULL, 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905306/canbroad/blogs/financial-planning.jpg', 'Two graduates in caps holding rolled certificates', 'canbroad/blogs/financial-planning', 'published', 0, NULL, 'Financial Planning for Study Abroad', 'Learn about effective financial planning strategies to make studying abroad more affordable. Discover scholarships, grants, and budgeting tips to support your international education.', 5);
 
--- ----------------------------------------------------------------------------
 -- 9. study_levels
--- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `study_levels` (`slug`, `name`, `short_code`, `description`, `display_order`, `is_active`) VALUES ('undergraduate', 'Undergraduate (UG)', 'UG', 'Bachelor\'s degree and undergraduate pathway programmes.', 1, 1);
 INSERT IGNORE INTO `study_levels` (`slug`, `name`, `short_code`, `description`, `display_order`, `is_active`) VALUES ('postgraduate', 'Postgraduate (PG)', 'PG', 'Master\'s degree and postgraduate specialisation programmes.', 2, 1);
 
--- ----------------------------------------------------------------------------
 -- 10. study_areas
--- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `study_areas` (`slug`, `label`, `description`, `icon_name`, `display_order`, `is_active`) VALUES ('business', 'Business', 'Management, commerce and related programmes.', 'Briefcase', 1, 1);
 INSERT IGNORE INTO `study_areas` (`slug`, `label`, `description`, `icon_name`, `display_order`, `is_active`) VALUES ('engineering', 'Engineering', 'Engineering and technology programmes.', 'Cpu', 2, 1);
 INSERT IGNORE INTO `study_areas` (`slug`, `label`, `description`, `icon_name`, `display_order`, `is_active`) VALUES ('humanities', 'Humanities', 'Literature, languages, society and culture.', 'BookOpen', 3, 1);
 INSERT IGNORE INTO `study_areas` (`slug`, `label`, `description`, `icon_name`, `display_order`, `is_active`) VALUES ('sciences', 'Sciences', 'Natural, life and applied science programmes.', 'FlaskConical', 4, 1);
 INSERT IGNORE INTO `study_areas` (`slug`, `label`, `description`, `icon_name`, `display_order`, `is_active`) VALUES ('arts', 'Arts', 'Creative and performing arts programmes.', 'Palette', 5, 1);
 
--- ----------------------------------------------------------------------------
 -- 11. page_metadata
--- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `page_metadata` (`route_path`, `page_key`, `page_label`, `seo_title`, `seo_description`, `og_image_url`, `og_image_alt`, `og_image_public_id`, `no_index`) VALUES ('/', 'home', 'Home Page', 'CANBROAD | Overseas Education Consultancy in Calicut, Kerala', 'CANBROAD helps ambitious students pursue study abroad opportunities across the UK, Canada, France, Australia, USA, Germany, Switzerland and Poland with counselling, applications, visa and accommodation guidance.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905332/canbroad/pages/graduation.jpg', 'CANBROAD overseas education consultancy', 'canbroad/pages/graduation', 0);
 INSERT IGNORE INTO `page_metadata` (`route_path`, `page_key`, `page_label`, `seo_title`, `seo_description`, `og_image_url`, `og_image_alt`, `og_image_public_id`, `no_index`) VALUES ('/about', 'about', 'About Us', 'About Us', 'Founded in April 2021, CANBROAD provides thorough and ongoing support throughout the study abroad experience — 500+ partner universities, 8 countries, 700+ admissions and 50+ team members.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905332/canbroad/pages/graduation.jpg', 'International students celebrating graduation', 'canbroad/pages/graduation', 0);
 INSERT IGNORE INTO `page_metadata` (`route_path`, `page_key`, `page_label`, `seo_title`, `seo_description`, `og_image_url`, `og_image_alt`, `og_image_public_id`, `no_index`) VALUES ('/destinations', 'destinations', 'Study Destinations', 'Study Destinations', 'Explore CANBROAD\'s 8 international study destinations: United Kingdom, Canada, France, Australia, United States, Germany, Switzerland and Poland.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905363/canbroad/universities/campus.jpg', 'Historic international university campus', 'canbroad/universities/campus', 0);
@@ -242,11 +735,9 @@ INSERT IGNORE INTO `page_metadata` (`route_path`, `page_key`, `page_label`, `seo
 INSERT IGNORE INTO `page_metadata` (`route_path`, `page_key`, `page_label`, `seo_title`, `seo_description`, `og_image_url`, `og_image_alt`, `og_image_public_id`, `no_index`) VALUES ('/blog', 'blog', 'Blog & News', 'Blog & News', 'Read CANBROAD articles on the benefits of studying abroad, choosing the right program, cultural adaptation and financial planning.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905302/canbroad/blogs/benefits-of-studying-abroad.jpg', 'A student holding a book, thinking about studying abroad', 'canbroad/blogs/benefits-of-studying-abroad', 0);
 INSERT IGNORE INTO `page_metadata` (`route_path`, `page_key`, `page_label`, `seo_title`, `seo_description`, `og_image_url`, `og_image_alt`, `og_image_public_id`, `no_index`) VALUES ('/contact', 'contact', 'Contact Us', 'Contact Us', 'Contact CANBROAD Consultancy in Chakkorathukulam, Calicut, Kerala. Call +91 70125 35487 or +91 98952 26299, chat on WhatsApp or request free study abroad counselling.', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905339/canbroad/offices/counselling.jpg', 'CANBROAD counsellor assisting a student', 'canbroad/offices/counselling', 0);
 
--- ----------------------------------------------------------------------------
 -- 12. page_sections
--- ----------------------------------------------------------------------------
 INSERT IGNORE INTO `page_sections` (`page_key`, `section_key`, `section_label`, `eyebrow`, `heading_before`, `heading_highlight`, `heading_after`, `heading_full`, `subtitle`, `body`, `body_secondary`, `cta_primary_label`, `cta_primary_href`, `cta_secondary_label`, `cta_secondary_href`, `image_url`, `image_alt`, `image_public_id`, `extra_json`, `is_active`, `display_order`) VALUES ('home', 'hero', 'Homepage Hero Banner', 'Navigating Your Global Education Journey', 'Your Global Education\nJourney Starts', 'Here.', NULL, NULL, NULL, 'Since April 2021, CANBROAD has supported ambitious students with course advice, counselling, university applications, visa assistance and accommodation across 8 study destinations.', NULL, 'Free Counselling', '/contact#enquiry', 'Explore Destinations', '/destinations', 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905335/canbroad/pages/hero-student-cutout.png', 'Smiling international student holding a passport and boarding pass', 'canbroad/pages/hero-student-cutout', '{"badgeLabel":"Since 2021","quickStatsSuffix":"Trusted Guidance Across","hotlineButtonLabel":"Direct Hotline"}', 1, 1);
-INSERT IGNORE INTO `page_sections` (`page_key`, `section_key`, `section_label`, `eyebrow`, `heading_before`, `heading_highlight`, `heading_after`, `heading_full`, `subtitle`, `body`, `body_secondary`, `cta_primary_label`, `cta_primary_href`, `cta_secondary_label`, `cta_secondary_href`, `image_url`, `image_alt`, `image_public_id`, `extra_json`, `is_active`, `display_order`) VALUES ('home', 'destinations', 'Study Destinations Section', 'Shape Your Professional Path', NULL, 'Where', 'do you\nwant to study', NULL, 'Explore diverse global opportunities across the international destinations CANBROAD supports.', NULL, NULL, 'Compare All Destinations', '/destinations', NULL, NULL, NULL, NULL, NULL, NULL, 1, 2);
+INSERT IGNORE INTO `page_sections` (`page_key`, `section_key`, `section_label`, `eyebrow`, `heading_before`, `heading_highlight`, `heading_after`, `heading_full`, `subtitle`, `body`, `body_secondary`, `cta_primary_label`, `cta_primary_href`, `cta_secondary_label`, `cta_secondary_href`, `image_url`, `image_alt`, `image_public_id`, `extra_json`, `is_active`, `display_order`) VALUES ('home', 'destinations', 'Study Destinations Section', 'Shape Your Professional Path', NULL, 'Where', 'do you\nwant to study', NULL, 'Explore diverse global opportunities across the 8 countries CANBROAD supports.', NULL, NULL, 'Compare All Destinations', '/destinations', NULL, NULL, NULL, NULL, NULL, NULL, 1, 2);
 INSERT IGNORE INTO `page_sections` (`page_key`, `section_key`, `section_label`, `eyebrow`, `heading_before`, `heading_highlight`, `heading_after`, `heading_full`, `subtitle`, `body`, `body_secondary`, `cta_primary_label`, `cta_primary_href`, `cta_secondary_label`, `cta_secondary_href`, `image_url`, `image_alt`, `image_public_id`, `extra_json`, `is_active`, `display_order`) VALUES ('home', 'stats', 'Track Record & Tour Video Section', 'Our Track Record', 'Real', 'Results', '\nTrusted. Proven.', NULL, 'Take a Tour — CANBROAD Overview', 'Since its foundation in April 2021, CANBROAD has strived to provide students with thorough and ongoing support throughout the study abroad experience.', NULL, 'Watch on YouTube', NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 3);
 INSERT IGNORE INTO `page_sections` (`page_key`, `section_key`, `section_label`, `eyebrow`, `heading_before`, `heading_highlight`, `heading_after`, `heading_full`, `subtitle`, `body`, `body_secondary`, `cta_primary_label`, `cta_primary_href`, `cta_secondary_label`, `cta_secondary_href`, `image_url`, `image_alt`, `image_public_id`, `extra_json`, `is_active`, `display_order`) VALUES ('home', 'testimonials', 'Student Testimonials Section', 'Student Voices', 'Student', 'Success', 'Stories', NULL, 'Hear directly from students who trusted CANBROAD with their applications and visas.', NULL, NULL, 'View All', '/success-stories', NULL, NULL, NULL, NULL, NULL, NULL, 1, 4);
 INSERT IGNORE INTO `page_sections` (`page_key`, `section_key`, `section_label`, `eyebrow`, `heading_before`, `heading_highlight`, `heading_after`, `heading_full`, `subtitle`, `body`, `body_secondary`, `cta_primary_label`, `cta_primary_href`, `cta_secondary_label`, `cta_secondary_href`, `image_url`, `image_alt`, `image_public_id`, `extra_json`, `is_active`, `display_order`) VALUES ('home', 'services', 'Services Process Section', 'Canbroad Provides', 'Expert', 'Guidance', '\nWith You at Every Step.', NULL, 'Comprehensive overseas education services covering every milestone from course selection to accommodation.', NULL, NULL, 'View Full Service Details', '/services', 'Compare All Services', '/services', NULL, NULL, NULL, '{"promoBadge":"Free Consultation","promoTitle":"Ready to Plan Your Study Abroad Path?","promoBody":"Speak directly with a CANBROAD counsellor for tailored course, university and visa support."}', 1, 5);
@@ -283,3 +774,4 @@ INSERT IGNORE INTO `page_sections` (`page_key`, `section_key`, `section_label`, 
 INSERT IGNORE INTO `page_sections` (`page_key`, `section_key`, `section_label`, `eyebrow`, `heading_before`, `heading_highlight`, `heading_after`, `heading_full`, `subtitle`, `body`, `body_secondary`, `cta_primary_label`, `cta_primary_href`, `cta_secondary_label`, `cta_secondary_href`, `image_url`, `image_alt`, `image_public_id`, `extra_json`, `is_active`, `display_order`) VALUES ('blog', 'listing', 'All Articles Listing Heading', 'Top Stories', 'All', 'Articles', NULL, 'Featured Article', 'Browse all articles published on CANBROAD.', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 2);
 INSERT IGNORE INTO `page_sections` (`page_key`, `section_key`, `section_label`, `eyebrow`, `heading_before`, `heading_highlight`, `heading_after`, `heading_full`, `subtitle`, `body`, `body_secondary`, `cta_primary_label`, `cta_primary_href`, `cta_secondary_label`, `cta_secondary_href`, `image_url`, `image_alt`, `image_public_id`, `extra_json`, `is_active`, `display_order`) VALUES ('contact', 'banner', 'Contact Page Banner', NULL, 'Contact', 'Us', NULL, NULL, 'Give us a call or drop by our Calicut office. Our counsellors will guide you from there.', NULL, NULL, NULL, NULL, NULL, NULL, 'https://res.cloudinary.com/qtwjocmk/image/upload/v1796905339/canbroad/offices/counselling.jpg', 'CANBROAD counsellor assisting a student', 'canbroad/offices/counselling', NULL, 1, 1);
 INSERT IGNORE INTO `page_sections` (`page_key`, `section_key`, `section_label`, `eyebrow`, `heading_before`, `heading_highlight`, `heading_after`, `heading_full`, `subtitle`, `body`, `body_secondary`, `cta_primary_label`, `cta_primary_href`, `cta_secondary_label`, `cta_secondary_href`, `image_url`, `image_alt`, `image_public_id`, `extra_json`, `is_active`, `display_order`) VALUES ('contact', 'channels', 'Direct Channels & Enquiry Form Heading', 'Direct Channels', 'Reach', 'CANBROAD', 'Directly', 'Need a Call Back? Please Fill the Form', 'Submit your details and a CANBROAD counsellor will connect with you shortly.', 'Message our advising desk directly for quick questions on destinations, courses and visas.', NULL, 'Show in Map', NULL, 'Open WhatsApp Chat', NULL, NULL, NULL, NULL, NULL, 1, 2);
+
