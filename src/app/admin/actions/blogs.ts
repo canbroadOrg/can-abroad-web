@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query, withTransaction } from "@/lib/db";
+import { cleanupReplacedMediaAsset } from "@/lib/media-cleanup";
 import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { blogTag, CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
@@ -74,14 +75,17 @@ export async function saveBlogPostAction(input: {
     interface BlogRow extends RowDataPacket {
       id: number;
       slug: string;
+      featured_image_url: string;
+      featured_image_public_id: string | null;
     }
-    const dup = await query<BlogRow[]>("SELECT id, slug FROM blog_posts WHERE slug = ? LIMIT 1", [
-      slug,
-    ]);
+    const dup = await query<BlogRow[]>(
+      "SELECT id, slug, featured_image_url, featured_image_public_id FROM blog_posts WHERE slug = ? LIMIT 1",
+      [slug],
+    );
 
     if (input.id) {
       const existing = await query<BlogRow[]>(
-        "SELECT id, slug FROM blog_posts WHERE id = ? LIMIT 1",
+        "SELECT id, slug, featured_image_url, featured_image_public_id FROM blog_posts WHERE id = ? LIMIT 1",
         [input.id],
       );
       if (existing.length === 0) return { ok: false, message: "Blog post not found." };
@@ -114,6 +118,14 @@ export async function saveBlogPostAction(input: {
           input.id,
         ],
       );
+
+      await cleanupReplacedMediaAsset({
+        oldUrl: existing[0].featured_image_url,
+        oldPublicId: existing[0].featured_image_public_id,
+        newUrl: imageUrl,
+        newPublicId: featuredImagePublicId,
+        contextLabel: `blog_posts#${input.id}`,
+      });
 
       invalidatePublicCaches(
         [
@@ -184,13 +196,22 @@ export async function deleteBlogPostAction(id: number): Promise<ActionResult> {
     interface Row extends RowDataPacket {
       slug: string;
       title: string;
+      featured_image_url: string;
+      featured_image_public_id: string | null;
     }
-    const rows = await query<Row[]>("SELECT slug, title FROM blog_posts WHERE id = ? LIMIT 1", [
-      postId,
-    ]);
+    const rows = await query<Row[]>(
+      "SELECT slug, title, featured_image_url, featured_image_public_id FROM blog_posts WHERE id = ? LIMIT 1",
+      [postId],
+    );
     if (rows.length === 0) return { ok: false, message: "Blog post not found." };
 
     await execute("DELETE FROM blog_posts WHERE id = ?", [postId]);
+
+    await cleanupReplacedMediaAsset({
+      oldUrl: rows[0].featured_image_url,
+      oldPublicId: rows[0].featured_image_public_id,
+      contextLabel: `blog_posts#${postId} (deleted)`,
+    });
 
     invalidatePublicCaches(
       [CACHE_TAGS.blogs, blogTag(rows[0].slug)],

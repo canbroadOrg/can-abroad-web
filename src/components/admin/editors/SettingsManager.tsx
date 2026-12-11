@@ -585,14 +585,28 @@ export function SettingsManager({
             </div>
 
             <MediaPicker
+              key={officeForm.id ?? "office-new"}
               label="Office Photograph"
               category="offices"
               value={officeForm.imageUrl}
               altValue={officeForm.imageAlt}
               publicIdValue={officeForm.imagePublicId}
-              onChangeUrl={(url) => setOfficeForm({ ...officeForm, imageUrl: url })}
-              onChangeAlt={(alt) => setOfficeForm({ ...officeForm, imageAlt: alt })}
-              onChangePublicId={(pid) => setOfficeForm({ ...officeForm, imagePublicId: pid })}
+              onChangeUrl={(url) =>
+                setOfficeForm((prev) => ({ ...prev, imageUrl: url }))
+              }
+              onChangeAlt={(alt) =>
+                setOfficeForm((prev) => ({ ...prev, imageAlt: alt }))
+              }
+              onChangePublicId={(pid) =>
+                setOfficeForm((prev) => ({ ...prev, imagePublicId: pid }))
+              }
+              onChangeMedia={({ url, publicId }) =>
+                setOfficeForm((prev) => ({
+                  ...prev,
+                  imageUrl: url,
+                  imagePublicId: publicId,
+                }))
+              }
               assets={mediaAssets}
               required
               idPrefix="office-media"

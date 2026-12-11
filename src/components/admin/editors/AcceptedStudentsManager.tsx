@@ -68,6 +68,8 @@ export function AcceptedStudentsManager({
   const [banner, setBanner] = useState<AdminBannerMessage | null>(null);
   const [editing, setEditing] = useState<AcceptedStudentForm | null>(null);
   const [initialEditingSnapshot, setInitialEditingSnapshot] = useState<string>("");
+  const [createSessionKey, setCreateSessionKey] = useState<number>(0);
+  const [isMediaUploading, setIsMediaUploading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<AcceptedStudent | null>(null);
 
   const isDirty = editing !== null && JSON.stringify(editing) !== initialEditingSnapshot;
@@ -84,13 +86,15 @@ export function AcceptedStudentsManager({
       universityName: "",
       courseName: "",
       destinationLabel: "",
-      photoUrl: mediaAssets.find((a) => a.category === "testimonials")?.url ?? "",
+      photoUrl: "",
       photoAlt: "",
       photoPublicId: null,
       photoPosition: "50% 20%",
       displayOrder: nextOrder,
       isActive: true,
     };
+    setCreateSessionKey((k) => k + 1);
+    setIsMediaUploading(false);
     setEditing(form);
     setInitialEditingSnapshot(JSON.stringify(form));
   }
@@ -110,6 +114,7 @@ export function AcceptedStudentsManager({
       displayOrder: item.displayOrder ?? 1,
       isActive: item.isActive,
     };
+    setIsMediaUploading(false);
     setEditing(form);
     setInitialEditingSnapshot(JSON.stringify(form));
   }
@@ -434,14 +439,27 @@ export function AcceptedStudentsManager({
               </div>
 
               <MediaPicker
+                key={editing.id ? `edit-${editing.id}` : `create-${createSessionKey}`}
                 label="Student Photograph *"
                 category="testimonials"
                 value={editing.photoUrl}
                 altValue={editing.photoAlt}
                 publicIdValue={editing.photoPublicId}
-                onChangeUrl={(url) => setEditing({ ...editing, photoUrl: url })}
-                onChangeAlt={(alt) => setEditing({ ...editing, photoAlt: alt })}
-                onChangePublicId={(pid) => setEditing({ ...editing, photoPublicId: pid })}
+                onChangeUrl={(url) =>
+                  setEditing((prev) => (prev ? { ...prev, photoUrl: url } : prev))
+                }
+                onChangeAlt={(alt) =>
+                  setEditing((prev) => (prev ? { ...prev, photoAlt: alt } : prev))
+                }
+                onChangePublicId={(pid) =>
+                  setEditing((prev) => (prev ? { ...prev, photoPublicId: pid } : prev))
+                }
+                onChangeMedia={({ url, publicId }) =>
+                  setEditing((prev) =>
+                    prev ? { ...prev, photoUrl: url, photoPublicId: publicId } : prev,
+                  )
+                }
+                onUploadStateChange={setIsMediaUploading}
                 assets={mediaAssets}
                 required
                 idPrefix="accepted-student-media"
@@ -502,10 +520,10 @@ export function AcceptedStudentsManager({
               </button>
               <button
                 type="submit"
-                disabled={isPending}
+                disabled={isPending || isMediaUploading}
                 className="rounded-xl bg-brand-red px-5 py-2 text-sm font-semibold text-white hover:bg-brand-red-dark disabled:opacity-60"
               >
-                {isPending ? "Saving..." : "Save Card"}
+                {isPending ? "Saving..." : isMediaUploading ? "Uploading..." : "Save Card"}
               </button>
             </div>
           </form>

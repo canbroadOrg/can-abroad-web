@@ -343,6 +343,7 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
               </div>
 
               <MediaPicker
+                key={formState.id ?? "test-new"}
                 label="Student Portrait"
                 category="testimonials"
                 value={formState.photoUrl}
@@ -354,6 +355,9 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
                 onChangeUrl={(url) => setFormState((p) => ({ ...p, photoUrl: url }))}
                 onChangeAlt={(alt) => setFormState((p) => ({ ...p, photoAlt: alt }))}
                 onChangePublicId={(pid) => setFormState((p) => ({ ...p, photoPublicId: pid }))}
+                onChangeMedia={({ url, publicId }) =>
+                  setFormState((p) => ({ ...p, photoUrl: url, photoPublicId: publicId }))
+                }
               />
 
               <div className="grid gap-4 sm:grid-cols-2">

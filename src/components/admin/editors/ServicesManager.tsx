@@ -478,6 +478,7 @@ export function ServicesManager({ initialServices, mediaAssets }: ServicesManage
               </div>
 
               <MediaPicker
+                key={formState.id ?? "svc-new"}
                 label="Service Illustration / Image"
                 category="services"
                 value={formState.imageUrl}
@@ -489,6 +490,9 @@ export function ServicesManager({ initialServices, mediaAssets }: ServicesManage
                 onChangeUrl={(url) => setFormState((p) => ({ ...p, imageUrl: url }))}
                 onChangeAlt={(alt) => setFormState((p) => ({ ...p, imageAlt: alt }))}
                 onChangePublicId={(pid) => setFormState((p) => ({ ...p, imagePublicId: pid }))}
+                onChangeMedia={({ url, publicId }) =>
+                  setFormState((p) => ({ ...p, imageUrl: url, imagePublicId: publicId }))
+                }
               />
 
               <div className="grid gap-4 border-t border-line pt-4 sm:grid-cols-2">

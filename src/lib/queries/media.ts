@@ -277,8 +277,10 @@ export async function findMediaAssetReferences(input: {
   const refs: MediaUsageReference[] = [];
   const url = input.secureUrl.trim();
   const pid = input.publicId.trim();
-  const urlLike = `%${escapeLikeBang(url)}%`;
-  const pidLike = `%${escapeLikeBang(pid)}%`;
+  if (!url && !pid) return refs;
+
+  const urlLike = url ? `%${escapeLikeBang(url)}%` : "";
+  const pidLike = pid ? `%${escapeLikeBang(pid)}%` : "";
 
   interface DestRefRow extends RowDataPacket {
     id: number;
@@ -356,13 +358,18 @@ export async function findMediaAssetReferences(input: {
   }
   const blogRows = await query<BlogRefRow[]>(
     `SELECT id, title,
-            CASE WHEN featured_image_url = ? OR featured_image_public_id = ? THEN 1 ELSE 0 END AS featured_match,
-            CASE WHEN content IS NOT NULL AND (content LIKE ? ESCAPE '!' OR content LIKE ? ESCAPE '!') THEN 1 ELSE 0 END AS content_match
+            CASE WHEN (? <> '' AND featured_image_url = ?) OR (? <> '' AND featured_image_public_id = ?) THEN 1 ELSE 0 END AS featured_match,
+            CASE WHEN content IS NOT NULL AND ((? <> '' AND content LIKE ? ESCAPE '!') OR (? <> '' AND content LIKE ? ESCAPE '!')) THEN 1 ELSE 0 END AS content_match
      FROM blog_posts
-     WHERE featured_image_url = ?
-        OR featured_image_public_id = ?
-        OR (content IS NOT NULL AND (content LIKE ? ESCAPE '!' OR content LIKE ? ESCAPE '!'))`,
-    [url, pid, urlLike, pidLike, url, pid, urlLike, pidLike],
+     WHERE (? <> '' AND featured_image_url = ?)
+        OR (? <> '' AND featured_image_public_id = ?)
+        OR (content IS NOT NULL AND ((? <> '' AND content LIKE ? ESCAPE '!') OR (? <> '' AND content LIKE ? ESCAPE '!')))`,
+    [
+      url, url, pid, pid,
+      url, urlLike, pid, pidLike,
+      url, url, pid, pid,
+      url, urlLike, pid, pidLike,
+    ],
   );
   for (const r of blogRows) {
     refs.push({
@@ -415,10 +422,10 @@ export async function findMediaAssetReferences(input: {
   const pageSecRows = await query<PageSecRefRow[]>(
     `SELECT id, page_key, section_label
      FROM page_sections
-     WHERE image_url = ?
-        OR image_public_id = ?
-        OR (extra_json IS NOT NULL AND (extra_json LIKE ? ESCAPE '!' OR extra_json LIKE ? ESCAPE '!'))`,
-    [url, pid, urlLike, pidLike],
+     WHERE (? <> '' AND image_url = ?)
+        OR (? <> '' AND image_public_id = ?)
+        OR (extra_json IS NOT NULL AND ((? <> '' AND extra_json LIKE ? ESCAPE '!') OR (? <> '' AND extra_json LIKE ? ESCAPE '!')))`,
+    [url, url, pid, pid, url, urlLike, pid, pidLike],
   );
   for (const r of pageSecRows) {
     refs.push({
@@ -635,4 +642,8 @@ export async function listMediaAssetsForAdmin(filter: ListMediaFilter = {}): Pro
 
 export async function deleteMediaAssetById(id: number): Promise<void> {
   await execute("DELETE FROM media_assets WHERE id = ?", [id]);
+}
+
+export async function deleteMediaAssetByPublicId(publicId: string): Promise<void> {
+  await execute("DELETE FROM media_assets WHERE cloudinary_public_id = ?", [publicId]);
 }

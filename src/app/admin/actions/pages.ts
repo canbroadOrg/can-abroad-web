@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query, withTransaction } from "@/lib/db";
+import { cleanupReplacedMediaAsset } from "@/lib/media-cleanup";
 import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import {
   CACHE_TAGS,
@@ -46,9 +47,11 @@ export async function savePageSectionAction(input: {
     interface ExistingRow extends RowDataPacket {
       page_key: string;
       section_key: string;
+      image_url: string | null;
+      image_public_id: string | null;
     }
     const rows = await query<ExistingRow[]>(
-      "SELECT page_key, section_key FROM page_sections WHERE id = ? LIMIT 1",
+      "SELECT page_key, section_key, image_url, image_public_id FROM page_sections WHERE id = ? LIMIT 1",
       [sectionId],
     );
     if (rows.length === 0) return { ok: false, message: "Page section not found." };
@@ -107,6 +110,14 @@ export async function savePageSectionAction(input: {
         sectionId,
       ],
     );
+
+    await cleanupReplacedMediaAsset({
+      oldUrl: rows[0].image_url,
+      oldPublicId: rows[0].image_public_id,
+      newUrl: imageUrl,
+      newPublicId: imagePublicId,
+      contextLabel: `page_sections#${sectionId}`,
+    });
 
     const pageKey = rows[0].page_key;
     invalidatePublicCaches(

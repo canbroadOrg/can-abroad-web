@@ -434,6 +434,7 @@ export function EventsManager({
               </div>
 
               <MediaPicker
+                key={formState.id ?? "event-new"}
                 label="Event Cover Image (Optional)"
                 category="events"
                 value={formState.imageUrl}
@@ -445,6 +446,9 @@ export function EventsManager({
                 onChangeUrl={(url) => setFormState((p) => ({ ...p, imageUrl: url }))}
                 onChangeAlt={(alt) => setFormState((p) => ({ ...p, imageAlt: alt }))}
                 onChangePublicId={(pid) => setFormState((p) => ({ ...p, imagePublicId: pid }))}
+                onChangeMedia={({ url, publicId }) =>
+                  setFormState((p) => ({ ...p, imageUrl: url, imagePublicId: publicId }))
+                }
               />
 
               <div className="flex flex-wrap gap-6">

@@ -1,8 +1,10 @@
 "use server";
 
+import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
-import { execute, withTransaction } from "@/lib/db";
+import { execute, query, withTransaction } from "@/lib/db";
+import { cleanupReplacedMediaAsset } from "@/lib/media-cleanup";
 import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
@@ -147,6 +149,15 @@ export async function saveOfficeLocationAction(input: {
     }
 
     if (input.id) {
+      interface PrevMediaRow extends RowDataPacket {
+        image_url: string | null;
+        image_public_id: string | null;
+      }
+      const prevRows = await query<PrevMediaRow[]>(
+        "SELECT image_url, image_public_id FROM office_locations WHERE id = ? LIMIT 1",
+        [input.id],
+      );
+
       await execute(
         `UPDATE office_locations
          SET name = ?, office_title = ?, badge_label = ?, area_label = ?,
@@ -182,6 +193,16 @@ export async function saveOfficeLocationAction(input: {
           input.id,
         ],
       );
+
+      if (prevRows.length > 0) {
+        await cleanupReplacedMediaAsset({
+          oldUrl: prevRows[0].image_url,
+          oldPublicId: prevRows[0].image_public_id,
+          newUrl: imageUrl,
+          newPublicId: imagePublicId,
+          contextLabel: `office_locations#${input.id}`,
+        });
+      }
     } else {
       const slug = slugify(`${officeTitle}-${locality}`) || `office-${Date.now()}`;
       await execute(
