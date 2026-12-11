@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Outfit, Playfair_Display } from "next/font/google";
-import { MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
-import { getPublicSiteSettings } from "@/lib/queries/settings";
+import { appConfig } from "@/config/site";
 import "./globals.css";
 
 const outfit = Outfit({
@@ -20,38 +19,13 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
-export async function generateMetadata(): Promise<Metadata> {
-  const { data: settings } = await getPublicSiteSettings();
-  const baseUrl = settings.siteUrl || "https://www.canbroadinfo.com";
-
-  return {
-    metadataBase: new URL(baseUrl),
-    title: {
-      default: `${settings.companyName} | Overseas Education Consultancy`,
-      template: `%s | ${settings.companyName}`,
-    },
-    description: settings.companyDescription,
-    openGraph: {
-      type: "website",
-      locale: settings.locale || "en_IN",
-      siteName: settings.companyName,
-      title: `${settings.companyName} | ${settings.tagline}`,
-      description: settings.companyDescription,
-      images: [
-        {
-          url: MEDIA_DEFAULTS.graduation,
-          alt: `${settings.companyName} overseas education consultancy`,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${settings.companyName} | ${settings.tagline}`,
-      description: settings.companyDescription,
-      images: [MEDIA_DEFAULTS.graduation],
-    },
-  };
-}
+export const metadata: Metadata = {
+  ...(appConfig.envSiteUrl ? { metadataBase: new URL(appConfig.envSiteUrl) } : {}),
+  title: {
+    default: "CANBROAD",
+    template: "%s | CANBROAD",
+  },
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

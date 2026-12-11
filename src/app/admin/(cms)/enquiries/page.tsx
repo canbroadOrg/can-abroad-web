@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
+import { loadAdminData } from "@/lib/admin-db-guard";
 import { listEnquiriesForAdmin } from "@/lib/queries/enquiries";
 import { getAllDestinationsForAdmin } from "@/lib/queries/destinations";
+import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { EnquiriesManager } from "@/components/admin/editors/EnquiriesManager";
 
@@ -15,7 +17,6 @@ async function EnquiriesContent({
     page?: string;
   }>;
 }) {
-  await requireAdmin();
   const resolved = await searchParams;
   const search = (resolved.search ?? "").trim();
   const status = (resolved.status ?? "all").trim() || "all";
@@ -23,16 +24,25 @@ async function EnquiriesContent({
   const parsedPage = Number.parseInt(resolved.page ?? "1", 10);
   const page = Number.isFinite(parsedPage) && parsedPage > 0 ? parsedPage : 1;
 
-  const [data, destinations] = await Promise.all([
-    listEnquiriesForAdmin({
-      search: search || undefined,
-      status,
-      destination,
-      page,
-      pageSize: 20,
-    }),
-    getAllDestinationsForAdmin(),
-  ]);
+  const res = await loadAdminData(async () => {
+    await requireAdmin();
+    return Promise.all([
+      listEnquiriesForAdmin({
+        search: search || undefined,
+        status,
+        destination,
+        page,
+        pageSize: 20,
+      }),
+      getAllDestinationsForAdmin(),
+    ]);
+  }, "enquiries");
+
+  if (!res.ok) {
+    return <AdminDatabaseUnavailable />;
+  }
+
+  const [data, destinations] = res.data;
 
   return (
     <div>

@@ -1,10 +1,17 @@
 import type { MetadataRoute } from "next";
+import { appConfig } from "@/config/site";
+import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { getPublicSiteSettings } from "@/lib/queries/settings";
 import { getActiveDestinations } from "@/lib/queries/destinations";
 import { getActiveServices } from "@/lib/queries/services";
 import { getPublishedBlogPosts } from "@/lib/queries/blogs";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return [];
+  }
+
   const [settingsRes, destRes, svcRes, blogRes] = await Promise.all([
     getPublicSiteSettings(),
     getActiveDestinations(),
@@ -12,7 +19,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getPublishedBlogPosts(),
   ]);
 
-  const baseUrl = settingsRes.data.siteUrl || "https://www.canbroadinfo.com";
+  if (
+    !settingsRes.dbAvailable ||
+    !settingsRes.data ||
+    !destRes.dbAvailable ||
+    !svcRes.dbAvailable ||
+    !blogRes.dbAvailable
+  ) {
+    return [];
+  }
+
+  const baseUrl = settingsRes.data.siteUrl || appConfig.envSiteUrl;
+  if (!baseUrl) {
+    return [];
+  }
 
   const staticPaths = [
     "",

@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query, withTransaction } from "@/lib/db";
+import { cleanupReplacedMediaAsset } from "@/lib/media-cleanup";
 import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
@@ -86,6 +87,19 @@ export async function saveAcceptedStudentAction(input: {
       const idNum = parsePositiveInt(savedId);
       if (!idNum) return { ok: false, message: "Invalid accepted student record ID." };
 
+      interface PrevMediaRow extends RowDataPacket {
+        photo_url: string;
+        photo_public_id: string | null;
+      }
+      const prevRows = await query<PrevMediaRow[]>(
+        "SELECT photo_url, photo_public_id FROM accepted_students WHERE id = ? LIMIT 1",
+        [idNum],
+      );
+      if (prevRows.length === 0) {
+        return { ok: false, message: "Accepted student record not found." };
+      }
+      const prevMedia = prevRows[0];
+
       const existing = await query<SlugRow[]>(
         "SELECT id FROM accepted_students WHERE slug = ? AND id <> ? LIMIT 1",
         [slug, idNum],
@@ -119,6 +133,14 @@ export async function saveAcceptedStudentAction(input: {
         ],
       );
       savedId = idNum;
+
+      await cleanupReplacedMediaAsset({
+        oldUrl: prevMedia.photo_url,
+        oldPublicId: prevMedia.photo_public_id,
+        newUrl: photoUrl,
+        newPublicId: resolvedPhotoPublicId,
+        contextLabel: `accepted_students#${idNum}`,
+      });
     } else {
       // Ensure unique slug on quick repeated creations
       let uniqueSlug = slug;
@@ -249,7 +271,25 @@ export async function deleteAcceptedStudentAction(id: number): Promise<ActionRes
     const idNum = parsePositiveInt(id);
     if (!idNum) return { ok: false, message: "Invalid accepted student ID." };
 
+    interface PrevMediaRow extends RowDataPacket {
+      photo_url: string;
+      photo_public_id: string | null;
+    }
+    const prevRows = await query<PrevMediaRow[]>(
+      "SELECT photo_url, photo_public_id FROM accepted_students WHERE id = ? LIMIT 1",
+      [idNum],
+    );
+
     await execute("DELETE FROM accepted_students WHERE id = ?", [idNum]);
+
+    if (prevRows.length > 0) {
+      await cleanupReplacedMediaAsset({
+        oldUrl: prevRows[0].photo_url,
+        oldPublicId: prevRows[0].photo_public_id,
+        contextLabel: `accepted_students#${idNum} (deleted)`,
+      });
+    }
+
     invalidatePublicCaches([CACHE_TAGS.acceptedStudents], ["/"]);
     revalidatePath("/admin/accepted-students");
     return { ok: true, message: "Accepted student record deleted." };

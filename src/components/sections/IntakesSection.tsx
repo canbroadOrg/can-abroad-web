@@ -1,7 +1,10 @@
 import { IntakeCard } from "@/components/cards/IntakeCard";
 import { ButtonLink } from "@/components/ui/Button";
+import { CardGrid } from "@/components/ui/CardGrid";
+import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { SnapCarousel } from "@/components/ui/SnapCarousel";
 import type { Destination, IntakeInfo, PageSectionRecord } from "@/types";
 
 interface IntakesSectionProps {
@@ -44,8 +47,11 @@ export function IntakesSection({
   const subtitle =
     section?.subtitle ??
     "Explore typical admission windows and confirm exact application deadlines with a CANBROAD adviser.";
+  const rawCta = section?.ctaPrimaryLabel?.trim();
   const ctaLabel =
-    section?.ctaPrimaryLabel ?? `View All ${destinations.length} Destination Intakes`;
+    !rawCta || /^View All \d+ Destination Intakes$/i.test(rawCta)
+      ? "View All Destination Intakes"
+      : rawCta;
   const ctaHref = section?.ctaPrimaryHref ?? "/intakes";
 
   return (
@@ -60,13 +66,40 @@ export function IntakesSection({
           />
         </Reveal>
 
-        <div className="mx-auto mt-12 grid max-w-6xl grid-cols-1 items-stretch gap-6 md:mt-16 md:grid-cols-2 lg:grid-cols-3 lg:gap-7">
-          {items.map(({ info, destination }, idx) => (
-            <Reveal key={destination.slug} delay={idx * 70} className="h-full">
-              <IntakeCard destination={destination} seasons={info.seasons} variant="home" />
-            </Reveal>
-          ))}
-        </div>
+        {items.length === 0 ? (
+          <div className="mt-12 md:mt-16">
+            <EmptyStateNotice
+              title="No Intakes Announced Yet"
+              description="Upcoming university intake schedules will appear here once published in the CMS."
+            />
+          </div>
+        ) : items.length <= 3 ? (
+          <CardGrid columns={3} gap="md" className="mx-auto mt-12 max-w-6xl md:mt-16">
+            {items.map(({ info, destination }, idx) => (
+              <Reveal key={destination.slug} delay={idx * 70} className="h-full">
+                <IntakeCard destination={destination} seasons={info.seasons} variant="home" />
+              </Reveal>
+            ))}
+          </CardGrid>
+        ) : (
+          <div className="mx-auto mt-12 max-w-6xl md:mt-16">
+            <SnapCarousel
+              label="Upcoming university intakes"
+              itemClassName="basis-full md:basis-1/2 lg:basis-1/3"
+              controls="center"
+              surface="light"
+            >
+              {items.map(({ info, destination }) => (
+                <IntakeCard
+                  key={destination.slug}
+                  destination={destination}
+                  seasons={info.seasons}
+                  variant="home"
+                />
+              ))}
+            </SnapCarousel>
+          </div>
+        )}
 
         <p className="mt-6 text-center text-sm text-muted">{intakeDisclaimer}</p>
 

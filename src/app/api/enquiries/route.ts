@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
         mode: "live",
         enquiryId,
         message:
-          "Thank you! Your study abroad enquiry has been saved and our Calicut counselling team will reach out to you shortly.",
+          "Thank you! Your study abroad enquiry has been saved and our counselling team will reach out to you shortly.",
       },
       { status: 201, headers: NO_STORE_HEADERS },
     );

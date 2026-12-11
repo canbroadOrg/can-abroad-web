@@ -776,14 +776,26 @@ export function PagesManager({
 
               {showField(editingSection.imageUrl) && (
                 <MediaPicker
+                  key={`page-sec-${editingSection.id}`}
                   label={labelFor("imageUrl")}
                   category="pages"
                   value={formState.imageUrl}
                   altValue={formState.imageAlt}
                   publicIdValue={formState.imagePublicId}
-                  onChangeUrl={(url) => setFormState({ ...formState, imageUrl: url })}
-                  onChangeAlt={(alt) => setFormState({ ...formState, imageAlt: alt })}
-                  onChangePublicId={(pid) => setFormState({ ...formState, imagePublicId: pid })}
+                  onChangeUrl={(url) =>
+                    setFormState((prev) => (prev ? { ...prev, imageUrl: url } : prev))
+                  }
+                  onChangeAlt={(alt) =>
+                    setFormState((prev) => (prev ? { ...prev, imageAlt: alt } : prev))
+                  }
+                  onChangePublicId={(pid) =>
+                    setFormState((prev) => (prev ? { ...prev, imagePublicId: pid } : prev))
+                  }
+                  onChangeMedia={({ url, publicId }) =>
+                    setFormState((prev) =>
+                      prev ? { ...prev, imageUrl: url, imagePublicId: publicId } : prev,
+                    )
+                  }
                   assets={mediaAssets}
                   idPrefix={`page-sec-${editingSection.id}`}
                 />

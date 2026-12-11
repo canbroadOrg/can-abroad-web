@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query } from "@/lib/db";
+import { cleanupReplacedMediaAsset } from "@/lib/media-cleanup";
 import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
@@ -80,6 +81,19 @@ export async function saveUniversityAction(input: {
       if (dup.length > 0 && Number(dup[0].id) !== input.id) {
         return { ok: false, message: `Slug "${slug}" is already used by another university.` };
       }
+
+      interface PrevMediaRow extends RowDataPacket {
+        logo_url: string | null;
+        logo_public_id: string | null;
+      }
+      const prevRows = await query<PrevMediaRow[]>(
+        "SELECT logo_url, logo_public_id FROM partner_universities WHERE id = ? LIMIT 1",
+        [input.id],
+      );
+      if (prevRows.length === 0) {
+        return { ok: false, message: "University record not found." };
+      }
+
       await execute(
         `UPDATE partner_universities
          SET slug = ?, name = ?, destination_id = ?, city = ?, website_url = ?,
@@ -101,6 +115,14 @@ export async function saveUniversityAction(input: {
           input.id,
         ],
       );
+
+      await cleanupReplacedMediaAsset({
+        oldUrl: prevRows[0].logo_url,
+        oldPublicId: prevRows[0].logo_public_id,
+        newUrl: logoUrl,
+        newPublicId: logoPublicId,
+        contextLabel: `partner_universities#${input.id}`,
+      });
       invalidatePublicCaches(
         [CACHE_TAGS.universities, CACHE_TAGS.courses],
         ["/universities", "/courses"],
@@ -194,7 +216,24 @@ export async function deleteUniversityAction(id: number): Promise<ActionResult> 
     const uniId = parsePositiveInt(id);
     if (!uniId) return { ok: false, message: "Invalid university ID." };
 
+    interface PrevMediaRow extends RowDataPacket {
+      logo_url: string | null;
+      logo_public_id: string | null;
+    }
+    const prevRows = await query<PrevMediaRow[]>(
+      "SELECT logo_url, logo_public_id FROM partner_universities WHERE id = ? LIMIT 1",
+      [uniId],
+    );
+
     await execute("DELETE FROM partner_universities WHERE id = ?", [uniId]);
+
+    if (prevRows.length > 0) {
+      await cleanupReplacedMediaAsset({
+        oldUrl: prevRows[0].logo_url,
+        oldPublicId: prevRows[0].logo_public_id,
+        contextLabel: `partner_universities#${uniId} (deleted)`,
+      });
+    }
     invalidatePublicCaches(
       [CACHE_TAGS.universities, CACHE_TAGS.courses],
       ["/universities", "/courses"],

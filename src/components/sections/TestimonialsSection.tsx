@@ -1,4 +1,5 @@
 import { AcceptedStudentsCarousel } from "@/components/ui/AcceptedStudentsCarousel";
+import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { cn } from "@/lib/utils";
@@ -32,11 +33,11 @@ export function TestimonialsSection({
       ? "Celebrated university offers secured by CANBROAD students across partner institutions."
       : "Hear directly from students who trusted CANBROAD with their applications and visas.");
 
-  const baseCta = section?.ctaPrimaryLabel ?? "Read All Testimonials";
+  const rawCta = section?.ctaPrimaryLabel?.trim();
   const ctaLabel =
-    testimonials.length > 0 && baseCta === "Read All Testimonials"
-      ? `Read All ${testimonials.length} Testimonials`
-      : baseCta;
+    !rawCta || /^Read All(?:\s+\d+)?\s+Testimonials$/i.test(rawCta)
+      ? "View All"
+      : rawCta;
   const ctaHref = section?.ctaPrimaryHref ?? "/success-stories";
 
   return (
@@ -69,12 +70,19 @@ export function TestimonialsSection({
         </Reveal>
 
         <div className="mt-10 md:mt-14">
-          <AcceptedStudentsCarousel
-            acceptedStudents={acceptedStudents}
-            testimonials={testimonials}
-            ctaLabel={ctaLabel}
-            ctaHref={ctaHref}
-          />
+          {acceptedStudents.length === 0 && testimonials.length === 0 ? (
+            <EmptyStateNotice
+              title="No Student Stories Yet"
+              description="Accepted student highlights and testimonials will appear here once published."
+            />
+          ) : (
+            <AcceptedStudentsCarousel
+              acceptedStudents={acceptedStudents}
+              testimonials={testimonials}
+              ctaLabel={ctaLabel}
+              ctaHref={ctaHref}
+            />
+          )}
         </div>
       </div>
     </section>

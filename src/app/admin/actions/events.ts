@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query } from "@/lib/db";
+import { cleanupReplacedMediaAsset } from "@/lib/media-cleanup";
 import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
@@ -101,6 +102,19 @@ export async function saveEventAction(input: {
       if (dup.length > 0 && Number(dup[0].id) !== input.id) {
         return { ok: false, message: `Slug "${slug}" is already used by another event.` };
       }
+
+      interface PrevMediaRow extends RowDataPacket {
+        image_url: string | null;
+        image_public_id: string | null;
+      }
+      const prevRows = await query<PrevMediaRow[]>(
+        "SELECT image_url, image_public_id FROM events WHERE id = ? LIMIT 1",
+        [input.id],
+      );
+      if (prevRows.length === 0) {
+        return { ok: false, message: "Event record not found." };
+      }
+
       await execute(
         `UPDATE events
          SET slug = ?, title = ?, event_type = ?, event_date = ?, end_date = ?, date_label = ?,
@@ -129,6 +143,14 @@ export async function saveEventAction(input: {
           input.id,
         ],
       );
+
+      await cleanupReplacedMediaAsset({
+        oldUrl: prevRows[0].image_url,
+        oldPublicId: prevRows[0].image_public_id,
+        newUrl: imageUrl,
+        newPublicId: imagePublicId,
+        contextLabel: `events#${input.id}`,
+      });
       invalidatePublicCaches([CACHE_TAGS.events], ["/", "/events"]);
       revalidatePath("/admin/events");
       return { ok: true, message: `Event "${title}" updated.`, data: { id: input.id } };
@@ -211,7 +233,24 @@ export async function deleteEventAction(id: number): Promise<ActionResult> {
     const evId = parsePositiveInt(id);
     if (!evId) return { ok: false, message: "Invalid event ID." };
 
+    interface PrevMediaRow extends RowDataPacket {
+      image_url: string | null;
+      image_public_id: string | null;
+    }
+    const prevRows = await query<PrevMediaRow[]>(
+      "SELECT image_url, image_public_id FROM events WHERE id = ? LIMIT 1",
+      [evId],
+    );
+
     await execute("DELETE FROM events WHERE id = ?", [evId]);
+
+    if (prevRows.length > 0) {
+      await cleanupReplacedMediaAsset({
+        oldUrl: prevRows[0].image_url,
+        oldPublicId: prevRows[0].image_public_id,
+        contextLabel: `events#${evId} (deleted)`,
+      });
+    }
     invalidatePublicCaches([CACHE_TAGS.events], ["/", "/events"]);
     revalidatePath("/admin/events");
     return { ok: true, message: "Event deleted." };

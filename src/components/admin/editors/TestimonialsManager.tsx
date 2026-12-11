@@ -15,7 +15,6 @@ import {
 import type { Testimonial } from "@/types";
 import type { MediaAssetItem } from "@/lib/media-library";
 import { slugify } from "@/lib/admin-validation";
-import { MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import {
   deleteTestimonialAction,
   moveTestimonialOrderAction,
@@ -45,7 +44,7 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
     quote: "",
     destinationLabel: "",
     universityLabel: "",
-    photoUrl: MEDIA_DEFAULTS.testimonialAmal,
+    photoUrl: "",
     photoAlt: "",
     photoPublicId: null as string | null,
     photoPosition: "50% 25%",
@@ -61,7 +60,7 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
       quote: "",
       destinationLabel: "",
       universityLabel: "",
-      photoUrl: MEDIA_DEFAULTS.testimonialAmal,
+      photoUrl: "",
       photoAlt: "",
       photoPublicId: null,
       photoPosition: "50% 25%",
@@ -344,6 +343,7 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
               </div>
 
               <MediaPicker
+                key={formState.id ?? "test-new"}
                 label="Student Portrait"
                 category="testimonials"
                 value={formState.photoUrl}
@@ -355,6 +355,9 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
                 onChangeUrl={(url) => setFormState((p) => ({ ...p, photoUrl: url }))}
                 onChangeAlt={(alt) => setFormState((p) => ({ ...p, photoAlt: alt }))}
                 onChangePublicId={(pid) => setFormState((p) => ({ ...p, photoPublicId: pid }))}
+                onChangeMedia={({ url, publicId }) =>
+                  setFormState((p) => ({ ...p, photoUrl: url, photoPublicId: publicId }))
+                }
               />
 
               <div className="grid gap-4 sm:grid-cols-2">

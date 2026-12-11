@@ -179,7 +179,10 @@ export function AcceptedStudentsCarousel({
     >
       <div
         ref={trackRef}
-        className="no-scrollbar -mx-1 flex snap-x snap-mandatory gap-5 overflow-x-auto px-1 py-2 lg:gap-6"
+        className={cn(
+          "no-scrollbar -mx-1 flex snap-x snap-mandatory gap-5 overflow-x-auto px-1 py-2 lg:gap-6",
+          !canOverflow && "justify-center",
+        )}
       >
         {cards.map((card, index) => (
           <article

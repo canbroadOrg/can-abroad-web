@@ -4,6 +4,7 @@ import { CalendarDays, ExternalLink, MapPin, Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
 import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
+import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import { getActiveEvents } from "@/lib/queries/events";
 import { getActiveDestinations } from "@/lib/queries/destinations";
@@ -16,14 +17,21 @@ import { WhatsAppIcon } from "@/components/ui/icons";
 import { PageBanner } from "@/components/ui/PageBanner";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return buildRouteMetadataFromDb(
-    "/events",
-    "Events & Counselling Sessions",
-    "Check upcoming CANBROAD study abroad events or book a personal 1-on-1 counselling session at our Chakkorathukulam, Calicut office.",
-  );
+  return buildRouteMetadataFromDb("/events");
 }
 
 export default async function EventsPage() {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return (
+      <section className="section-pad bg-white pt-36">
+        <div className="container">
+          <DatabaseUnavailableNotice />
+        </div>
+      </section>
+    );
+  }
+
   const [shell, sectionsRes, eventsRes, destRes, levelsRes, officeRes] = await Promise.all([
     getPublicShellData(),
     getActivePageSections("events"),
@@ -33,7 +41,14 @@ export default async function EventsPage() {
     getPrimaryOffice(),
   ]);
 
-  if (!shell.dbAvailable || !eventsRes.dbAvailable) {
+  if (
+    !shell.dbAvailable ||
+    !sectionsRes.dbAvailable ||
+    !eventsRes.dbAvailable ||
+    !destRes.dbAvailable ||
+    !levelsRes.dbAvailable ||
+    !officeRes.dbAvailable
+  ) {
     return (
       <section className="section-pad bg-white pt-36">
         <div className="container">
@@ -174,7 +189,7 @@ export default async function EventsPage() {
                   </h2>
                   <p className="mt-4 leading-relaxed text-body">
                     {emptyState?.body ??
-                      "CANBROAD has not published upcoming group seminars or fairs on the website at this time. Instead of waiting for a public fair, you can book an individual 1-on-1 study abroad counselling session directly with our Calicut advising team."}
+                      "No public events or seminars are scheduled right now. You can book an individual 1-on-1 study abroad counselling session directly with our advising team."}
                   </p>
 
                   <div className="mt-6 rounded-2xl border border-line bg-white p-5">

@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
+import { loadAdminData } from "@/lib/admin-db-guard";
 import { getDestinationByIdForAdmin } from "@/lib/queries/destinations";
 import { getIntakeByDestinationIdForAdmin } from "@/lib/queries/intakes";
 import { listCombinedMediaAssets } from "@/lib/media-library";
+import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { DestinationDetailEditor } from "@/components/admin/editors/DestinationDetailEditor";
 
@@ -14,18 +16,26 @@ async function DestinationDetailContent({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  await requireAdmin();
   const { id } = await params;
   const destId = Number(id);
   if (!Number.isInteger(destId) || destId <= 0) {
     notFound();
   }
 
-  const [destination, intake, mediaAssets] = await Promise.all([
-    getDestinationByIdForAdmin(destId),
-    getIntakeByDestinationIdForAdmin(destId),
-    listCombinedMediaAssets(),
-  ]);
+  const res = await loadAdminData(async () => {
+    await requireAdmin();
+    return Promise.all([
+      getDestinationByIdForAdmin(destId),
+      getIntakeByDestinationIdForAdmin(destId),
+      listCombinedMediaAssets(),
+    ]);
+  }, "destination-detail");
+
+  if (!res.ok) {
+    return <AdminDatabaseUnavailable />;
+  }
+
+  const [destination, intake, mediaAssets] = res.data;
 
   if (!destination) {
     notFound();
