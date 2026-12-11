@@ -72,6 +72,6 @@ export async function submitEnquiry(payload: EnquiryPayload): Promise<EnquiryRes
     enquiryId: data.enquiryId,
     message:
       data.message ||
-      "Thank you! Your study abroad enquiry has been received by our Calicut counselling team.",
+      "Thank you! Your study abroad enquiry has been received by our counselling team.",
   };
 }

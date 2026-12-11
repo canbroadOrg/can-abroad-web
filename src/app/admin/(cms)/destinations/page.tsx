@@ -1,16 +1,23 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
+import { loadAdminData } from "@/lib/admin-db-guard";
 import { getAllDestinationsForAdmin } from "@/lib/queries/destinations";
 import { listCombinedMediaAssets } from "@/lib/media-library";
+import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { DestinationsManager } from "@/components/admin/editors/DestinationsManager";
 
 async function DestinationsContent() {
-  await requireAdmin();
-  const [items, mediaAssets] = await Promise.all([
-    getAllDestinationsForAdmin(),
-    listCombinedMediaAssets(),
-  ]);
+  const res = await loadAdminData(async () => {
+    await requireAdmin();
+    return Promise.all([getAllDestinationsForAdmin(), listCombinedMediaAssets()]);
+  }, "destinations");
+
+  if (!res.ok) {
+    return <AdminDatabaseUnavailable />;
+  }
+
+  const [items, mediaAssets] = res.data;
 
   return (
     <div>

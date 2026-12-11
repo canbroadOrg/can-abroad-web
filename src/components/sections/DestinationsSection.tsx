@@ -1,5 +1,6 @@
 import { DestinationCard } from "@/components/cards/DestinationCard";
 import { ButtonLink } from "@/components/ui/Button";
+import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { Reveal } from "@/components/ui/Reveal";
 import { Highlight } from "@/components/ui/SectionHeading";
 import type { Destination, PageSectionRecord } from "@/types";
@@ -56,13 +57,22 @@ export function DestinationsSection({ section, destinations }: DestinationsSecti
           </div>
         </Reveal>
 
-        <div className="mt-10 grid grid-cols-1 gap-6 md:mt-20 md:grid-cols-2 lg:grid-cols-4">
-          {destinations.map((dest, i) => (
-            <Reveal key={dest.slug} delay={i * 60}>
-              <DestinationCard destination={dest} />
-            </Reveal>
-          ))}
-        </div>
+        {destinations.length === 0 ? (
+          <div className="mt-10 md:mt-14">
+            <EmptyStateNotice
+              title="No Study Destinations Listed"
+              description="Study destinations will appear here once published in the CMS."
+            />
+          </div>
+        ) : (
+          <div className="mt-10 grid grid-cols-1 gap-6 md:mt-20 md:grid-cols-2 lg:grid-cols-4">
+            {destinations.map((dest, i) => (
+              <Reveal key={dest.slug} delay={i * 60}>
+                <DestinationCard destination={dest} />
+              </Reveal>
+            ))}
+          </div>
+        )}
 
         <div className="mt-12 flex justify-center">
           <ButtonLink href={ctaHref} variant="outline" size="lg">

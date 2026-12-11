@@ -15,7 +15,6 @@ import {
 import type { Testimonial } from "@/types";
 import type { MediaAssetItem } from "@/lib/media-library";
 import { slugify } from "@/lib/admin-validation";
-import { MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import {
   deleteTestimonialAction,
   moveTestimonialOrderAction,
@@ -45,7 +44,7 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
     quote: "",
     destinationLabel: "",
     universityLabel: "",
-    photoUrl: MEDIA_DEFAULTS.testimonialAmal,
+    photoUrl: "",
     photoAlt: "",
     photoPublicId: null as string | null,
     photoPosition: "50% 25%",
@@ -61,7 +60,7 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
       quote: "",
       destinationLabel: "",
       universityLabel: "",
-      photoUrl: MEDIA_DEFAULTS.testimonialAmal,
+      photoUrl: "",
       photoAlt: "",
       photoPublicId: null,
       photoPosition: "50% 25%",

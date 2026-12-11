@@ -338,7 +338,7 @@ export async function findMediaAssetReferences(input: {
   const acceptedRows = await query<AcceptedStudentRefRow[]>(
     "SELECT id, student_name FROM accepted_students WHERE photo_url = ? OR photo_public_id = ?",
     [url, pid],
-  ).catch(() => []);
+  );
   for (const r of acceptedRows) {
     refs.push({
       entityType: "Accepted Student",

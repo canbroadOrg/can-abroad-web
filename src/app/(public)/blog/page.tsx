@@ -1,27 +1,36 @@
 import type { Metadata } from "next";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
+import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { getPublishedBlogPosts } from "@/lib/queries/blogs";
 import { BlogCard } from "@/components/cards/BlogCard";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
+import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { PageBanner } from "@/components/ui/PageBanner";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return buildRouteMetadataFromDb(
-    "/blog",
-    "Blog & News",
-    "Read CANBROAD articles on the benefits of studying abroad, choosing the right program, cultural adaptation and financial planning.",
-  );
+  return buildRouteMetadataFromDb("/blog");
 }
 
 export default async function BlogPage() {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return (
+      <section className="section-pad bg-white pt-36">
+        <div className="container">
+          <DatabaseUnavailableNotice />
+        </div>
+      </section>
+    );
+  }
+
   const [sectionsRes, blogsRes] = await Promise.all([
     getActivePageSections("blog"),
     getPublishedBlogPosts(),
   ]);
 
-  if (!blogsRes.dbAvailable) {
+  if (!sectionsRes.dbAvailable || !blogsRes.dbAvailable) {
     return (
       <section className="section-pad bg-white pt-36">
         <div className="container">
@@ -79,13 +88,22 @@ export default async function BlogPage() {
             />
           </Reveal>
 
-          <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
-            {blogPosts.map((post, i) => (
-              <Reveal key={post.slug} delay={i * 60}>
-                <BlogCard post={post} />
-              </Reveal>
-            ))}
-          </div>
+          {blogPosts.length === 0 ? (
+            <div className="mt-10">
+              <EmptyStateNotice
+                title="No Articles Published"
+                description="Blog articles and study abroad guides will appear here once published in the CMS."
+              />
+            </div>
+          ) : (
+            <div className="mt-10 grid grid-cols-1 gap-8 lg:grid-cols-2">
+              {blogPosts.map((post, i) => (
+                <Reveal key={post.slug} delay={i * 60}>
+                  <BlogCard post={post} />
+                </Reveal>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </>

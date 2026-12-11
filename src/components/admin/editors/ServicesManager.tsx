@@ -18,7 +18,6 @@ import {
 import type { Service, ServiceHighlight } from "@/types";
 import type { MediaAssetItem } from "@/lib/media-library";
 import { slugify } from "@/lib/admin-validation";
-import { MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import {
   deleteServiceAction,
   deleteServiceHighlightAction,
@@ -57,7 +56,7 @@ export function ServicesManager({ initialServices, mediaAssets }: ServicesManage
     shortTitle: "",
     slug: "",
     description: "",
-    imageUrl: MEDIA_DEFAULTS.courseAdvice,
+    imageUrl: "",
     imageAlt: "",
     imagePublicId: null as string | null,
     seoTitle: "",
@@ -73,7 +72,7 @@ export function ServicesManager({ initialServices, mediaAssets }: ServicesManage
       shortTitle: "",
       slug: "",
       description: "",
-      imageUrl: MEDIA_DEFAULTS.courseAdvice,
+      imageUrl: "",
       imageAlt: "",
       imagePublicId: null,
       seoTitle: "",

@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { CheckCircle2, Phone } from "lucide-react";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
-import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
+import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import { getActiveServices } from "@/lib/queries/services";
 import { getActiveStats } from "@/lib/queries/statistics";
@@ -14,14 +15,21 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return buildRouteMetadataFromDb(
-    "/about",
-    "About Us",
-    "Founded in April 2021, CANBROAD provides thorough and ongoing support throughout the study abroad experience — 500+ partner universities, 8 countries, 700+ admissions and 50+ team members.",
-  );
+  return buildRouteMetadataFromDb("/about");
 }
 
 export default async function AboutPage() {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return (
+      <section className="section-pad bg-white pt-36">
+        <div className="container">
+          <DatabaseUnavailableNotice />
+        </div>
+      </section>
+    );
+  }
+
   const [shell, sectionsRes, servicesRes, statsRes] = await Promise.all([
     getPublicShellData(),
     getActivePageSections("about"),
@@ -29,7 +37,7 @@ export default async function AboutPage() {
     getActiveStats(),
   ]);
 
-  if (!shell.dbAvailable || !sectionsRes.dbAvailable || !statsRes.dbAvailable) {
+  if (!shell.dbAvailable || !sectionsRes.dbAvailable || !servicesRes.dbAvailable || !statsRes.dbAvailable) {
     return (
       <section className="section-pad bg-white pt-36">
         <div className="container">
@@ -76,25 +84,26 @@ export default async function AboutPage() {
           `A team committed to moulding ambitious students' aspirations and guiding them toward academic success since ${settings.foundedLabel}.`
         }
         crumbs={[{ label: "About Us" }]}
-        image={{
-          src: banner?.imageUrl ?? MEDIA_DEFAULTS.graduation,
-          alt: banner?.imageAlt ?? "International students celebrating graduation",
-        }}
+        image={
+          banner?.imageUrl
+            ? {
+                src: banner.imageUrl,
+                alt: banner.imageAlt ?? "",
+              }
+            : undefined
+        }
         imagePosition={bannerPos}
       />
 
       {/* Full-width feature photo directly beneath banner */}
-      {featurePhoto && (
+      {featurePhoto && featurePhoto.imageUrl && (
         <section className="bg-white pt-8 pb-0">
           <div className="container">
             <div className="relative h-64 w-full overflow-hidden rounded-3xl border border-line shadow-card md:h-[400px]">
               <Image
-                src={getOptimizedImageSrc(featurePhoto.imageUrl ?? MEDIA_DEFAULTS.counsellingOffice, "hero")}
-                alt={
-                  featurePhoto.imageAlt ??
-                  "CANBROAD adviser assisting a student with international education plans"
-                }
-                fill
+                src={getOptimizedImageSrc(featurePhoto.imageUrl, "hero")}
+                alt={featurePhoto.imageAlt ?? ""}
+                 fill
                 priority
                 sizes="(min-width: 1280px) 1280px, 100vw"
                 className="object-cover"
@@ -192,7 +201,7 @@ export default async function AboutPage() {
                 highlight={cta.headingHighlight ?? "CANBROAD"}
                 description={
                   cta.subtitle ??
-                  "Visit our office in Chakkorathukulam, Calicut, or call our primary hotline to begin your study abroad plan."
+                  "Visit our office or call our primary hotline to begin your study abroad plan."
                 }
               />
               <div className="mt-8 flex flex-wrap justify-center gap-4">

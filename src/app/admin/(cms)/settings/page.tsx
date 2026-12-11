@@ -1,20 +1,30 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
+import { loadAdminData } from "@/lib/admin-db-guard";
 import { getAllSettingsForAdmin } from "@/lib/queries/settings";
 import { getAllOfficesForAdmin } from "@/lib/queries/offices";
 import { getAllStatsForAdmin } from "@/lib/queries/statistics";
 import { listCombinedMediaAssets } from "@/lib/media-library";
+import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SettingsManager } from "@/components/admin/editors/SettingsManager";
 
 async function SettingsContent() {
-  await requireAdmin();
-  const [settings, offices, stats, mediaAssets] = await Promise.all([
-    getAllSettingsForAdmin(),
-    getAllOfficesForAdmin(),
-    getAllStatsForAdmin(),
-    listCombinedMediaAssets(),
-  ]);
+  const res = await loadAdminData(async () => {
+    await requireAdmin();
+    return Promise.all([
+      getAllSettingsForAdmin(),
+      getAllOfficesForAdmin(),
+      getAllStatsForAdmin(),
+      listCombinedMediaAssets(),
+    ]);
+  }, "settings");
+
+  if (!res.ok) {
+    return <AdminDatabaseUnavailable />;
+  }
+
+  const [settings, offices, stats, mediaAssets] = res.data;
 
   return (
     <div>

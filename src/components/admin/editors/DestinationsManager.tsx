@@ -18,7 +18,6 @@ import {
 import type { AdminDestinationSummary } from "@/lib/queries/destinations";
 import type { MediaAssetItem } from "@/lib/media-library";
 import { slugify } from "@/lib/admin-validation";
-import { MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import {
   deleteDestinationAction,
   moveDestinationOrderAction,
@@ -54,7 +53,7 @@ export function DestinationsManager({ initialItems, mediaAssets }: DestinationsM
     slug: "",
     ctaLabel: "",
     summary: "",
-    imageUrl: MEDIA_DEFAULTS.destinationUk,
+    imageUrl: "",
     imageAlt: "",
     imagePublicId: null as string | null,
     capital: "",
@@ -76,7 +75,7 @@ export function DestinationsManager({ initialItems, mediaAssets }: DestinationsM
       slug: "",
       ctaLabel: "",
       summary: "",
-      imageUrl: MEDIA_DEFAULTS.destinationUk,
+      imageUrl: "",
       imageAlt: "",
       imagePublicId: null,
       capital: "",

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BookOpen, Briefcase, Compass, Cpu, FlaskConical, Palette, Phone } from "lucide-react";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
-import { MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
+import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import {
   getActiveCourses,
@@ -21,11 +21,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { VideoFacade } from "@/components/ui/VideoFacade";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return buildRouteMetadataFromDb(
-    "/courses",
-    "Find Your Course",
-    "Explore undergraduate and postgraduate study areas with CANBROAD's academic advisors across 8 destinations and 500+ partner universities.",
-  );
+  return buildRouteMetadataFromDb("/courses");
 }
 
 const areaIcons = {
@@ -57,6 +53,17 @@ function Lines({ text }: { text: string }) {
 }
 
 export default async function CoursesPage() {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return (
+      <section className="section-pad bg-white pt-36">
+        <div className="container">
+          <DatabaseUnavailableNotice />
+        </div>
+      </section>
+    );
+  }
+
   const [
     shell,
     sectionsRes,
@@ -77,7 +84,16 @@ export default async function CoursesPage() {
     getServiceBySlug("course-advice"),
   ]);
 
-  if (!shell.dbAvailable || !areasRes.dbAvailable || !destRes.dbAvailable) {
+  if (
+    !shell.dbAvailable ||
+    !sectionsRes.dbAvailable ||
+    !areasRes.dbAvailable ||
+    !levelsRes.dbAvailable ||
+    !destRes.dbAvailable ||
+    !intakesRes.dbAvailable ||
+    !coursesRes.dbAvailable ||
+    !courseAdviceRes.dbAvailable
+  ) {
     return (
       <section className="section-pad bg-white pt-36">
         <div className="container">
@@ -110,10 +126,14 @@ export default async function CoursesPage() {
           "Explore UG and PG study pathways with CANBROAD's experienced academic advisors."
         }
         crumbs={[{ label: "Find Your Course" }]}
-        image={{
-          src: banner?.imageUrl ?? MEDIA_DEFAULTS.courseAdvice,
-          alt: banner?.imageAlt ?? "Course guidance illustration",
-        }}
+        image={
+          banner?.imageUrl
+            ? {
+                src: banner.imageUrl,
+                alt: banner.imageAlt ?? "",
+              }
+            : undefined
+        }
       />
 
       {/* Confused CTA box + Study Areas overview */}
@@ -147,11 +167,13 @@ export default async function CoursesPage() {
                 </div>
               </div>
 
-              <VideoFacade
-                youtubeId={settings.tourVideoYoutubeId}
-                title={settings.tourVideoTitle || "Take a Tour with CANBROAD"}
-                watchUrl={settings.tourVideoWatchUrl}
-              />
+              {settings.tourVideoYoutubeId && (
+                <VideoFacade
+                  youtubeId={settings.tourVideoYoutubeId}
+                  title={settings.tourVideoTitle || "Take a Tour"}
+                  watchUrl={settings.tourVideoWatchUrl}
+                />
+              )}
             </div>
           )}
 

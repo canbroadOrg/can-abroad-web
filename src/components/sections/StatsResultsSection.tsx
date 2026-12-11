@@ -41,10 +41,8 @@ export function StatsResultsSection({
   const eyebrow = section?.eyebrow ?? "Our Track Record";
   const headingBefore = section?.headingBefore ?? "Real";
   const headingHighlight = section?.headingHighlight ?? "Results";
-  const headingAfter = section?.headingAfter ?? "\nTrusted. Proven.";
-  const overviewCopy =
-    section?.body ??
-    `Since its foundation in ${settings.foundedLabel || "April 2021"}, CANBROAD has strived to provide students with thorough and ongoing support throughout the study abroad experience.`;
+  const headingAfter = section?.headingAfter ?? "";
+  const overviewCopy = section?.body ?? settings.companyDescription;
 
   const byKey = indexStats(stats);
   const admissionsStat = byKey.admissions ?? stats[2] ?? stats[0];
@@ -129,7 +127,7 @@ export function StatsResultsSection({
                         suffix={admissionsStat.suffix ?? "+"}
                       />
                     ) : (
-                      "700+"
+                      "—"
                     )}
                   </div>
 
@@ -137,11 +135,7 @@ export function StatsResultsSection({
                     {admissionsStat?.description ? (
                       <Lines text={admissionsStat.description} />
                     ) : (
-                      <>
-                        Global
-                        <br />
-                        {admissionsStat?.label ?? "Admissions"}
-                      </>
+                      admissionsStat?.label ?? "Admissions"
                     )}
                   </h3>
 
@@ -182,11 +176,8 @@ export function StatsResultsSection({
                           suffix={universitiesStat.suffix ?? "+"}
                         />
                       ) : (
-                        "500+"
+                        "—"
                       )}
-                    </span>
-                    <span className="text-lg font-light text-blue-100 xl:text-2xl">
-                      Global
                     </span>
                   </div>
 
@@ -205,16 +196,18 @@ export function StatsResultsSection({
           </div>
 
           {/* Right half: Rounded Video Presentation aligned cleanly to bottom */}
-          <div className="lg:col-span-6">
-            <Reveal delay={180} direction="zoom">
-              <VideoFacade
-                youtubeId={settings.tourVideoYoutubeId}
-                title={section?.subtitle || settings.tourVideoTitle}
-                watchUrl={settings.tourVideoWatchUrl}
-                className="w-full rounded-2xl border border-white/20 shadow-[0_24px_56px_rgba(8,14,56,0.45)]"
-              />
-            </Reveal>
-          </div>
+          {settings.tourVideoYoutubeId && (
+            <div className="lg:col-span-6">
+              <Reveal delay={180} direction="zoom">
+                <VideoFacade
+                  youtubeId={settings.tourVideoYoutubeId}
+                  title={section?.subtitle || settings.tourVideoTitle}
+                  watchUrl={settings.tourVideoWatchUrl}
+                  className="w-full rounded-2xl border border-white/20 shadow-[0_24px_56px_rgba(8,14,56,0.45)]"
+                />
+              </Reveal>
+            </div>
+          )}
         </div>
       </div>
 

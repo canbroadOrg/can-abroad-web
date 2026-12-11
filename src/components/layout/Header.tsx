@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronDown, Mail, Menu, Phone, X } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
-import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { cn } from "@/lib/utils";
 import type { NavLink, PublicContactBundle } from "@/types";
 import { WhatsAppIcon } from "@/components/ui/icons";
@@ -18,6 +18,9 @@ interface HeaderProps {
     primary: { label: string; href: string };
   };
   contact: PublicContactBundle;
+  logoUrl?: string;
+  logoWhiteUrl?: string;
+  companyName?: string;
 }
 
 function isActive(pathname: string, link: NavLink): boolean {
@@ -27,7 +30,14 @@ function isActive(pathname: string, link: NavLink): boolean {
   return match(link.href);
 }
 
-export function Header({ mainNav, headerCtas, contact }: HeaderProps) {
+export function Header({
+  mainNav,
+  headerCtas,
+  contact,
+  logoUrl = "",
+  logoWhiteUrl = "",
+  companyName = "CANBROAD",
+}: HeaderProps) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -119,35 +129,46 @@ export function Header({ mainNav, headerCtas, contact }: HeaderProps) {
       >
         <div className="container">
           <div className="flex items-center justify-between gap-4 lg:gap-6">
-            <Link href="/" aria-label="CANBROAD - home" className="relative block shrink-0">
-              <span className="grid">
-                <Image
-                  src={getOptimizedImageSrc(MEDIA_DEFAULTS.logoWhite, "logo")}
-                  alt="CANBROAD"
-                  width={757}
-                  height={603}
-                  priority
-                  sizes="(min-width: 768px) 90px, 70px"
+            <Link href="/" aria-label={`${companyName} - home`} className="relative block shrink-0">
+              {logoWhiteUrl && logoUrl ? (
+                <span className="grid">
+                  <Image
+                    src={getOptimizedImageSrc(logoWhiteUrl, "logo")}
+                    alt={companyName}
+                    width={757}
+                    height={603}
+                    priority
+                    sizes="(min-width: 768px) 90px, 70px"
+                    className={cn(
+                      "col-start-1 row-start-1 h-12 w-auto transition-opacity duration-300 sm:h-14 md:h-[68px]",
+                      solid ? "opacity-0" : "opacity-100",
+                    )}
+                  />
+                  <Image
+                    src={getOptimizedImageSrc(logoUrl, "logo")}
+                    alt=""
+                    aria-hidden="true"
+                    width={472}
+                    height={375}
+                    priority
+                    sizes="(min-width: 768px) 90px, 70px"
+                    className={cn(
+                      "col-start-1 row-start-1 w-auto transition-all duration-300",
+                      scrolled ? "h-11 sm:h-12 md:h-14" : "h-12 sm:h-14 md:h-[68px]",
+                      solid ? "opacity-100" : "opacity-0",
+                    )}
+                  />
+                </span>
+              ) : (
+                <span
                   className={cn(
-                    "col-start-1 row-start-1 h-12 w-auto transition-opacity duration-300 sm:h-14 md:h-[68px]",
-                    solid ? "opacity-0" : "opacity-100",
+                    "font-accent text-xl font-bold tracking-wide transition-colors duration-300 md:text-2xl",
+                    solid ? "text-navy-deep" : "text-white",
                   )}
-                />
-                <Image
-                  src={getOptimizedImageSrc(MEDIA_DEFAULTS.logo, "logo")}
-                  alt=""
-                  aria-hidden="true"
-                  width={472}
-                  height={375}
-                  priority
-                  sizes="(min-width: 768px) 90px, 70px"
-                  className={cn(
-                    "col-start-1 row-start-1 w-auto transition-all duration-300",
-                    scrolled ? "h-11 sm:h-12 md:h-14" : "h-12 sm:h-14 md:h-[68px]",
-                    solid ? "opacity-100" : "opacity-0",
-                  )}
-                />
-              </span>
+                >
+                  {companyName}
+                </span>
+              )}
             </Link>
 
             {/* Desktop navigation */}
@@ -304,14 +325,20 @@ export function Header({ mainNav, headerCtas, contact }: HeaderProps) {
         )}
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
-          <Link href="/" aria-label="CANBROAD - home" onClick={() => setDrawerFor(null)}>
-            <Image
-              src={getOptimizedImageSrc(MEDIA_DEFAULTS.logo, "logo")}
-              alt="CANBROAD"
-              width={472}
-              height={375}
-              className="h-12 w-auto"
-            />
+          <Link href="/" aria-label={`${companyName} - home`} onClick={() => setDrawerFor(null)}>
+            {logoUrl ? (
+              <Image
+                src={getOptimizedImageSrc(logoUrl, "logo")}
+                alt={companyName}
+                width={472}
+                height={375}
+                className="h-12 w-auto"
+              />
+            ) : (
+              <span className="font-accent text-xl font-bold tracking-wide text-navy-deep">
+                {companyName}
+              </span>
+            )}
           </Link>
           <button
             ref={closeBtnRef}

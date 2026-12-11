@@ -312,6 +312,8 @@ export interface PublicSiteSettings {
   footerAboutText: string;
   footerCopyrightText: string;
   footerBottomTagline: string;
+  logoUrl: string;
+  logoWhiteUrl: string;
 }
 
 export interface PublicContactBundle {
@@ -364,7 +366,7 @@ export interface EnquiryPayload {
 
 export interface EnquiryResult {
   ok: boolean;
-  mode: "demo" | "live";
+  mode: "live";
   message: string;
   enquiryId?: number;
 }

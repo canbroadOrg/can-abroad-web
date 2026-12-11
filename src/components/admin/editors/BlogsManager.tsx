@@ -18,7 +18,6 @@ import type { BlogPost } from "@/types";
 import type { MediaAssetItem } from "@/lib/media-library";
 import { SafeMarkdownContent } from "@/lib/markdown";
 import { slugify } from "@/lib/admin-validation";
-import { MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
 import {
   deleteBlogPostAction,
   moveBlogOrderAction,
@@ -67,7 +66,7 @@ export function BlogsManager({ initialPosts, mediaAssets }: BlogsManagerProps) {
     category: "Study Abroad",
     excerpt: "",
     content: "",
-    featuredImageUrl: MEDIA_DEFAULTS.blogBenefits,
+    featuredImageUrl: "",
     featuredImageAlt: "",
     featuredImagePublicId: null as string | null,
     status: "published" as "draft" | "published" | "archived",
@@ -88,7 +87,7 @@ export function BlogsManager({ initialPosts, mediaAssets }: BlogsManagerProps) {
       category: "Study Abroad",
       excerpt: "",
       content: "",
-      featuredImageUrl: MEDIA_DEFAULTS.blogBenefits,
+      featuredImageUrl: "",
       featuredImageAlt: "",
       featuredImagePublicId: null,
       status: "draft",

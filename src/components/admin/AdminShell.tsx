@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import {
   Award,
   BookOpen,
@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 interface AdminShellProps {
   admin: AuthenticatedAdmin;
   newEnquiriesCount: number;
+  logoWhiteUrl?: string;
   children: ReactNode;
 }
 
@@ -45,7 +46,12 @@ interface NavGroup {
   }[];
 }
 
-export function AdminShell({ admin, newEnquiriesCount, children }: AdminShellProps) {
+export function AdminShell({
+  admin,
+  newEnquiriesCount,
+  logoWhiteUrl = "",
+  children,
+}: AdminShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -114,13 +120,15 @@ export function AdminShell({ admin, newEnquiriesCount, children }: AdminShellPro
     <div className="flex h-full flex-col bg-navy-deep text-white">
       <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
         <Link href="/admin" className="flex items-center gap-3" onClick={() => setMobileOpen(false)}>
-          <Image
-            src={getOptimizedImageSrc(MEDIA_DEFAULTS.logoWhite, "logo")}
-            alt="CANBROAD"
-            width={757}
-            height={603}
-            className="h-9 w-auto"
-          />
+          {logoWhiteUrl ? (
+            <Image
+              src={getOptimizedImageSrc(logoWhiteUrl, "logo")}
+              alt="CANBROAD"
+              width={757}
+              height={603}
+              className="h-9 w-auto"
+            />
+          ) : null}
           <div>
             <p className="text-sm font-semibold tracking-wide text-white">CANBROAD</p>
             <p className="text-[11px] text-white/65">CMS Console</p>

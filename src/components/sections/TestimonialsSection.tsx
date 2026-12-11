@@ -1,4 +1,5 @@
 import { AcceptedStudentsCarousel } from "@/components/ui/AcceptedStudentsCarousel";
+import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { cn } from "@/lib/utils";
@@ -69,12 +70,19 @@ export function TestimonialsSection({
         </Reveal>
 
         <div className="mt-10 md:mt-14">
-          <AcceptedStudentsCarousel
-            acceptedStudents={acceptedStudents}
-            testimonials={testimonials}
-            ctaLabel={ctaLabel}
-            ctaHref={ctaHref}
-          />
+          {acceptedStudents.length === 0 && testimonials.length === 0 ? (
+            <EmptyStateNotice
+              title="No Student Stories Yet"
+              description="Accepted student highlights and testimonials will appear here once published."
+            />
+          ) : (
+            <AcceptedStudentsCarousel
+              acceptedStudents={acceptedStudents}
+              testimonials={testimonials}
+              ctaLabel={ctaLabel}
+              ctaHref={ctaHref}
+            />
+          )}
         </div>
       </div>
     </section>

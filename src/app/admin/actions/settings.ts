@@ -51,7 +51,7 @@ export async function saveSiteSettingsBatchAction(
       ) {
         return {
           ok: false,
-          message: `Phone digits for "${key}" must contain 8 to 15 digits only (e.g. 917012535487).`,
+          message: `Phone digits for "${key}" must contain 8 to 15 digits only (e.g. 919876543210).`,
         };
       }
     }

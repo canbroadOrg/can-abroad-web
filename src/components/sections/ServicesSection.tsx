@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Phone } from "lucide-react";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
+import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import type { PageSectionRecord, PublicContactBundle, Service } from "@/types";
@@ -44,49 +45,58 @@ export function ServicesSection({ section, services, contact }: ServicesSectionP
 
         {/* Four-step process row: a thin red line runs behind the cards and shows in the gaps.
             Vertical (centred) on mobile, horizontal from xl, hidden in the 2-column tablet layout. */}
-        <div className="relative mt-12 md:mt-16">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 bottom-0 left-1/2 w-1.5 -translate-x-1/2 bg-brand-red md:hidden"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 right-[8%] left-[8%] hidden h-1.5 -translate-y-1/2 bg-brand-red xl:block"
-          />
+        {services.length === 0 ? (
+          <div className="mt-12 md:mt-16">
+            <EmptyStateNotice
+              title="No Services Listed"
+              description="Consultancy services will appear here once published in the CMS."
+            />
+          </div>
+        ) : (
+          <div className="relative mt-12 md:mt-16">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 bottom-0 left-1/2 w-1.5 -translate-x-1/2 bg-brand-red md:hidden"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 right-[8%] left-[8%] hidden h-1.5 -translate-y-1/2 bg-brand-red xl:block"
+            />
 
-          <ol className="relative z-10 grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-6 xl:flex xl:items-stretch xl:gap-5">
-            {services.map((service, i) => (
-              <li
-                key={service.slug}
-                className="md:max-xl:last:odd:col-span-2 md:max-xl:last:odd:mx-auto md:max-xl:last:odd:w-[calc(50%-0.75rem)] xl:min-w-0 xl:flex-1"
-              >
-                <Reveal delay={i * 70} className="h-full">
-                  <article className="group flex h-full flex-col rounded-[1.75rem] border border-navy/30 bg-surface p-6 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-navy hover:shadow-lift md:p-7">
-                    <span className="text-xs font-medium tracking-[0.2em] text-brand-red uppercase">
-                      Step {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <h3 className="mt-2 !text-lg !leading-snug !font-medium text-navy-deep md:!text-[1.35rem]">
-                      {service.title}
-                    </h3>
-                    <p className="mt-3 line-clamp-6 flex-1 text-[0.92rem] leading-relaxed text-body">
-                      {service.description}
-                    </p>
-                    <Link
-                      href={`/services/${service.slug}`}
-                      className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 self-center py-2 text-sm font-medium text-navy transition-colors group-hover:text-brand-red"
-                    >
-                      Explore Service
-                      <ArrowRight
-                        className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
-                        aria-hidden="true"
-                      />
-                    </Link>
-                  </article>
-                </Reveal>
-              </li>
-            ))}
-          </ol>
-        </div>
+            <ol className="relative z-10 grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-6 xl:flex xl:items-stretch xl:gap-5">
+              {services.map((service, i) => (
+                <li
+                  key={service.slug}
+                  className="md:max-xl:last:odd:col-span-2 md:max-xl:last:odd:mx-auto md:max-xl:last:odd:w-[calc(50%-0.75rem)] xl:min-w-0 xl:flex-1"
+                >
+                  <Reveal delay={i * 70} className="h-full">
+                    <article className="group flex h-full flex-col rounded-[1.75rem] border border-navy/30 bg-surface p-6 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-navy hover:shadow-lift md:p-7">
+                      <span className="text-xs font-medium tracking-[0.2em] text-brand-red uppercase">
+                        Step {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <h3 className="mt-2 !text-lg !leading-snug !font-medium text-navy-deep md:!text-[1.35rem]">
+                        {service.title}
+                      </h3>
+                      <p className="mt-3 line-clamp-6 flex-1 text-[0.92rem] leading-relaxed text-body">
+                        {service.description}
+                      </p>
+                      <Link
+                        href={`/services/${service.slug}`}
+                        className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 self-center py-2 text-sm font-medium text-navy transition-colors group-hover:text-brand-red"
+                      >
+                        Explore Service
+                        <ArrowRight
+                          className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1"
+                          aria-hidden="true"
+                        />
+                      </Link>
+                    </article>
+                  </Reveal>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
 
         {/* Call-to-action row (CMS-managed promo copy + real contact number) */}
         <Reveal delay={120} className="mt-12 md:mt-14">

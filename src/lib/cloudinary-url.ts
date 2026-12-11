@@ -1,17 +1,3 @@
-export const MEDIA_DEFAULTS = {
-  logo: "https://res.cloudinary.com/qtwjocmk/image/upload/v1796905314/canbroad/general/canbroad-logo.png",
-  logoWhite: "https://res.cloudinary.com/qtwjocmk/image/upload/v1796905312/canbroad/general/canbroad-logo-white.png",
-  graduation: "https://res.cloudinary.com/qtwjocmk/image/upload/v1796905332/canbroad/pages/graduation.jpg",
-  heroStudentCutout: "https://res.cloudinary.com/qtwjocmk/image/upload/v1796905335/canbroad/pages/hero-student-cutout.png",
-  heroStudentLegacy: "https://res.cloudinary.com/qtwjocmk/image/upload/v1796905337/canbroad/pages/hero-student.jpg",
-  counsellingOffice: "https://res.cloudinary.com/qtwjocmk/image/upload/v1796905339/canbroad/offices/counselling.jpg",
-  universityCampus: "https://res.cloudinary.com/qtwjocmk/image/upload/v1796905363/canbroad/universities/campus.jpg",
-  courseAdvice: "https://res.cloudinary.com/qtwjocmk/image/upload/v1796905343/canbroad/services/course-advice.jpg",
-  blogBenefits: "https://res.cloudinary.com/qtwjocmk/image/upload/v1796905302/canbroad/blogs/benefits-of-studying-abroad.jpg",
-  destinationUk: "https://res.cloudinary.com/qtwjocmk/image/upload/v1796905328/canbroad/destinations/united-kingdom.jpg",
-  testimonialAmal: "https://res.cloudinary.com/qtwjocmk/image/upload/v1796905351/canbroad/testimonials/amal.png",
-};
-
 export type ImageOptimizationPreset =
   | "hero"
   | "card"

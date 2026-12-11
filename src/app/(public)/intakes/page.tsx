@@ -1,25 +1,34 @@
 import type { Metadata } from "next";
 import { Info } from "lucide-react";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
+import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { getPublicSiteSettings } from "@/lib/queries/settings";
 import { getActiveDestinations } from "@/lib/queries/destinations";
 import { getActiveIntakes } from "@/lib/queries/intakes";
 import { IntakeCard } from "@/components/cards/IntakeCard";
 import { ButtonLink } from "@/components/ui/Button";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
+import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { PageBanner } from "@/components/ui/PageBanner";
 import { Reveal } from "@/components/ui/Reveal";
 import type { Destination, IntakeInfo } from "@/types";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return buildRouteMetadataFromDb(
-    "/intakes",
-    "Upcoming Intakes",
-    "View indicative university intake seasons across CANBROAD's 8 study destinations and confirm current application dates with our advisers.",
-  );
+  return buildRouteMetadataFromDb("/intakes");
 }
 
 export default async function IntakesPage() {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return (
+      <section className="section-pad bg-white pt-36">
+        <div className="container">
+          <DatabaseUnavailableNotice />
+        </div>
+      </section>
+    );
+  }
+
   const [sectionsRes, intakesRes, destRes, settingsRes] = await Promise.all([
     getActivePageSections("intakes"),
     getActiveIntakes(),
@@ -27,7 +36,7 @@ export default async function IntakesPage() {
     getPublicSiteSettings(),
   ]);
 
-  if (!intakesRes.dbAvailable || !destRes.dbAvailable || !settingsRes.dbAvailable) {
+  if (!sectionsRes.dbAvailable || !intakesRes.dbAvailable || !destRes.dbAvailable || !settingsRes.dbAvailable || !settingsRes.data) {
     return (
       <section className="section-pad bg-white pt-36">
         <div className="container">
@@ -69,13 +78,20 @@ export default async function IntakesPage() {
             <p>{settingsRes.data.intakeDisclaimer}</p>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {items.map(({ info, destination }, i) => (
-              <Reveal key={destination.slug} delay={i * 50}>
-                <IntakeCard destination={destination} seasons={info.seasons} />
-              </Reveal>
-            ))}
-          </div>
+          {items.length === 0 ? (
+            <EmptyStateNotice
+              title="No Intakes Announced Yet"
+              description="Upcoming university intake schedules will appear here once published in the CMS."
+            />
+          ) : (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {items.map(({ info, destination }, i) => (
+                <Reveal key={destination.slug} delay={i * 50}>
+                  <IntakeCard destination={destination} seasons={info.seasons} />
+                </Reveal>
+              ))}
+            </div>
+          )}
 
           <div className="mt-12 flex justify-center">
             <ButtonLink

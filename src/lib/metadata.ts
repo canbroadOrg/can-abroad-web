@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { siteConfig } from "@/config/site";
-import { MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
+import { appConfig } from "@/config/site";
 
 interface BuildMetadataInput {
   title: string;
@@ -14,19 +13,20 @@ interface BuildMetadataInput {
   locale?: string;
 }
 
-/** Builds consistent page metadata (title, description, canonical, Open Graph, Twitter). */
+/** Builds consistent page metadata (title, description, canonical, Open Graph, Twitter) from DB values. */
 export function buildMetadata({
   title,
   description,
   path,
-  image = MEDIA_DEFAULTS.graduation,
+  image,
   imageAlt,
   noIndex = false,
-  siteName = siteConfig.name,
-  locale = siteConfig.locale,
+  siteName = "CANBROAD",
+  locale = appConfig.defaultLocale,
 }: BuildMetadataInput): Metadata {
   const fullTitle = path === "/" ? title : `${title} | ${siteName}`;
   const resolvedAlt = imageAlt || `${siteName} - ${title}`;
+  const images = image ? [{ url: image, alt: resolvedAlt }] : undefined;
 
   return {
     title: path === "/" ? { absolute: title } : title,
@@ -40,13 +40,13 @@ export function buildMetadata({
       siteName,
       locale,
       type: "website",
-      images: [{ url: image, alt: resolvedAlt }],
+      ...(images ? { images } : {}),
     },
     twitter: {
-      card: "summary_large_image",
+      card: images ? "summary_large_image" : "summary",
       title: fullTitle,
       description,
-      images: [image],
+      ...(image ? { images: [image] } : {}),
     },
   };
 }
