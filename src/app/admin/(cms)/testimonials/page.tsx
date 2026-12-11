@@ -1,16 +1,23 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
+import { loadAdminData } from "@/lib/admin-db-guard";
 import { getAllTestimonialsForAdmin } from "@/lib/queries/testimonials";
 import { listCombinedMediaAssets } from "@/lib/media-library";
+import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { TestimonialsManager } from "@/components/admin/editors/TestimonialsManager";
 
 async function TestimonialsContent() {
-  await requireAdmin();
-  const [items, mediaAssets] = await Promise.all([
-    getAllTestimonialsForAdmin(),
-    listCombinedMediaAssets(),
-  ]);
+  const res = await loadAdminData(async () => {
+    await requireAdmin();
+    return Promise.all([getAllTestimonialsForAdmin(), listCombinedMediaAssets()]);
+  }, "testimonials");
+
+  if (!res.ok) {
+    return <AdminDatabaseUnavailable />;
+  }
+
+  const [items, mediaAssets] = res.data;
 
   return (
     <div>

@@ -61,13 +61,7 @@ export async function listLocalMediaAssets(): Promise<MediaAssetItem[]> {
 export async function listCombinedMediaAssets(): Promise<MediaAssetItem[]> {
   const [localAssets, cloudinaryResult] = await Promise.all([
     listLocalMediaAssets(),
-    listMediaAssetsForAdmin({ sort: "newest", page: 1, pageSize: 100 }).catch(() => ({
-      items: [],
-      total: 0,
-      page: 1,
-      pageSize: 100,
-      totalPages: 1,
-    })),
+    listMediaAssetsForAdmin({ sort: "newest", page: 1, pageSize: 100 }),
   ]);
 
   const cloudinaryItems: MediaAssetItem[] = cloudinaryResult.items.map((item) => ({

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight, Calendar, CheckCircle2, Globe, Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
-import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { buildMetadata } from "@/lib/metadata";
 import {
   getActiveDestinationSlugs,
@@ -17,6 +17,7 @@ import { getActiveServices } from "@/lib/queries/services";
 import { getActiveStudyAreas, getActiveStudyLevels } from "@/lib/queries/courses";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import { getPrimaryOffice } from "@/lib/queries/offices";
+import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { DestinationCard } from "@/components/cards/DestinationCard";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
@@ -33,8 +34,21 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return {
+      title: "Service Temporarily Unavailable",
+      robots: { index: false, follow: false },
+    };
+  }
   const { slug } = await params;
-  const { data: dest } = await getDestinationBySlug(slug);
+  const { data: dest, dbAvailable } = await getDestinationBySlug(slug);
+  if (!dbAvailable) {
+    return {
+      title: "Service Temporarily Unavailable",
+      robots: { index: false, follow: false },
+    };
+  }
   if (!dest) return {};
   return buildMetadata({
     title: dest.seoTitle || `Study in ${dest.name}`,
@@ -50,6 +64,17 @@ async function DestinationDetailContent({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return (
+      <section className="section-pad bg-white pt-36">
+        <div className="container">
+          <DatabaseUnavailableNotice />
+        </div>
+      </section>
+    );
+  }
+
   const { slug } = await params;
   const [destRes, allDestRes, intakeRes, servicesRes, levelsRes, areasRes, shell, officeRes] =
     await Promise.all([
@@ -63,7 +88,16 @@ async function DestinationDetailContent({
       getPrimaryOffice(),
     ]);
 
-  if (!destRes.dbAvailable) {
+  if (
+    !destRes.dbAvailable ||
+    !allDestRes.dbAvailable ||
+    !intakeRes.dbAvailable ||
+    !servicesRes.dbAvailable ||
+    !levelsRes.dbAvailable ||
+    !areasRes.dbAvailable ||
+    !shell.dbAvailable ||
+    !officeRes.dbAvailable
+  ) {
     return (
       <section className="section-pad bg-white pt-36">
         <div className="container">
@@ -83,8 +117,8 @@ async function DestinationDetailContent({
   const studyAreas = areasRes.data;
   const { settings, contact } = shell;
   const office = officeRes.data;
-  const officeSidebarImage = office?.image.src ?? MEDIA_DEFAULTS.counsellingOffice;
-  const officeSidebarAlt = office?.image.alt ?? "CANBROAD counselling desk";
+  const officeSidebarImage = office?.image.src ?? "";
+  const officeSidebarAlt = office?.image.alt ?? "";
   const whatsappHref = buildWhatsappLink(
     contact.whatsappUrl,
     `Hello CANBROAD, I would like guidance for studying in ${dest.name}.`,
@@ -199,19 +233,21 @@ async function DestinationDetailContent({
             <aside className="space-y-6 lg:sticky lg:top-28 lg:self-start">
               {/* Enquiry CTA box */}
               <div className="overflow-hidden rounded-3xl border border-line bg-navy-deep text-white shadow-lift">
-                <div className="relative h-44">
-                  <Image
-                    src={getOptimizedImageSrc(officeSidebarImage, "card")}
-                    alt={officeSidebarAlt}
-                    fill
-                    sizes="400px"
-                    className="object-cover"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="absolute inset-0 bg-gradient-to-t from-navy-deep via-navy-deep/40 to-transparent"
-                  />
-                </div>
+                {officeSidebarImage && (
+                  <div className="relative h-44">
+                    <Image
+                      src={getOptimizedImageSrc(officeSidebarImage, "card")}
+                      alt={officeSidebarAlt}
+                      fill
+                      sizes="400px"
+                      className="object-cover"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 bg-gradient-to-t from-navy-deep via-navy-deep/40 to-transparent"
+                    />
+                  </div>
+                )}
                 <div className="p-6">
                   <h3 className="!text-2xl !font-light !text-white">
                     Planning to Study in {dest.name}?

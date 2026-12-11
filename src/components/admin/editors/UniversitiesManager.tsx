@@ -435,6 +435,7 @@ export function UniversitiesManager({
               </div>
 
               <MediaPicker
+                key={formState.id ?? "uni-new"}
                 label="University Logo Path / URL (Optional)"
                 category="universities"
                 value={formState.logoUrl}
@@ -446,6 +447,9 @@ export function UniversitiesManager({
                 onChangeUrl={(url) => setFormState((p) => ({ ...p, logoUrl: url }))}
                 onChangeAlt={(alt) => setFormState((p) => ({ ...p, logoAlt: alt }))}
                 onChangePublicId={(pid) => setFormState((p) => ({ ...p, logoPublicId: pid }))}
+                onChangeMedia={({ url, publicId }) =>
+                  setFormState((p) => ({ ...p, logoUrl: url, logoPublicId: publicId }))
+                }
               />
 
               <div className="flex flex-wrap gap-6">

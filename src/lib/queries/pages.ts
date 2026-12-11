@@ -6,6 +6,8 @@ import type { RowDataPacket } from "mysql2/promise";
 import { query } from "@/lib/db";
 import { CACHE_TAGS, pageMetaTag, pageSectionTag } from "@/lib/cache-tags";
 import { buildMetadata } from "@/lib/metadata";
+import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
+import { getPublicSiteSettings } from "@/lib/queries/settings";
 import type { PageMetadataRecord, PageSectionRecord, QueryResult } from "@/types";
 
 interface PageMetaRow extends RowDataPacket {
@@ -128,19 +130,36 @@ export async function getPageMetadataByRoute(
   }
 }
 
-export async function buildRouteMetadataFromDb(
-  routePath: string,
-  fallbackTitle: string,
-  fallbackDescription: string,
-): Promise<Metadata> {
-  const { data } = await getPageMetadataByRoute(routePath);
-  if (!data) {
-    return buildMetadata({
-      title: fallbackTitle,
-      description: fallbackDescription,
-      path: routePath,
-    });
+export async function buildRouteMetadataFromDb(routePath: string): Promise<Metadata> {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return {
+      title: "Service Temporarily Unavailable",
+      robots: { index: false, follow: false },
+    };
   }
+
+  const [{ data, dbAvailable }, settingsRes] = await Promise.all([
+    getPageMetadataByRoute(routePath),
+    getPublicSiteSettings(),
+  ]);
+
+  if (!dbAvailable || !settingsRes.dbAvailable) {
+    return {
+      title: "Service Temporarily Unavailable",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  if (!data) {
+    return {
+      alternates: { canonical: routePath },
+    };
+  }
+
+  const siteName = settingsRes.data?.companyName || undefined;
+  const locale = settingsRes.data?.locale || undefined;
+
   return buildMetadata({
     title: data.seoTitle,
     description: data.seoDescription,
@@ -148,6 +167,8 @@ export async function buildRouteMetadataFromDb(
     image: data.ogImageUrl ?? undefined,
     imageAlt: data.ogImageAlt ?? undefined,
     noIndex: data.noIndex,
+    siteName,
+    locale,
   });
 }
 

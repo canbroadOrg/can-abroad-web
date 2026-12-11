@@ -15,7 +15,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
+import { loadAdminData } from "@/lib/admin-db-guard";
 import { getDashboardStatsForAdmin } from "@/lib/queries/enquiries";
+import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 
 const STATUS_BADGE: Record<string, string> = {
@@ -35,8 +37,17 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 async function DashboardContent() {
-  const admin = await requireAdmin();
-  const stats = await getDashboardStatsForAdmin();
+  const res = await loadAdminData(async () => {
+    const admin = await requireAdmin();
+    const stats = await getDashboardStatsForAdmin();
+    return { admin, stats };
+  }, "dashboard");
+
+  if (!res.ok) {
+    return <AdminDatabaseUnavailable />;
+  }
+
+  const { admin, stats } = res.data;
 
   const cards = [
     {

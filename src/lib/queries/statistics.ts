@@ -10,6 +10,7 @@ interface StatRow extends RowDataPacket {
   id: number;
   stat_key: string;
   value: number;
+  prefix?: string;
   suffix: string;
   label: string;
   description: string | null;
@@ -23,6 +24,7 @@ function mapStat(row: StatRow): Stat {
     id: row.stat_key,
     dbId: Number(row.id),
     value: Number(row.value),
+    prefix: row.prefix ?? "",
     suffix: row.suffix ?? "",
     label: row.label,
     description: row.description,
@@ -32,18 +34,37 @@ function mapStat(row: StatRow): Stat {
   };
 }
 
+function isMissingPrefixColumnError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return msg.includes("Unknown column") && msg.includes("prefix");
+}
+
+async function queryStatRows(onlyActive: boolean): Promise<StatRow[]> {
+  const whereClause = onlyActive ? "WHERE is_active = 1" : "";
+  try {
+    return await query<StatRow[]>(
+      `SELECT id, stat_key, value, prefix, suffix, label, description, icon_name, display_order, is_active
+       FROM stats
+       ${whereClause}
+       ORDER BY display_order ASC, id ASC`,
+    );
+  } catch (err) {
+    if (!isMissingPrefixColumnError(err)) throw err;
+    return query<StatRow[]>(
+      `SELECT id, stat_key, value, suffix, label, description, icon_name, display_order, is_active
+       FROM stats
+       ${whereClause}
+       ORDER BY display_order ASC, id ASC`,
+    );
+  }
+}
+
 async function fetchActiveStatsCached(): Promise<Stat[]> {
   "use cache";
   cacheLife("max");
   cacheTag(CACHE_TAGS.stats);
 
-  const rows = await query<StatRow[]>(
-    `SELECT id, stat_key, value, suffix, label, description, icon_name, display_order, is_active
-     FROM stats
-     WHERE is_active = 1
-     ORDER BY display_order ASC, id ASC`,
-  );
-
+  const rows = await queryStatRows(true);
   return rows.map(mapStat);
 }
 
@@ -69,10 +90,6 @@ export function indexStats(stats: Stat[]): Record<string, Stat> {
 }
 
 export async function getAllStatsForAdmin(): Promise<Stat[]> {
-  const rows = await query<StatRow[]>(
-    `SELECT id, stat_key, value, suffix, label, description, icon_name, display_order, is_active
-     FROM stats
-     ORDER BY display_order ASC, id ASC`,
-  );
+  const rows = await queryStatRows(false);
   return rows.map(mapStat);
 }

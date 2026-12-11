@@ -4,6 +4,7 @@ import {
   assertSameOriginRequest,
   authenticateAdminLogin,
 } from "@/lib/auth";
+import { isDatabaseConnectionError } from "@/lib/admin-db-guard";
 
 const NO_STORE_HEADERS = { "Cache-Control": "no-store, max-age=0" };
 
@@ -45,6 +46,16 @@ export async function POST(request: NextRequest) {
       "[api/admin/auth/login] Login handler error:",
       err instanceof Error ? err.message : String(err),
     );
+    if (isDatabaseConnectionError(err)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message:
+            "Unable to connect to the database. Please check the database connection and try again.",
+        },
+        { status: 503, headers: NO_STORE_HEADERS },
+      );
+    }
     return NextResponse.json(
       { ok: false, message: "Authentication service error." },
       { status: 500, headers: NO_STORE_HEADERS },

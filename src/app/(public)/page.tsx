@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
+import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import { getActiveDestinations } from "@/lib/queries/destinations";
 import { getActiveServices } from "@/lib/queries/services";
@@ -25,14 +26,21 @@ import { BlogAndUpdatesSection } from "@/components/sections/BlogAndUpdatesSecti
 import { OfficeContactSection } from "@/components/sections/OfficeContactSection";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return buildRouteMetadataFromDb(
-    "/",
-    "CANBROAD | Overseas Education Consultancy in Calicut, Kerala",
-    "CANBROAD helps ambitious students pursue study abroad opportunities across the UK, Canada, France, Australia, USA, Germany, Switzerland and Poland with counselling, applications, visa and accommodation guidance.",
-  );
+  return buildRouteMetadataFromDb("/");
 }
 
 export default async function HomePage() {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return (
+      <section className="section-pad bg-white pt-32">
+        <div className="container">
+          <DatabaseUnavailableNotice />
+        </div>
+      </section>
+    );
+  }
+
   const [
     shell,
     sectionsRes,
@@ -74,7 +82,18 @@ export default async function HomePage() {
     !sectionsRes.dbAvailable ||
     !destRes.dbAvailable ||
     !svcRes.dbAvailable ||
-    !statsRes.dbAvailable;
+    !statsRes.dbAvailable ||
+    !testimonialsRes.dbAvailable ||
+    !acceptedStudentsRes.dbAvailable ||
+    !levelsRes.dbAvailable ||
+    !areasRes.dbAvailable ||
+    !coursesRes.dbAvailable ||
+    !universitiesRes.dbAvailable ||
+    !intakesRes.dbAvailable ||
+    !blogsRes.dbAvailable ||
+    !eventsRes.dbAvailable ||
+    !officeRes.dbAvailable ||
+    !officesRes.dbAvailable;
 
   if (anyDbFailure) {
     return (
@@ -170,8 +189,6 @@ export default async function HomePage() {
           section={sections.blog_events}
           posts={blogsRes.data}
           events={eventsRes.data}
-          office={officeRes.data}
-          contact={shell.contact}
         />
       )}
       {isSectionVisible("office_contact") && (

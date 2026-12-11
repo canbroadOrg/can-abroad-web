@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { CheckCircle2, Phone } from "lucide-react";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
-import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
+import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import { getActiveServices } from "@/lib/queries/services";
 import { getActiveStats } from "@/lib/queries/statistics";
@@ -14,14 +15,21 @@ import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return buildRouteMetadataFromDb(
-    "/about",
-    "About Us",
-    "Founded in April 2021, CANBROAD provides thorough and ongoing support throughout the study abroad experience — 500+ partner universities, 8 countries, 700+ admissions and 50+ team members.",
-  );
+  return buildRouteMetadataFromDb("/about");
 }
 
 export default async function AboutPage() {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return (
+      <section className="section-pad bg-white pt-36">
+        <div className="container">
+          <DatabaseUnavailableNotice />
+        </div>
+      </section>
+    );
+  }
+
   const [shell, sectionsRes, servicesRes, statsRes] = await Promise.all([
     getPublicShellData(),
     getActivePageSections("about"),
@@ -29,7 +37,7 @@ export default async function AboutPage() {
     getActiveStats(),
   ]);
 
-  if (!shell.dbAvailable || !sectionsRes.dbAvailable || !statsRes.dbAvailable) {
+  if (!shell.dbAvailable || !sectionsRes.dbAvailable || !servicesRes.dbAvailable || !statsRes.dbAvailable) {
     return (
       <section className="section-pad bg-white pt-36">
         <div className="container">
@@ -76,25 +84,26 @@ export default async function AboutPage() {
           `A team committed to moulding ambitious students' aspirations and guiding them toward academic success since ${settings.foundedLabel}.`
         }
         crumbs={[{ label: "About Us" }]}
-        image={{
-          src: banner?.imageUrl ?? MEDIA_DEFAULTS.graduation,
-          alt: banner?.imageAlt ?? "International students celebrating graduation",
-        }}
+        image={
+          banner?.imageUrl
+            ? {
+                src: banner.imageUrl,
+                alt: banner.imageAlt ?? "",
+              }
+            : undefined
+        }
         imagePosition={bannerPos}
       />
 
       {/* Full-width feature photo directly beneath banner */}
-      {featurePhoto && (
+      {featurePhoto && featurePhoto.imageUrl && (
         <section className="bg-white pt-8 pb-0">
           <div className="container">
             <div className="relative h-64 w-full overflow-hidden rounded-3xl border border-line shadow-card md:h-[400px]">
               <Image
-                src={getOptimizedImageSrc(featurePhoto.imageUrl ?? MEDIA_DEFAULTS.counsellingOffice, "hero")}
-                alt={
-                  featurePhoto.imageAlt ??
-                  "CANBROAD adviser assisting a student with international education plans"
-                }
-                fill
+                src={getOptimizedImageSrc(featurePhoto.imageUrl, "hero")}
+                alt={featurePhoto.imageAlt ?? ""}
+                 fill
                 priority
                 sizes="(min-width: 1280px) 1280px, 100vw"
                 className="object-cover"
@@ -105,20 +114,25 @@ export default async function AboutPage() {
       )}
 
       {/* Animated stats bar */}
-      <section className="section-pad bg-white !pb-12">
-        <div className="container">
-          <div className="mx-auto grid max-w-5xl grid-cols-2 gap-6 rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-10 lg:grid-cols-4">
-            {stats.map((stat) => (
-              <div key={stat.id} className="text-center">
-                <p className="font-accent text-4xl font-bold text-navy-deep md:text-6xl">
-                  <CountUp value={stat.value} suffix={stat.suffix} />
-                </p>
-                <p className="mt-2 text-base font-medium text-navy md:text-lg">{stat.label}</p>
-              </div>
-            ))}
+      {stats.length > 0 && (
+        <section className="section-pad bg-white !pb-12">
+          <div className="container">
+            <div className="mx-auto flex max-w-5xl flex-wrap justify-center gap-6 rounded-3xl border border-line bg-surface p-6 shadow-card sm:p-10">
+              {stats.map((stat) => (
+                <div
+                  key={stat.id}
+                  className="w-[calc((100%-1.5rem)/2)] text-center lg:w-[calc((100%-4.5rem)/4)]"
+                >
+                  <p className="font-accent text-4xl font-bold text-navy-deep md:text-6xl">
+                    <CountUp value={stat.value} prefix={stat.prefix} suffix={stat.suffix} />
+                  </p>
+                  <p className="mt-2 text-base font-medium text-navy md:text-lg">{stat.label}</p>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* Verbatim CANBROAD story & structured overview */}
       {story && (
@@ -192,7 +206,7 @@ export default async function AboutPage() {
                 highlight={cta.headingHighlight ?? "CANBROAD"}
                 description={
                   cta.subtitle ??
-                  "Visit our office in Chakkorathukulam, Calicut, or call our primary hotline to begin your study abroad plan."
+                  "Visit our office or call our primary hotline to begin your study abroad plan."
                 }
               />
               <div className="mt-8 flex flex-wrap justify-center gap-4">
@@ -212,7 +226,9 @@ export default async function AboutPage() {
                   variant="outline"
                   size="lg"
                 >
-                  {cta.ctaSecondaryLabel ?? "Explore 8 Destinations"}
+                  {!cta.ctaSecondaryLabel?.trim() || /^Explore \d+ Destinations$/i.test(cta.ctaSecondaryLabel.trim())
+                    ? "Explore Destinations"
+                    : cta.ctaSecondaryLabel}
                 </ButtonLink>
               </div>
             </Reveal>

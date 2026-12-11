@@ -14,6 +14,7 @@ import {
 import { getActiveDestinations } from "@/lib/queries/destinations";
 import { getActiveStudyLevels } from "@/lib/queries/courses";
 import { getPublicShellData } from "@/lib/queries/navigation";
+import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { EnquiryForm } from "@/components/forms/EnquiryForm";
 import { ButtonAnchor } from "@/components/ui/Button";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
@@ -30,8 +31,21 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return {
+      title: "Service Temporarily Unavailable",
+      robots: { index: false, follow: false },
+    };
+  }
   const { slug } = await params;
-  const { data: service } = await getServiceBySlug(slug);
+  const { data: service, dbAvailable } = await getServiceBySlug(slug);
+  if (!dbAvailable) {
+    return {
+      title: "Service Temporarily Unavailable",
+      robots: { index: false, follow: false },
+    };
+  }
   if (!service) return {};
   return buildMetadata({
     title: service.seoTitle || service.title,
@@ -47,6 +61,17 @@ async function ServiceDetailContent({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return (
+      <section className="section-pad bg-white pt-36">
+        <div className="container">
+          <DatabaseUnavailableNotice />
+        </div>
+      </section>
+    );
+  }
+
   const { slug } = await params;
   const [svcRes, allSvcRes, destRes, levelsRes, shell] = await Promise.all([
     getServiceBySlug(slug),
@@ -56,7 +81,7 @@ async function ServiceDetailContent({
     getPublicShellData(),
   ]);
 
-  if (!svcRes.dbAvailable) {
+  if (!svcRes.dbAvailable || !allSvcRes.dbAvailable || !destRes.dbAvailable || !levelsRes.dbAvailable || !shell.dbAvailable) {
     return (
       <section className="section-pad bg-white pt-36">
         <div className="container">
@@ -123,7 +148,7 @@ async function ServiceDetailContent({
               <div className="mt-8 rounded-3xl border border-line bg-white p-6 shadow-card">
                 <h3 className="!text-xl !font-medium text-navy-deep">Prefer to Talk Directly?</h3>
                 <p className="mt-2 text-muted">
-                  Call our Calicut counselling desk to speak about{" "}
+                  Call our counselling desk to speak about{" "}
                   {service.shortTitle.toLowerCase()}.
                 </p>
                 <div className="mt-4 flex flex-wrap gap-3">

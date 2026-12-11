@@ -98,6 +98,7 @@ export interface Stat {
   id: string;
   dbId?: number;
   value: number;
+  prefix?: string;
   suffix?: string;
   label: string;
   description?: string | null;
@@ -306,12 +307,16 @@ export interface PublicSiteSettings {
   tourVideoYoutubeId: string;
   tourVideoWatchUrl: string;
   tourVideoTitle: string;
+  tourVideoThumbnailUrl: string;
+  tourVideoThumbnailPublicId: string;
   intakeDisclaimer: string;
   hotlineHeadlinePrefix: string;
   hotlineHeadlineSuffix: string;
   footerAboutText: string;
   footerCopyrightText: string;
   footerBottomTagline: string;
+  logoUrl: string;
+  logoWhiteUrl: string;
 }
 
 export interface PublicContactBundle {
@@ -364,7 +369,7 @@ export interface EnquiryPayload {
 
 export interface EnquiryResult {
   ok: boolean;
-  mode: "demo" | "live";
+  mode: "live";
   message: string;
   enquiryId?: number;
 }

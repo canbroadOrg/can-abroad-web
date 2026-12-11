@@ -8,6 +8,7 @@ import { ArrowRight, BookOpen, Calendar, Clock, Filter, GraduationCap, RotateCcw
 import { cn } from "@/lib/utils";
 import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { ButtonLink } from "@/components/ui/Button";
+import { CardGrid } from "@/components/ui/CardGrid";
 import type { CourseItem, Destination, IntakeInfo, StudyArea, StudyLevel } from "@/types";
 
 interface CourseExplorerProps {
@@ -215,7 +216,7 @@ export function CourseExplorer({
           </div>
 
           {filteredCourses.length > 0 ? (
-            <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <CardGrid columns={3} gap="md" className="mt-6">
               {filteredCourses.map((course) => (
                 <article
                   key={course.id}
@@ -278,7 +279,7 @@ export function CourseExplorer({
                   </div>
                 </article>
               ))}
-            </div>
+            </CardGrid>
           ) : (
             <div className="mt-6 rounded-2xl border border-line bg-surface p-6 text-sm text-muted">
               No individual courses match the selected filters yet. Explore our country study
@@ -300,7 +301,7 @@ export function CourseExplorer({
       </p>
 
       {/* Pathway cards grid */}
-      <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 md:gap-8">
+      <CardGrid columns={3} gap="md" className="mt-8 md:gap-8">
         {visibleDestinations.map((dest) => {
           const intake = intakes.find((i) => i.destinationSlug === dest.slug);
           return (
@@ -370,7 +371,7 @@ export function CourseExplorer({
             </article>
           );
         })}
-      </div>
+      </CardGrid>
     </div>
   );
 }

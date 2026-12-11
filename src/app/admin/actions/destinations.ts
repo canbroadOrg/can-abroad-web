@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query, withTransaction } from "@/lib/db";
+import { cleanupReplacedMediaAsset } from "@/lib/media-cleanup";
 import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, destinationTag, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
@@ -72,16 +73,18 @@ export async function saveDestinationAction(input: {
     interface SlugCheckRow extends RowDataPacket {
       id: number;
       slug: string;
+      image_url: string;
+      image_public_id: string | null;
     }
 
     const dupRows = await query<SlugCheckRow[]>(
-      "SELECT id, slug FROM destinations WHERE slug = ? LIMIT 1",
+      "SELECT id, slug, image_url, image_public_id FROM destinations WHERE slug = ? LIMIT 1",
       [slug],
     );
 
     if (input.id) {
       const existingById = await query<SlugCheckRow[]>(
-        "SELECT id, slug FROM destinations WHERE id = ? LIMIT 1",
+        "SELECT id, slug, image_url, image_public_id FROM destinations WHERE id = ? LIMIT 1",
         [input.id],
       );
       if (existingById.length === 0) {
@@ -117,6 +120,14 @@ export async function saveDestinationAction(input: {
           input.id,
         ],
       );
+
+      await cleanupReplacedMediaAsset({
+        oldUrl: existingById[0].image_url,
+        oldPublicId: existingById[0].image_public_id,
+        newUrl: imageUrl,
+        newPublicId: imagePublicId,
+        contextLabel: `destinations#${input.id}`,
+      });
 
       invalidatePublicCaches(
         [
@@ -246,9 +257,11 @@ export async function deleteDestinationAction(id: number): Promise<ActionResult>
     interface DestRow extends RowDataPacket {
       slug: string;
       name: string;
+      image_url: string;
+      image_public_id: string | null;
     }
     const rows = await query<DestRow[]>(
-      "SELECT slug, name FROM destinations WHERE id = ? LIMIT 1",
+      "SELECT slug, name, image_url, image_public_id FROM destinations WHERE id = ? LIMIT 1",
       [destId],
     );
     if (rows.length === 0) return { ok: false, message: "Destination not found." };
@@ -262,6 +275,12 @@ export async function deleteDestinationAction(id: number): Promise<ActionResult>
           "Cannot delete this destination while partner universities or courses reference it. Remove or reassign those records first, or deactivate the destination instead.",
       };
     }
+
+    await cleanupReplacedMediaAsset({
+      oldUrl: rows[0].image_url,
+      oldPublicId: rows[0].image_public_id,
+      contextLabel: `destinations#${destId} (deleted)`,
+    });
 
     invalidatePublicCaches(
       [

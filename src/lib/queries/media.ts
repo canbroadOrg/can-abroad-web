@@ -277,8 +277,10 @@ export async function findMediaAssetReferences(input: {
   const refs: MediaUsageReference[] = [];
   const url = input.secureUrl.trim();
   const pid = input.publicId.trim();
-  const urlLike = `%${escapeLikeBang(url)}%`;
-  const pidLike = `%${escapeLikeBang(pid)}%`;
+  if (!url && !pid) return refs;
+
+  const urlLike = url ? `%${escapeLikeBang(url)}%` : "";
+  const pidLike = pid ? `%${escapeLikeBang(pid)}%` : "";
 
   interface DestRefRow extends RowDataPacket {
     id: number;
@@ -338,7 +340,7 @@ export async function findMediaAssetReferences(input: {
   const acceptedRows = await query<AcceptedStudentRefRow[]>(
     "SELECT id, student_name FROM accepted_students WHERE photo_url = ? OR photo_public_id = ?",
     [url, pid],
-  ).catch(() => []);
+  );
   for (const r of acceptedRows) {
     refs.push({
       entityType: "Accepted Student",
@@ -356,13 +358,18 @@ export async function findMediaAssetReferences(input: {
   }
   const blogRows = await query<BlogRefRow[]>(
     `SELECT id, title,
-            CASE WHEN featured_image_url = ? OR featured_image_public_id = ? THEN 1 ELSE 0 END AS featured_match,
-            CASE WHEN content IS NOT NULL AND (content LIKE ? ESCAPE '!' OR content LIKE ? ESCAPE '!') THEN 1 ELSE 0 END AS content_match
+            CASE WHEN (? <> '' AND featured_image_url = ?) OR (? <> '' AND featured_image_public_id = ?) THEN 1 ELSE 0 END AS featured_match,
+            CASE WHEN content IS NOT NULL AND ((? <> '' AND content LIKE ? ESCAPE '!') OR (? <> '' AND content LIKE ? ESCAPE '!')) THEN 1 ELSE 0 END AS content_match
      FROM blog_posts
-     WHERE featured_image_url = ?
-        OR featured_image_public_id = ?
-        OR (content IS NOT NULL AND (content LIKE ? ESCAPE '!' OR content LIKE ? ESCAPE '!'))`,
-    [url, pid, urlLike, pidLike, url, pid, urlLike, pidLike],
+     WHERE (? <> '' AND featured_image_url = ?)
+        OR (? <> '' AND featured_image_public_id = ?)
+        OR (content IS NOT NULL AND ((? <> '' AND content LIKE ? ESCAPE '!') OR (? <> '' AND content LIKE ? ESCAPE '!')))`,
+    [
+      url, url, pid, pid,
+      url, urlLike, pid, pidLike,
+      url, url, pid, pid,
+      url, urlLike, pid, pidLike,
+    ],
   );
   for (const r of blogRows) {
     refs.push({
@@ -415,10 +422,10 @@ export async function findMediaAssetReferences(input: {
   const pageSecRows = await query<PageSecRefRow[]>(
     `SELECT id, page_key, section_label
      FROM page_sections
-     WHERE image_url = ?
-        OR image_public_id = ?
-        OR (extra_json IS NOT NULL AND (extra_json LIKE ? ESCAPE '!' OR extra_json LIKE ? ESCAPE '!'))`,
-    [url, pid, urlLike, pidLike],
+     WHERE (? <> '' AND image_url = ?)
+        OR (? <> '' AND image_public_id = ?)
+        OR (extra_json IS NOT NULL AND ((? <> '' AND extra_json LIKE ? ESCAPE '!') OR (? <> '' AND extra_json LIKE ? ESCAPE '!')))`,
+    [url, url, pid, pid, url, urlLike, pid, pidLike],
   );
   for (const r of pageSecRows) {
     refs.push({
@@ -460,6 +467,26 @@ export async function findMediaAssetReferences(input: {
       entityType: "Office Location",
       entityId: Number(r.id),
       label: r.office_title,
+      editHref: "/admin/settings",
+    });
+  }
+
+  interface SiteSettingRefRow extends RowDataPacket {
+    id: number;
+    label: string;
+  }
+  const settingRows = await query<SiteSettingRefRow[]>(
+    `SELECT id, label
+     FROM site_settings
+     WHERE setting_key IN ('tour_video_thumbnail_url', 'tour_video_thumbnail_public_id')
+       AND (setting_value = ? OR setting_value = ?)`,
+    [url, pid],
+  );
+  for (const r of settingRows) {
+    refs.push({
+      entityType: "Site Setting",
+      entityId: Number(r.id),
+      label: r.label,
       editHref: "/admin/settings",
     });
   }
@@ -508,7 +535,14 @@ async function loadBulkReferenceSnapshots() {
        UNION ALL
        SELECT 'SEO Metadata', id, CONCAT(page_label, ' (', route_path, ')'), '/admin/seo', og_image_url, og_image_public_id FROM page_metadata WHERE og_image_url IS NOT NULL OR og_image_public_id IS NOT NULL
        UNION ALL
-       SELECT 'Office Location', id, office_title, '/admin/settings', image_url, image_public_id FROM office_locations`,
+       SELECT 'Office Location', id, office_title, '/admin/settings', image_url, image_public_id FROM office_locations
+       UNION ALL
+       SELECT 'Site Setting', id, label, '/admin/settings',
+              CASE WHEN setting_key = 'tour_video_thumbnail_url' THEN setting_value ELSE NULL END,
+              CASE WHEN setting_key = 'tour_video_thumbnail_public_id' THEN setting_value ELSE NULL END
+       FROM site_settings
+       WHERE setting_key IN ('tour_video_thumbnail_url', 'tour_video_thumbnail_public_id')
+         AND setting_value <> ''`,
     ),
     query<TextBodyRow[]>(
       `SELECT 'Blog Article Body' AS entity_type, id AS entity_id, title AS label, '/admin/blogs' AS edit_href, content AS body_text FROM blog_posts WHERE content IS NOT NULL AND content <> ''
@@ -635,4 +669,8 @@ export async function listMediaAssetsForAdmin(filter: ListMediaFilter = {}): Pro
 
 export async function deleteMediaAssetById(id: number): Promise<void> {
   await execute("DELETE FROM media_assets WHERE id = ?", [id]);
+}
+
+export async function deleteMediaAssetByPublicId(publicId: string): Promise<void> {
+  await execute("DELETE FROM media_assets WHERE cloudinary_public_id = ?", [publicId]);
 }

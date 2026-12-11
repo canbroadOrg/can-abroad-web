@@ -136,7 +136,10 @@ export function SnapCarousel({
     >
       <div
         ref={trackRef}
-        className="no-scrollbar -mx-2.5 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain px-0 py-3"
+        className={cn(
+          "no-scrollbar -mx-2.5 flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain px-0 py-3",
+          !canOverflow && "justify-center",
+        )}
       >
         {slides.map((slide, i) => (
           <div
@@ -151,26 +154,28 @@ export function SnapCarousel({
         ))}
       </div>
 
-      <div
-        className={cn(
-          "mt-6 flex items-center gap-3",
-          controls === "center" ? "justify-center" : "justify-end",
-        )}
-      >
-        {controls === "center" ? (
-          <>
-            {prev}
-            {viewAll}
-            {next}
-          </>
-        ) : (
-          <>
-            {viewAll}
-            {prev}
-            {next}
-          </>
-        )}
-      </div>
+      {(canOverflow || viewAll) && (
+        <div
+          className={cn(
+            "mt-6 flex items-center gap-3",
+            controls === "center" ? "justify-center" : "justify-end",
+          )}
+        >
+          {controls === "center" ? (
+            <>
+              {canOverflow && prev}
+              {viewAll}
+              {canOverflow && next}
+            </>
+          ) : (
+            <>
+              {viewAll}
+              {canOverflow && prev}
+              {canOverflow && next}
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
+import { loadAdminData } from "@/lib/admin-db-guard";
 import { getAllPageMetadataForAdmin, getPageSectionsForAdmin } from "@/lib/queries/pages";
 import { listCombinedMediaAssets } from "@/lib/media-library";
+import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { PagesManager } from "@/components/admin/editors/PagesManager";
 
@@ -10,18 +12,28 @@ async function PagesContent({
 }: {
   searchParams: Promise<{ page?: string }>;
 }) {
-  await requireAdmin();
   const resolved = await searchParams;
-  const [pages, mediaAssets] = await Promise.all([
-    getAllPageMetadataForAdmin(),
-    listCombinedMediaAssets(),
-  ]);
 
-  const validKeys = new Set(pages.map((p) => p.pageKey));
-  const selectedKey =
-    resolved.page && validKeys.has(resolved.page) ? resolved.page : pages[0]?.pageKey ?? "home";
+  const res = await loadAdminData(async () => {
+    await requireAdmin();
+    const [pages, mediaAssets] = await Promise.all([
+      getAllPageMetadataForAdmin(),
+      listCombinedMediaAssets(),
+    ]);
 
-  const sections = await getPageSectionsForAdmin(selectedKey);
+    const validKeys = new Set(pages.map((p) => p.pageKey));
+    const selectedKey =
+      resolved.page && validKeys.has(resolved.page) ? resolved.page : pages[0]?.pageKey ?? "home";
+
+    const sections = await getPageSectionsForAdmin(selectedKey);
+    return { pages, mediaAssets, selectedKey, sections };
+  }, "pages");
+
+  if (!res.ok) {
+    return <AdminDatabaseUnavailable />;
+  }
+
+  const { pages, mediaAssets, selectedKey, sections } = res.data;
 
   return (
     <div>

@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query } from "@/lib/db";
+import { cleanupReplacedMediaAsset } from "@/lib/media-cleanup";
 import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, invalidatePublicCaches, pageMetaTag } from "@/lib/cache-tags";
 import { parsePositiveInt, validateImageUrl } from "@/lib/admin-validation";
@@ -47,9 +48,11 @@ export async function savePageMetadataAction(input: {
 
     interface Row extends RowDataPacket {
       route_path: string;
+      og_image_url: string | null;
+      og_image_public_id: string | null;
     }
     const rows = await query<Row[]>(
-      "SELECT route_path FROM page_metadata WHERE id = ? LIMIT 1",
+      "SELECT route_path, og_image_url, og_image_public_id FROM page_metadata WHERE id = ? LIMIT 1",
       [metaId],
     );
     if (rows.length === 0) return { ok: false, message: "Metadata record not found." };
@@ -60,6 +63,14 @@ export async function savePageMetadataAction(input: {
        WHERE id = ?`,
       [seoTitle, seoDescription, ogImageUrl, ogImageAlt, ogImagePublicId, noIndex, metaId],
     );
+
+    await cleanupReplacedMediaAsset({
+      oldUrl: rows[0].og_image_url,
+      oldPublicId: rows[0].og_image_public_id,
+      newUrl: ogImageUrl,
+      newPublicId: ogImagePublicId,
+      contextLabel: `page_metadata#${metaId}`,
+    });
 
     const routePath = rows[0].route_path;
     invalidatePublicCaches(

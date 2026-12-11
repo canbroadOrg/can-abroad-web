@@ -2,7 +2,6 @@
 
 import { useState, type FormEvent } from "react";
 import { AlertCircle, CheckCircle2, Loader2, Phone, Send } from "lucide-react";
-import { contact as fallbackContact } from "@/config/site";
 import { buildWhatsappLink } from "@/lib/contact";
 import { submitEnquiry, validateEnquiry, type FieldErrors } from "@/lib/enquiry";
 import { cn } from "@/lib/utils";
@@ -27,7 +26,7 @@ export function EnquiryForm({
   source = "website",
   className,
   destinationsList = [],
-  studyLevelsList = ["Undergraduate (UG)", "Postgraduate (PG)"],
+  studyLevelsList = [],
   contact,
 }: EnquiryFormProps) {
   const [values, setValues] = useState<EnquiryPayload>({
@@ -46,9 +45,9 @@ export function EnquiryForm({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<EnquiryResult | null>(null);
 
-  const primaryTel = contact?.primaryTel || fallbackContact.primary.tel;
-  const primaryDisplay = contact?.primaryDisplay || fallbackContact.primary.display;
-  const whatsappUrl = contact?.whatsappUrl || fallbackContact.whatsapp.url;
+  const primaryTel = contact?.primaryTel || "";
+  const primaryDisplay = contact?.primaryDisplay || "";
+  const whatsappUrl = contact?.whatsappUrl || "";
 
   const updateField = <K extends keyof EnquiryPayload>(key: K, val: EnquiryPayload[K]) => {
     const next = { ...values, [key]: val };
@@ -125,19 +124,23 @@ export function EnquiryForm({
               Want an immediate conversation? Message us on WhatsApp or call our hotline directly:
             </p>
             <div className="flex flex-wrap gap-3 pt-1">
-              <a
-                href={whatsappSummary}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-sm bg-whatsapp text-white hover:bg-whatsapp-dark"
-              >
-                <WhatsAppIcon className="h-4 w-4" />
-                Send via WhatsApp
-              </a>
-              <a href={primaryTel} className="btn btn-sm btn-primary">
-                <Phone className="h-4 w-4" aria-hidden="true" />
-                Call {primaryDisplay}
-              </a>
+              {whatsappUrl && whatsappUrl !== "#" && (
+                <a
+                  href={whatsappSummary}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-sm bg-whatsapp text-white hover:bg-whatsapp-dark"
+                >
+                  <WhatsAppIcon className="h-4 w-4" />
+                  Send via WhatsApp
+                </a>
+              )}
+              {primaryTel && primaryTel !== "#" && primaryDisplay && (
+                <a href={primaryTel} className="btn btn-sm btn-primary">
+                  <Phone className="h-4 w-4" aria-hidden="true" />
+                  Call {primaryDisplay}
+                </a>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -254,7 +257,7 @@ export function EnquiryForm({
             type="tel"
             autoComplete="tel"
             required
-            placeholder="+91 70125 35487"
+            placeholder="Enter your phone or WhatsApp number"
             value={values.phone}
             onChange={(e) => updateField("phone", e.target.value)}
             onBlur={() => handleBlur("phone")}
@@ -349,7 +352,7 @@ export function EnquiryForm({
       </div>
 
       <p className="text-xs text-muted">
-        Your details are reviewed confidentially by CANBROAD&rsquo;s Calicut counselling team.
+        Your details are reviewed confidentially by our counselling team.
       </p>
     </form>
   );

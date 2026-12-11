@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
 import { EnquiryForm } from "@/components/forms/EnquiryForm";
-import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
+import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { WhatsAppIcon } from "@/components/ui/icons";
@@ -108,11 +109,9 @@ export function OfficeContactSection({
 }: OfficeContactSectionProps) {
   const eyebrow = section?.eyebrow ?? "Visit or Reach Out";
   const headingBefore = section?.headingBefore ?? "Our";
-  const headingHighlight = section?.headingHighlight ?? "Calicut";
-  const headingAfter = section?.headingAfter ?? "Counselling Centre";
-  const subtitle =
-    section?.subtitle ??
-    "Visit our office in Chakkorathukulam, Calicut, or request a callback from a CANBROAD adviser.";
+  const headingHighlight = section?.headingHighlight ?? "Counselling";
+  const headingAfter = section?.headingAfter ?? "Centre";
+  const subtitle = section?.subtitle ?? "";
   const formTitle = section?.headingFull ?? "Need a Call Back?";
   const formSubtitle =
     section?.body ??
@@ -122,34 +121,18 @@ export function OfficeContactSection({
   const whatsappHref = buildWhatsappLink(contact.whatsappUrl, contact.whatsappDefaultMessage);
 
   const records = offices.length > 0 ? offices : office ? [office] : [];
-  const cards: OfficeCardData[] =
-    records.length > 0
-      ? records.map((o) => ({
-          key: o.slug,
-          areaLabel: o.areaLabel,
-          title: o.officeTitle,
-          name: o.name,
-          addressLines: o.addressLines,
-          mapsUrl: o.mapsSearchUrl,
-          phone: o.phonePrimary,
-          phoneTel: o.phonePrimary ? `tel:${o.phonePrimary.replace(/[^\d+]/g, "")}` : null,
-          image: o.image.src,
-          imageAlt: o.image.alt,
-        }))
-      : [
-          {
-            key: "primary",
-            areaLabel: "Chakkorathukulam",
-            title: "Calicut Office",
-            name: contact.officeName,
-            addressLines: contact.officeLines,
-            mapsUrl: contact.mapsSearchUrl,
-            phone: null,
-            phoneTel: null,
-            image: MEDIA_DEFAULTS.counsellingOffice,
-            imageAlt: "Inside the CANBROAD counselling office in Calicut",
-          },
-        ];
+  const cards: OfficeCardData[] = records.map((o) => ({
+    key: o.slug,
+    areaLabel: o.areaLabel,
+    title: o.officeTitle,
+    name: o.name,
+    addressLines: o.addressLines,
+    mapsUrl: o.mapsSearchUrl,
+    phone: o.phonePrimary,
+    phoneTel: o.phonePrimary ? `tel:${o.phonePrimary.replace(/[^\d+]/g, "")}` : null,
+    image: o.image.src,
+    imageAlt: o.image.alt,
+  }));
   const multiple = cards.length > 1;
 
   return (
@@ -172,11 +155,18 @@ export function OfficeContactSection({
         <div className="mt-12 grid items-start gap-8 md:mt-16 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
           {/* Office / location cards + direct contact */}
           <div className="flex flex-col gap-5">
-            {cards.map((card, i) => (
-              <Reveal key={card.key} direction="left" delay={i * 70}>
-                <OfficeCard card={card} mapLabel={mapLabel} knowLabel="Click here to Know more" />
-              </Reveal>
-            ))}
+            {cards.length === 0 ? (
+              <EmptyStateNotice
+                title="No Office Locations Listed"
+                description="Office location details will appear here once configured in the CMS."
+              />
+            ) : (
+              cards.map((card, i) => (
+                <Reveal key={card.key} direction="left" delay={i * 70}>
+                  <OfficeCard card={card} mapLabel={mapLabel} knowLabel="Click here to Know more" />
+                </Reveal>
+              ))
+            )}
 
             <Reveal direction="left" delay={cards.length * 70}>
               <div className="rounded-2xl bg-white p-5 shadow-card ring-1 ring-line sm:p-6">

@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
+import { loadAdminData } from "@/lib/admin-db-guard";
 import {
   getAllCoursesForAdmin,
   getAllStudyAreasForAdmin,
@@ -7,18 +8,27 @@ import {
 } from "@/lib/queries/courses";
 import { getAllDestinationsForAdmin } from "@/lib/queries/destinations";
 import { getAllPartnerUniversitiesForAdmin } from "@/lib/queries/universities";
+import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { CoursesManager } from "@/components/admin/editors/CoursesManager";
 
 async function CoursesContent() {
-  await requireAdmin();
-  const [courses, levels, areas, destinations, universities] = await Promise.all([
-    getAllCoursesForAdmin(),
-    getAllStudyLevelsForAdmin(),
-    getAllStudyAreasForAdmin(),
-    getAllDestinationsForAdmin(),
-    getAllPartnerUniversitiesForAdmin(),
-  ]);
+  const res = await loadAdminData(async () => {
+    await requireAdmin();
+    return Promise.all([
+      getAllCoursesForAdmin(),
+      getAllStudyLevelsForAdmin(),
+      getAllStudyAreasForAdmin(),
+      getAllDestinationsForAdmin(),
+      getAllPartnerUniversitiesForAdmin(),
+    ]);
+  }, "courses");
+
+  if (!res.ok) {
+    return <AdminDatabaseUnavailable />;
+  }
+
+  const [courses, levels, areas, destinations, universities] = res.data;
 
   return (
     <div>

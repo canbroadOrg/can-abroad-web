@@ -1,10 +1,12 @@
+import { Suspense } from "react";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { ButtonLink } from "@/components/ui/Button";
 import { PageBanner } from "@/components/ui/PageBanner";
 
 export default function NotFound() {
   return (
-    <PublicShell>
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+      <PublicShell>
       <PageBanner
         before="Page"
         highlight="Not Found"
@@ -16,7 +18,7 @@ export default function NotFound() {
         <div className="container">
           <p className="mx-auto max-w-xl text-lg text-muted">
             Use the links below to continue exploring CANBROAD&rsquo;s study destinations, core
-            services, or reach our Calicut counselling team.
+            services, or reach our counselling team.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <ButtonLink href="/" variant="primary" size="lg">
@@ -32,5 +34,6 @@ export default function NotFound() {
         </div>
       </section>
     </PublicShell>
+    </Suspense>
   );
 }

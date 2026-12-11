@@ -240,14 +240,28 @@ export function SeoManager({
               </div>
 
               <MediaPicker
+                key={`seo-og-${editing.id}`}
                 label="Open Graph Share Image (Optional)"
                 category="pages"
                 value={formState.ogImageUrl}
                 altValue={formState.ogImageAlt}
                 publicIdValue={formState.ogImagePublicId}
-                onChangeUrl={(url) => setFormState({ ...formState, ogImageUrl: url })}
-                onChangeAlt={(alt) => setFormState({ ...formState, ogImageAlt: alt })}
-                onChangePublicId={(pid) => setFormState({ ...formState, ogImagePublicId: pid })}
+                onChangeUrl={(url) =>
+                  setFormState((prev) => ({ ...prev, ogImageUrl: url }))
+                }
+                onChangeAlt={(alt) =>
+                  setFormState((prev) => ({ ...prev, ogImageAlt: alt }))
+                }
+                onChangePublicId={(pid) =>
+                  setFormState((prev) => ({ ...prev, ogImagePublicId: pid }))
+                }
+                onChangeMedia={({ url, publicId }) =>
+                  setFormState((prev) => ({
+                    ...prev,
+                    ogImageUrl: url,
+                    ogImagePublicId: publicId,
+                  }))
+                }
                 assets={mediaAssets}
                 idPrefix={`seo-og-${editing.id}`}
               />

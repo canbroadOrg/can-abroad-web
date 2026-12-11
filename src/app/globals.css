@@ -463,3 +463,53 @@ noscript .reveal {
     top: 4rem;
   }
 }
+
+/* ==========================================================================
+   Admin Dashboard subtle scrollbars (scoped strictly to admin containers)
+   ========================================================================== */
+
+.admin-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(115 123 140 / 0.28) transparent;
+}
+
+.admin-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.admin-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgb(115 123 140 / 0.28);
+  border-radius: 9999px;
+}
+
+.admin-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(115 123 140 / 0.48);
+}
+
+.admin-scrollbar-dark {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.2) transparent;
+}
+
+.admin-scrollbar-dark::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.admin-scrollbar-dark::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.admin-scrollbar-dark::-webkit-scrollbar-thumb {
+  background-color: rgb(255 255 255 / 0.18);
+  border-radius: 9999px;
+}
+
+.admin-scrollbar-dark::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(255 255 255 / 0.36);
+}

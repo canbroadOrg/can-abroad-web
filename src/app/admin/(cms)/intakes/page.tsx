@@ -1,12 +1,22 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
+import { loadAdminData } from "@/lib/admin-db-guard";
 import { getAllIntakesForAdmin } from "@/lib/queries/intakes";
+import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { IntakesManager } from "@/components/admin/editors/IntakesManager";
 
 async function IntakesContent() {
-  await requireAdmin();
-  const items = await getAllIntakesForAdmin();
+  const res = await loadAdminData(async () => {
+    await requireAdmin();
+    return getAllIntakesForAdmin();
+  }, "intakes");
+
+  if (!res.ok) {
+    return <AdminDatabaseUnavailable />;
+  }
+
+  const items = res.data;
 
   return (
     <div>

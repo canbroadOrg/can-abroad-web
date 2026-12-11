@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query, withTransaction } from "@/lib/db";
+import { cleanupReplacedMediaAsset } from "@/lib/media-cleanup";
 import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, invalidatePublicCaches, serviceTag } from "@/lib/cache-tags";
 import {
@@ -55,13 +56,19 @@ export async function saveServiceAction(input: {
     interface SvcRow extends RowDataPacket {
       id: number;
       slug: string;
+      image_url: string;
+      image_public_id: string | null;
     }
-    const dup = await query<SvcRow[]>("SELECT id, slug FROM services WHERE slug = ? LIMIT 1", [slug]);
+    const dup = await query<SvcRow[]>(
+      "SELECT id, slug, image_url, image_public_id FROM services WHERE slug = ? LIMIT 1",
+      [slug],
+    );
 
     if (input.id) {
-      const existing = await query<SvcRow[]>("SELECT id, slug FROM services WHERE id = ? LIMIT 1", [
-        input.id,
-      ]);
+      const existing = await query<SvcRow[]>(
+        "SELECT id, slug, image_url, image_public_id FROM services WHERE id = ? LIMIT 1",
+        [input.id],
+      );
       if (existing.length === 0) return { ok: false, message: "Service not found." };
       if (dup.length > 0 && Number(dup[0].id) !== input.id) {
         return { ok: false, message: `Another service already uses slug "${slug}".` };
@@ -88,6 +95,14 @@ export async function saveServiceAction(input: {
           input.id,
         ],
       );
+
+      await cleanupReplacedMediaAsset({
+        oldUrl: existing[0].image_url,
+        oldPublicId: existing[0].image_public_id,
+        newUrl: imageUrl,
+        newPublicId: imagePublicId,
+        contextLabel: `services#${input.id}`,
+      });
 
       invalidatePublicCaches(
         [
@@ -188,13 +203,22 @@ export async function deleteServiceAction(id: number): Promise<ActionResult> {
     interface Row extends RowDataPacket {
       slug: string;
       title: string;
+      image_url: string;
+      image_public_id: string | null;
     }
-    const rows = await query<Row[]>("SELECT slug, title FROM services WHERE id = ? LIMIT 1", [
-      svcId,
-    ]);
+    const rows = await query<Row[]>(
+      "SELECT slug, title, image_url, image_public_id FROM services WHERE id = ? LIMIT 1",
+      [svcId],
+    );
     if (rows.length === 0) return { ok: false, message: "Service not found." };
 
     await execute("DELETE FROM services WHERE id = ?", [svcId]);
+
+    await cleanupReplacedMediaAsset({
+      oldUrl: rows[0].image_url,
+      oldPublicId: rows[0].image_public_id,
+      contextLabel: `services#${svcId} (deleted)`,
+    });
 
     invalidatePublicCaches(
       [CACHE_TAGS.services, CACHE_TAGS.navigation, serviceTag(rows[0].slug)],

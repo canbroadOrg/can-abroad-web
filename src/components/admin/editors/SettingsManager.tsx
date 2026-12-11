@@ -3,17 +3,23 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowDown,
+  ArrowUp,
   BarChart3,
   Building2,
   MapPin,
   Phone,
   Plus,
   Save,
+  Trash2,
   Video,
 } from "lucide-react";
 import type { MediaAssetItem } from "@/lib/media-library";
 import type { OfficeLocation, SiteSettingsItem, Stat } from "@/types";
 import {
+  createStatAction,
+  deleteStatAction,
+  reorderStatsAction,
   saveOfficeLocationAction,
   saveSiteSettingsBatchAction,
   saveStatAction,
@@ -167,30 +173,58 @@ export function SettingsManager({
   };
 
   // Stats inline state
-  const [statDrafts, setStatDrafts] = useState<
-    Record<
-      number,
-      { value: number; suffix: string; label: string; description: string; displayOrder: number; isActive: boolean }
-    >
-  >(() => {
-    const init: Record<
-      number,
-      { value: number; suffix: string; label: string; description: string; displayOrder: number; isActive: boolean }
-    > = {};
-    for (const st of initialStats) {
+  interface StatDraft {
+    value: number;
+    prefix: string;
+    suffix: string;
+    label: string;
+    description: string;
+    iconName: string;
+    displayOrder: number;
+    isActive: boolean;
+  }
+
+  const buildStatDrafts = (statsList: Stat[]): Record<number, StatDraft> => {
+    const init: Record<number, StatDraft> = {};
+    for (const st of statsList) {
       if (st.dbId) {
         init[st.dbId] = {
           value: st.value,
+          prefix: st.prefix ?? "",
           suffix: st.suffix ?? "",
           label: st.label,
           description: st.description ?? "",
+          iconName: st.iconName ?? "Globe",
           displayOrder: st.displayOrder ?? 1,
           isActive: st.isActive ?? true,
         };
       }
     }
     return init;
+  };
+
+  const [statDrafts, setStatDrafts] = useState<Record<number, StatDraft>>(() =>
+    buildStatDrafts(initialStats),
+  );
+  const [prevStatsRef, setPrevStatsRef] = useState(initialStats);
+  if (prevStatsRef !== initialStats) {
+    setPrevStatsRef(initialStats);
+    setStatDrafts(buildStatDrafts(initialStats));
+  }
+
+  const [showNewStatForm, setShowNewStatForm] = useState(false);
+  const [newStatForm, setNewStatForm] = useState<StatDraft & { statKey: string }>({
+    statKey: "",
+    value: 0,
+    prefix: "",
+    suffix: "+",
+    label: "",
+    description: "",
+    iconName: "Globe",
+    displayOrder: initialStats.length + 1,
+    isActive: true,
   });
+  const [confirmDeleteStatId, setConfirmDeleteStatId] = useState<number | null>(null);
 
   useUnsavedChangesWarning(isSettingsDirty);
 
@@ -203,6 +237,16 @@ export function SettingsManager({
       settingKey: s.settingKey,
       settingValue: values[s.settingKey] ?? s.settingValue,
     }));
+    if (groups.includes("video")) {
+      for (const extraKey of ["tour_video_thumbnail_url", "tour_video_thumbnail_public_id"]) {
+        if (!payload.some((p) => p.settingKey === extraKey)) {
+          payload.push({
+            settingKey: extraKey,
+            settingValue: values[extraKey] ?? "",
+          });
+        }
+      }
+    }
     startTransition(async () => {
       const res = await saveSiteSettingsBatchAction(payload);
       setBanner({ type: res.ok ? "success" : "error", text: res.message });
@@ -224,6 +268,51 @@ export function SettingsManager({
     if (!draft) return;
     startTransition(async () => {
       const res = await saveStatAction({ id: dbId, ...draft });
+      setBanner({ type: res.ok ? "success" : "error", text: res.message });
+      if (res.ok) router.refresh();
+    });
+  };
+
+  const handleCreateStat = (e: React.FormEvent) => {
+    e.preventDefault();
+    startTransition(async () => {
+      const res = await createStatAction(newStatForm);
+      setBanner({ type: res.ok ? "success" : "error", text: res.message });
+      if (res.ok) {
+        setShowNewStatForm(false);
+        setNewStatForm({
+          statKey: "",
+          value: 0,
+          prefix: "",
+          suffix: "+",
+          label: "",
+          description: "",
+          iconName: "Globe",
+          displayOrder: initialStats.length + 2,
+          isActive: true,
+        });
+        router.refresh();
+      }
+    });
+  };
+
+  const handleDeleteStat = (dbId: number) => {
+    startTransition(async () => {
+      const res = await deleteStatAction(dbId);
+      setBanner({ type: res.ok ? "success" : "error", text: res.message });
+      setConfirmDeleteStatId(null);
+      if (res.ok) router.refresh();
+    });
+  };
+
+  const handleMoveStat = (index: number, dir: -1 | 1) => {
+    const targetIndex = index + dir;
+    if (targetIndex < 0 || targetIndex >= initialStats.length) return;
+    const ids = initialStats.map((s) => s.dbId!).filter(Boolean);
+    const [moved] = ids.splice(index, 1);
+    ids.splice(targetIndex, 0, moved);
+    startTransition(async () => {
+      const res = await reorderStatsAction(ids);
       setBanner({ type: res.ok ? "success" : "error", text: res.message });
       if (res.ok) router.refresh();
     });
@@ -585,14 +674,28 @@ export function SettingsManager({
             </div>
 
             <MediaPicker
+              key={officeForm.id ?? "office-new"}
               label="Office Photograph"
               category="offices"
               value={officeForm.imageUrl}
               altValue={officeForm.imageAlt}
               publicIdValue={officeForm.imagePublicId}
-              onChangeUrl={(url) => setOfficeForm({ ...officeForm, imageUrl: url })}
-              onChangeAlt={(alt) => setOfficeForm({ ...officeForm, imageAlt: alt })}
-              onChangePublicId={(pid) => setOfficeForm({ ...officeForm, imagePublicId: pid })}
+              onChangeUrl={(url) =>
+                setOfficeForm((prev) => ({ ...prev, imageUrl: url }))
+              }
+              onChangeAlt={(alt) =>
+                setOfficeForm((prev) => ({ ...prev, imageAlt: alt }))
+              }
+              onChangePublicId={(pid) =>
+                setOfficeForm((prev) => ({ ...prev, imagePublicId: pid }))
+              }
+              onChangeMedia={({ url, publicId }) =>
+                setOfficeForm((prev) => ({
+                  ...prev,
+                  imageUrl: url,
+                  imagePublicId: publicId,
+                }))
+              }
               assets={mediaAssets}
               required
               idPrefix="office-media"
@@ -624,164 +727,544 @@ export function SettingsManager({
 
       {/* Tab 4: Statistics */}
       {activeTab === "stats" && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {initialStats.map((st) => {
-            const dbId = st.dbId!;
-            const draft = statDrafts[dbId] ?? {
-              value: st.value,
-              suffix: st.suffix ?? "",
-              label: st.label,
-              description: st.description ?? "",
-              displayOrder: st.displayOrder ?? 1,
-              isActive: st.isActive ?? true,
-            };
-            return (
-              <div
-                key={st.id}
-                className="space-y-4 rounded-2xl border border-line bg-white p-5 shadow-xs"
-              >
-                <div className="flex items-center justify-between border-b border-line pb-3">
-                  <div>
-                    <h3 className="!text-base !font-semibold text-navy-deep">{draft.label}</h3>
-                    <p className="text-xs text-muted">Key: {st.id}</p>
-                  </div>
-                  <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => handleSaveStat(dbId)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-navy px-3.5 py-2 text-xs font-semibold text-white hover:bg-navy-deep disabled:opacity-60"
-                  >
-                    <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                    Save
-                  </button>
-                </div>
+        <div className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white p-5 shadow-xs">
+            <div>
+              <h2 className="!text-lg !font-semibold text-navy-deep">
+                Track Record &amp; Site Metrics
+              </h2>
+              <p className="text-xs text-muted">
+                Manage all public statistics displayed in the Hero strip, Track Record section, About, Services, and Universities pages.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowNewStatForm((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-red px-4 py-2 text-sm font-semibold text-white hover:bg-brand-red-dark"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              {showNewStatForm ? "Cancel New Metric" : "Add Metric"}
+            </button>
+          </div>
 
-                <div className="grid grid-cols-3 gap-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-navy-deep">Value</label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={draft.value}
-                      onChange={(e) =>
-                        setStatDrafts({
-                          ...statDrafts,
-                          [dbId]: { ...draft, value: Number(e.target.value) },
-                        })
-                      }
-                      className="w-full rounded-xl border border-line px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-navy-deep">Suffix</label>
-                    <input
-                      type="text"
-                      maxLength={16}
-                      value={draft.suffix}
-                      onChange={(e) =>
-                        setStatDrafts({
-                          ...statDrafts,
-                          [dbId]: { ...draft, suffix: e.target.value },
-                        })
-                      }
-                      className="w-full rounded-xl border border-line px-3 py-2 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-medium text-navy-deep">Order</label>
-                    <input
-                      type="number"
-                      min={1}
-                      value={draft.displayOrder}
-                      onChange={(e) =>
-                        setStatDrafts({
-                          ...statDrafts,
-                          [dbId]: { ...draft, displayOrder: Number(e.target.value) },
-                        })
-                      }
-                      className="w-full rounded-xl border border-line px-3 py-2 text-sm"
-                    />
-                  </div>
-                </div>
-
+          {showNewStatForm && (
+            <form
+              onSubmit={handleCreateStat}
+              className="space-y-4 rounded-2xl border border-navy/30 bg-surface p-6 shadow-xs"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-navy-deep">
-                    Display Label
-                  </label>
-                  <input
-                    type="text"
-                    value={draft.label}
-                    onChange={(e) =>
-                      setStatDrafts({
-                        ...statDrafts,
-                        [dbId]: { ...draft, label: e.target.value },
-                      })
-                    }
-                    className="w-full rounded-xl border border-line px-3 py-2 text-sm"
-                  />
+                  <h3 className="!text-base !font-semibold text-navy-deep">New Metric</h3>
+                  <p className="text-xs text-muted">
+                    Preview:{" "}
+                    <span className="font-semibold text-navy-deep">
+                      {newStatForm.prefix}
+                      {Number(newStatForm.value || 0).toLocaleString("en-IN")}
+                      {newStatForm.suffix} {newStatForm.label || "Metric Label"}
+                    </span>
+                  </p>
                 </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-navy-deep">
-                    Short Description
-                  </label>
-                  <input
-                    type="text"
-                    value={draft.description}
-                    onChange={(e) =>
-                      setStatDrafts({
-                        ...statDrafts,
-                        [dbId]: { ...draft, description: e.target.value },
-                      })
-                    }
-                    className="w-full rounded-xl border border-line px-3 py-2 text-sm"
-                  />
-                </div>
-
-                <label className="flex items-center gap-2 text-xs font-medium text-navy-deep">
-                  <input
-                    type="checkbox"
-                    checked={draft.isActive}
-                    onChange={(e) =>
-                      setStatDrafts({
-                        ...statDrafts,
-                        [dbId]: { ...draft, isActive: e.target.checked },
-                      })
-                    }
-                    className="h-4 w-4 rounded border-line text-navy"
-                  />
-                  Show statistic on website
-                </label>
+                <button
+                  type="submit"
+                  disabled={isPending}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-navy px-4 py-2 text-xs font-semibold text-white hover:bg-navy-deep disabled:opacity-60"
+                >
+                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  Create Metric
+                </button>
               </div>
-            );
-          })}
+
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-navy-deep">Prefix</label>
+                  <input
+                    type="text"
+                    maxLength={16}
+                    placeholder="e.g. +, $"
+                    value={newStatForm.prefix}
+                    onChange={(e) =>
+                      setNewStatForm((prev) => ({ ...prev, prefix: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-navy-deep">
+                    Numeric Value <span className="text-brand-red">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    required
+                    value={newStatForm.value}
+                    onChange={(e) =>
+                      setNewStatForm((prev) => ({ ...prev, value: Number(e.target.value) }))
+                    }
+                    className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-navy-deep">Suffix</label>
+                  <input
+                    type="text"
+                    maxLength={16}
+                    placeholder="e.g. +, %, K"
+                    value={newStatForm.suffix}
+                    onChange={(e) =>
+                      setNewStatForm((prev) => ({ ...prev, suffix: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-navy-deep">Icon</label>
+                  <select
+                    value={newStatForm.iconName}
+                    onChange={(e) =>
+                      setNewStatForm((prev) => ({ ...prev, iconName: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm"
+                  >
+                    <option value="Globe">Globe</option>
+                    <option value="Building2">Building2</option>
+                    <option value="GraduationCap">GraduationCap</option>
+                    <option value="Users">Users</option>
+                    <option value="Award">Award</option>
+                    <option value="Briefcase">Briefcase</option>
+                    <option value="BookOpen">BookOpen</option>
+                    <option value="Compass">Compass</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-navy-deep">Order</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={newStatForm.displayOrder}
+                    onChange={(e) =>
+                      setNewStatForm((prev) => ({
+                        ...prev,
+                        displayOrder: Number(e.target.value),
+                      }))
+                    }
+                    className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-navy-deep">
+                    Display Label <span className="text-brand-red">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Visa Success Rate"
+                    value={newStatForm.label}
+                    onChange={(e) =>
+                      setNewStatForm((prev) => ({ ...prev, label: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-navy-deep">
+                    Metric Key (optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="auto-generated from label"
+                    value={newStatForm.statKey}
+                    onChange={(e) =>
+                      setNewStatForm((prev) => ({ ...prev, statKey: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-navy-deep">
+                    Supporting Description
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Optional subtitle"
+                    value={newStatForm.description}
+                    onChange={(e) =>
+                      setNewStatForm((prev) => ({ ...prev, description: e.target.value }))
+                    }
+                    className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <label className="flex items-center gap-2 text-xs font-medium text-navy-deep">
+                <input
+                  type="checkbox"
+                  checked={newStatForm.isActive}
+                  onChange={(e) =>
+                    setNewStatForm((prev) => ({ ...prev, isActive: e.target.checked }))
+                  }
+                  className="h-4 w-4 rounded border-line text-navy"
+                />
+                Show metric on website
+              </label>
+            </form>
+          )}
+
+          {initialStats.length === 0 ? (
+            <div className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">
+              No metrics configured yet. Click &ldquo;Add Metric&rdquo; above to create one.
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {initialStats.map((st, index) => {
+                const dbId = st.dbId!;
+                const draft = statDrafts[dbId] ?? {
+                  value: st.value,
+                  prefix: st.prefix ?? "",
+                  suffix: st.suffix ?? "",
+                  label: st.label,
+                  description: st.description ?? "",
+                  iconName: st.iconName ?? "Globe",
+                  displayOrder: st.displayOrder ?? 1,
+                  isActive: st.isActive ?? true,
+                };
+                const isConfirmingDelete = confirmDeleteStatId === dbId;
+                return (
+                  <div
+                    key={st.id}
+                    className="space-y-4 rounded-2xl border border-line bg-white p-5 shadow-xs"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2 border-b border-line pb-3">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="!text-base !font-semibold text-navy-deep">
+                            {draft.label || st.label}
+                          </h3>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+                              draft.isActive
+                                ? "bg-emerald-50 text-emerald-700"
+                                : "bg-slate-100 text-slate-600"
+                            }`}
+                          >
+                            {draft.isActive ? "Active" : "Hidden"}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-xs text-muted">
+                          Key: {st.id} &middot; Preview:{" "}
+                          <span className="font-semibold text-navy-deep">
+                            {draft.prefix}
+                            {Number(draft.value || 0).toLocaleString("en-IN")}
+                            {draft.suffix} {draft.label}
+                          </span>
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={isPending || index === 0}
+                          onClick={() => handleMoveStat(index, -1)}
+                          title="Move metric up"
+                          aria-label={`Move ${draft.label} up`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-navy hover:bg-surface disabled:opacity-40"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isPending || index === initialStats.length - 1}
+                          onClick={() => handleMoveStat(index, 1)}
+                          title="Move metric down"
+                          aria-label={`Move ${draft.label} down`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-line text-navy hover:bg-surface disabled:opacity-40"
+                        >
+                          <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isPending}
+                          onClick={() => handleSaveStat(dbId)}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-navy px-3 py-1.5 text-xs font-semibold text-white hover:bg-navy-deep disabled:opacity-60"
+                        >
+                          <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                          Save
+                        </button>
+                        {isConfirmingDelete ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={isPending}
+                              onClick={() => handleDeleteStat(dbId)}
+                              className="rounded-lg bg-brand-red px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-brand-red-dark disabled:opacity-60"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteStatId(null)}
+                              className="rounded-lg border border-line px-2 py-1.5 text-xs text-muted hover:bg-surface"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={isPending}
+                            onClick={() => setConfirmDeleteStatId(dbId)}
+                            title="Delete metric"
+                            aria-label={`Delete ${draft.label}`}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 text-brand-red hover:bg-red-50 disabled:opacity-40"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-navy-deep">Prefix</label>
+                        <input
+                          type="text"
+                          maxLength={16}
+                          placeholder="e.g. +"
+                          value={draft.prefix}
+                          onChange={(e) =>
+                            setStatDrafts((prev) => ({
+                              ...prev,
+                              [dbId]: { ...draft, prefix: e.target.value },
+                            }))
+                          }
+                          className="w-full rounded-xl border border-line px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-navy-deep">Value</label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={draft.value}
+                          onChange={(e) =>
+                            setStatDrafts((prev) => ({
+                              ...prev,
+                              [dbId]: { ...draft, value: Number(e.target.value) },
+                            }))
+                          }
+                          className="w-full rounded-xl border border-line px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-navy-deep">Suffix</label>
+                        <input
+                          type="text"
+                          maxLength={16}
+                          value={draft.suffix}
+                          onChange={(e) =>
+                            setStatDrafts((prev) => ({
+                              ...prev,
+                              [dbId]: { ...draft, suffix: e.target.value },
+                            }))
+                          }
+                          className="w-full rounded-xl border border-line px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-navy-deep">Order</label>
+                        <input
+                          type="number"
+                          min={1}
+                          value={draft.displayOrder}
+                          onChange={(e) =>
+                            setStatDrafts((prev) => ({
+                              ...prev,
+                              [dbId]: { ...draft, displayOrder: Number(e.target.value) },
+                            }))
+                          }
+                          className="w-full rounded-xl border border-line px-3 py-2 text-sm"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-navy-deep">
+                          Display Label
+                        </label>
+                        <input
+                          type="text"
+                          value={draft.label}
+                          onChange={(e) =>
+                            setStatDrafts((prev) => ({
+                              ...prev,
+                              [dbId]: { ...draft, label: e.target.value },
+                            }))
+                          }
+                          className="w-full rounded-xl border border-line px-3 py-2 text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs font-medium text-navy-deep">
+                          Icon
+                        </label>
+                        <select
+                          value={draft.iconName}
+                          onChange={(e) =>
+                            setStatDrafts((prev) => ({
+                              ...prev,
+                              [dbId]: { ...draft, iconName: e.target.value },
+                            }))
+                          }
+                          className="w-full rounded-xl border border-line bg-white px-3 py-2 text-sm"
+                        >
+                          <option value="Globe">Globe</option>
+                          <option value="Building2">Building2</option>
+                          <option value="GraduationCap">GraduationCap</option>
+                          <option value="Users">Users</option>
+                          <option value="Award">Award</option>
+                          <option value="Briefcase">Briefcase</option>
+                          <option value="BookOpen">BookOpen</option>
+                          <option value="Compass">Compass</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="mb-1 block text-xs font-medium text-navy-deep">
+                        Short Description
+                      </label>
+                      <input
+                        type="text"
+                        value={draft.description}
+                        onChange={(e) =>
+                          setStatDrafts((prev) => ({
+                            ...prev,
+                            [dbId]: { ...draft, description: e.target.value },
+                          }))
+                        }
+                        className="w-full rounded-xl border border-line px-3 py-2 text-sm"
+                      />
+                    </div>
+
+                    <label className="flex items-center gap-2 text-xs font-medium text-navy-deep">
+                      <input
+                        type="checkbox"
+                        checked={draft.isActive}
+                        onChange={(e) =>
+                          setStatDrafts((prev) => ({
+                            ...prev,
+                            [dbId]: { ...draft, isActive: e.target.checked },
+                          }))
+                        }
+                        className="h-4 w-4 rounded border-line text-navy"
+                      />
+                      Show statistic on website
+                    </label>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 
       {/* Tab 5: Video, Footer & Disclaimers */}
       {activeTab === "media_footer" && (
-        <div className="rounded-2xl border border-line bg-white p-6 shadow-xs">
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-            <div>
-              <h2 className="!text-lg !font-semibold text-navy-deep">
-                Video, Footer & Intake Disclaimers
-              </h2>
-              <p className="text-xs text-muted">
-                YouTube tour video configuration, intake disclaimer banner, and footer copy.
+        <div className="space-y-6">
+          <div className="rounded-2xl border border-line bg-white p-6 shadow-xs">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+              <div>
+                <h2 className="!text-lg !font-semibold text-navy-deep">
+                  Tour Video &amp; Custom Thumbnail
+                </h2>
+                <p className="text-xs text-muted">
+                  Configure the YouTube tour video and an optional custom preview thumbnail (stored in Cloudinary).
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => handleSaveSettingsGroup(["video", "intake", "footer", "general"])}
+                className="inline-flex items-center gap-2 rounded-xl bg-brand-red px-4 py-2 text-sm font-semibold text-white hover:bg-brand-red-dark disabled:opacity-60"
+              >
+                <Save className="h-4 w-4" aria-hidden="true" />
+                {isPending ? "Saving..." : "Save Video & Footer"}
+              </button>
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-2">
+              {settingsForGroups(["video"])
+                .filter(
+                  (s) =>
+                    s.settingKey !== "tour_video_thumbnail_url" &&
+                    s.settingKey !== "tour_video_thumbnail_public_id",
+                )
+                .map(renderSettingInput)}
+            </div>
+
+            <div className="mt-6 border-t border-line pt-6">
+              <MediaPicker
+                key="tour-video-thumbnail"
+                label="Optional Custom Video Thumbnail"
+                category="pages"
+                value={values.tour_video_thumbnail_url ?? ""}
+                altValue={values.tour_video_title ?? "CANBROAD Tour Video"}
+                publicIdValue={values.tour_video_thumbnail_public_id || null}
+                onChangeUrl={(url) =>
+                  setValues((prev) => ({
+                    ...prev,
+                    tour_video_thumbnail_url: url,
+                  }))
+                }
+                onChangeAlt={() => {}}
+                onChangePublicId={(pid) =>
+                  setValues((prev) => ({
+                    ...prev,
+                    tour_video_thumbnail_public_id: pid ?? "",
+                  }))
+                }
+                onChangeMedia={({ url, publicId }) =>
+                  setValues((prev) => ({
+                    ...prev,
+                    tour_video_thumbnail_url: url,
+                    tour_video_thumbnail_public_id: publicId ?? "",
+                  }))
+                }
+                assets={mediaAssets}
+                idPrefix="tour-video-thumbnail"
+              />
+              <p className="mt-2 text-xs text-muted">
+                Leave empty to use the default CANBROAD branded video preview. Changing or removing the thumbnail never alters the YouTube video ID or URL.
               </p>
             </div>
-            <button
-              type="button"
-              disabled={isPending}
-              onClick={() => handleSaveSettingsGroup(["video", "intake", "footer", "general"])}
-              className="inline-flex items-center gap-2 rounded-xl bg-brand-red px-4 py-2 text-sm font-semibold text-white hover:bg-brand-red-dark disabled:opacity-60"
-            >
-              <Save className="h-4 w-4" aria-hidden="true" />
-              {isPending ? "Saving..." : "Save Media & Footer"}
-            </button>
           </div>
-          <div className="grid gap-5 md:grid-cols-2">
-            {settingsForGroups(["video", "intake", "footer", "general"]).map(renderSettingInput)}
+
+          <div className="rounded-2xl border border-line bg-white p-6 shadow-xs">
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
+              <div>
+                <h2 className="!text-lg !font-semibold text-navy-deep">
+                  Footer &amp; Intake Disclaimers
+                </h2>
+                <p className="text-xs text-muted">
+                  Intake disclaimer banner and footer copy displayed across the public website.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={isPending}
+                onClick={() => handleSaveSettingsGroup(["video", "intake", "footer", "general"])}
+                className="inline-flex items-center gap-2 rounded-xl bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy-deep disabled:opacity-60"
+              >
+                <Save className="h-4 w-4" aria-hidden="true" />
+                {isPending ? "Saving..." : "Save Media & Footer"}
+              </button>
+            </div>
+            <div className="grid gap-5 md:grid-cols-2">
+              {settingsForGroups(["intake", "footer", "general"]).map(renderSettingInput)}
+            </div>
           </div>
         </div>
       )}

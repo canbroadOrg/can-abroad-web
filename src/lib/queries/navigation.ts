@@ -8,21 +8,30 @@ import { getPublicSiteSettings } from "@/lib/queries/settings";
 import { getPrimaryOffice } from "@/lib/queries/offices";
 import type { NavLink, PublicContactBundle, PublicSiteSettings } from "@/types";
 
-export interface PublicShellData {
-  dbAvailable: boolean;
-  mainNav: NavLink[];
-  headerCtas: {
-    secondary: { label: string; href: string };
-    primary: { label: string; href: string };
-  };
-  footerLinks: {
-    explore: { label: string; href: string }[];
-    destinations: { label: string; href: string }[];
-    services: { label: string; href: string }[];
-  };
-  settings: PublicSiteSettings;
-  contact: PublicContactBundle;
-}
+export type PublicShellData =
+  | {
+      dbAvailable: true;
+      mainNav: NavLink[];
+      headerCtas: {
+        secondary: { label: string; href: string };
+        primary: { label: string; href: string };
+      };
+      footerLinks: {
+        explore: { label: string; href: string }[];
+        destinations: { label: string; href: string }[];
+        services: { label: string; href: string }[];
+      };
+      settings: PublicSiteSettings;
+      contact: PublicContactBundle;
+    }
+  | {
+      dbAvailable: false;
+      mainNav: [];
+      headerCtas: null;
+      footerLinks: null;
+      settings: null;
+      contact: null;
+    };
 
 const EXPLORE_LINKS = [
   { label: "Home", href: "/" },
@@ -36,7 +45,7 @@ const EXPLORE_LINKS = [
   { label: "Contact Us", href: "/contact" },
 ];
 
-async function buildNavigationPayloadCached(): Promise<PublicShellData> {
+async function buildNavigationPayloadCached(): Promise<Extract<PublicShellData, { dbAvailable: true }>> {
   "use cache";
   cacheLife("max");
   cacheTag(
@@ -58,9 +67,10 @@ async function buildNavigationPayloadCached(): Promise<PublicShellData> {
     destRes.dbAvailable &&
     svcRes.dbAvailable &&
     settingsRes.dbAvailable &&
+    settingsRes.data !== null &&
     officeRes.dbAvailable;
 
-  if (!dbAvailable) {
+  if (!dbAvailable || !settingsRes.data) {
     throw new Error("Database temporarily unavailable while building public shell navigation.");
   }
 
@@ -152,67 +162,11 @@ export async function getPublicShellData(): Promise<PublicShellData> {
     );
     return {
       dbAvailable: false,
-      mainNav: [
-        { label: "Study Destinations", href: "/destinations" },
-        { label: "Find Your Course", href: "/courses" },
-        { label: "Our Services", href: "/services" },
-        { label: "About Us", href: "/about" },
-        { label: "Contact Us", href: "/contact" },
-      ],
-      headerCtas: {
-        secondary: { label: "Contact Us", href: "/contact" },
-        primary: { label: "Free Counselling", href: "/contact#enquiry" },
-      },
-      footerLinks: {
-        explore: EXPLORE_LINKS,
-        destinations: [],
-        services: [],
-      },
-      settings: {
-        companyName: "CANBROAD",
-        legalName: "Canbroad Consultancy",
-        tagline: "",
-        companyDescription: "",
-        siteUrl: "https://www.canbroadinfo.com",
-        foundedLabel: "",
-        locale: "en_IN",
-        primaryPhoneDisplay: "",
-        primaryPhoneDigits: "",
-        primaryTel: "/contact",
-        secondaryPhoneDisplay: "",
-        secondaryPhoneDigits: "",
-        secondaryTel: "/contact",
-        whatsappDigits: "",
-        whatsappUrl: "/contact",
-        whatsappDefaultMessage: "",
-        email: "",
-        tourVideoYoutubeId: "",
-        tourVideoWatchUrl: "/contact",
-        tourVideoTitle: "",
-        intakeDisclaimer: "",
-        hotlineHeadlinePrefix: "Need assistance?",
-        hotlineHeadlineSuffix: "Database reconnect in progress.",
-        footerAboutText: "CANBROAD Overseas Education Consultancy.",
-        footerCopyrightText: "© CANBROAD. All rights reserved.",
-        footerBottomTagline: "Overseas education consultancy",
-      },
-      contact: {
-        primaryDisplay: "",
-        primaryTel: "/contact",
-        primaryDigits: "",
-        secondaryDisplay: "",
-        secondaryTel: "/contact",
-        secondaryDigits: "",
-        whatsappUrl: "/contact",
-        whatsappDefaultMessage: "",
-        email: "",
-        tourWatchUrl: "/contact",
-        officeName: "Canbroad Consultancy",
-        officeLines: [],
-        officeLocality: "",
-        officeRegion: "",
-        mapsSearchUrl: "/contact",
-      },
+      mainNav: [],
+      headerCtas: null,
+      footerLinks: null,
+      settings: null,
+      contact: null,
     };
   }
 }

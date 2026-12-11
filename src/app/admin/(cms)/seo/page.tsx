@@ -1,16 +1,23 @@
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
+import { loadAdminData } from "@/lib/admin-db-guard";
 import { getAllPageMetadataForAdmin } from "@/lib/queries/pages";
 import { listCombinedMediaAssets } from "@/lib/media-library";
+import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { SeoManager } from "@/components/admin/editors/SeoManager";
 
 async function SeoContent() {
-  await requireAdmin();
-  const [items, mediaAssets] = await Promise.all([
-    getAllPageMetadataForAdmin(),
-    listCombinedMediaAssets(),
-  ]);
+  const res = await loadAdminData(async () => {
+    await requireAdmin();
+    return Promise.all([getAllPageMetadataForAdmin(), listCombinedMediaAssets()]);
+  }, "seo");
+
+  if (!res.ok) {
+    return <AdminDatabaseUnavailable />;
+  }
+
+  const [items, mediaAssets] = res.data;
 
   return (
     <div>

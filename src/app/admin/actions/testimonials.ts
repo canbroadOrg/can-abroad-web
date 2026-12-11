@@ -4,6 +4,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { revalidatePath } from "next/cache";
 import { requireAdminAction } from "@/lib/auth";
 import { execute, query, withTransaction } from "@/lib/db";
+import { cleanupReplacedMediaAsset } from "@/lib/media-cleanup";
 import { resolvePublicIdForImageUrl } from "@/lib/queries/media";
 import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
@@ -60,6 +61,19 @@ export async function saveTestimonialAction(input: {
       if (dup.length > 0 && Number(dup[0].id) !== input.id) {
         return { ok: false, message: `Slug "${slug}" is already used.` };
       }
+
+      interface PrevMediaRow extends RowDataPacket {
+        photo_url: string;
+        photo_public_id: string | null;
+      }
+      const prevRows = await query<PrevMediaRow[]>(
+        "SELECT photo_url, photo_public_id FROM testimonials WHERE id = ? LIMIT 1",
+        [input.id],
+      );
+      if (prevRows.length === 0) {
+        return { ok: false, message: "Testimonial record not found." };
+      }
+
       await execute(
         `UPDATE testimonials
          SET slug = ?, student_name = ?, quote = ?, destination_label = ?, university_label = ?,
@@ -80,6 +94,14 @@ export async function saveTestimonialAction(input: {
           input.id,
         ],
       );
+
+      await cleanupReplacedMediaAsset({
+        oldUrl: prevRows[0].photo_url,
+        oldPublicId: prevRows[0].photo_public_id,
+        newUrl: photoUrl,
+        newPublicId: photoPublicId,
+        contextLabel: `testimonials#${input.id}`,
+      });
 
       invalidatePublicCaches([CACHE_TAGS.testimonials], ["/", "/success-stories"]);
       revalidatePath("/admin/testimonials");
@@ -154,7 +176,25 @@ export async function deleteTestimonialAction(id: number): Promise<ActionResult>
     const tId = parsePositiveInt(id);
     if (!tId) return { ok: false, message: "Invalid testimonial ID." };
 
+    interface PrevMediaRow extends RowDataPacket {
+      photo_url: string;
+      photo_public_id: string | null;
+    }
+    const prevRows = await query<PrevMediaRow[]>(
+      "SELECT photo_url, photo_public_id FROM testimonials WHERE id = ? LIMIT 1",
+      [tId],
+    );
+
     await execute("DELETE FROM testimonials WHERE id = ?", [tId]);
+
+    if (prevRows.length > 0) {
+      await cleanupReplacedMediaAsset({
+        oldUrl: prevRows[0].photo_url,
+        oldPublicId: prevRows[0].photo_public_id,
+        contextLabel: `testimonials#${tId} (deleted)`,
+      });
+    }
+
     invalidatePublicCaches([CACHE_TAGS.testimonials], ["/", "/success-stories"]);
     revalidatePath("/admin/testimonials");
     return { ok: true, message: "Testimonial deleted." };

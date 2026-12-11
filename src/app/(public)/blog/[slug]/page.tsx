@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowRight, Info, Phone } from "lucide-react";
 import { buildWhatsappLink } from "@/lib/contact";
-import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { SafeMarkdownContent } from "@/lib/markdown";
 import { buildMetadata } from "@/lib/metadata";
 import {
@@ -15,6 +15,7 @@ import {
 } from "@/lib/queries/blogs";
 import { getActiveDestinations } from "@/lib/queries/destinations";
 import { getPublicShellData } from "@/lib/queries/navigation";
+import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
 import { WhatsAppIcon } from "@/components/ui/icons";
@@ -31,8 +32,21 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return {
+      title: "Service Temporarily Unavailable",
+      robots: { index: false, follow: false },
+    };
+  }
   const { slug } = await params;
-  const { data: post } = await getPublishedBlogPostBySlug(slug);
+  const { data: post, dbAvailable } = await getPublishedBlogPostBySlug(slug);
+  if (!dbAvailable) {
+    return {
+      title: "Service Temporarily Unavailable",
+      robots: { index: false, follow: false },
+    };
+  }
   if (!post) return {};
   return buildMetadata({
     title: post.seoTitle || post.title,
@@ -48,6 +62,17 @@ async function BlogDetailContent({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return (
+      <section className="section-pad bg-white pt-36">
+        <div className="container">
+          <DatabaseUnavailableNotice />
+        </div>
+      </section>
+    );
+  }
+
   const { slug } = await params;
   const [postRes, allPostsRes, destRes, shell] = await Promise.all([
     getPublishedBlogPostBySlug(slug),
@@ -56,7 +81,7 @@ async function BlogDetailContent({
     getPublicShellData(),
   ]);
 
-  if (!postRes.dbAvailable) {
+  if (!postRes.dbAvailable || !allPostsRes.dbAvailable || !destRes.dbAvailable || !shell.dbAvailable) {
     return (
       <section className="section-pad bg-white pt-36">
         <div className="container">
@@ -173,15 +198,17 @@ async function BlogDetailContent({
             <aside className="space-y-6 lg:col-span-4 lg:sticky lg:top-28 lg:self-start">
               <div className="rounded-3xl border border-line bg-surface p-6 shadow-card">
                 <div className="flex items-center gap-4">
-                  <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white p-2 shadow-xs">
-                    <Image
-                      src={getOptimizedImageSrc(MEDIA_DEFAULTS.logo, "logo")}
-                      alt={settings.companyName}
-                      width={472}
-                      height={375}
-                      className="h-9 w-auto"
-                    />
-                  </div>
+                  {settings.logoUrl && (
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white p-2 shadow-xs">
+                      <Image
+                        src={getOptimizedImageSrc(settings.logoUrl, "logo")}
+                        alt={settings.companyName}
+                        width={472}
+                        height={375}
+                        className="h-9 w-auto"
+                      />
+                    </div>
+                  )}
                   <div>
                     <p className="font-medium text-navy-deep">{settings.legalName}</p>
                     <p className="text-sm text-muted">Study Abroad Advisory</p>
@@ -189,7 +216,7 @@ async function BlogDetailContent({
                 </div>
 
                 <p className="mt-4 border-t border-line pt-4 text-sm text-body">
-                  Have questions about this topic? Speak directly with our Calicut counselling team.
+                  Have questions about this topic? Speak directly with our counselling team.
                 </p>
 
                 <div className="mt-5 space-y-2.5">

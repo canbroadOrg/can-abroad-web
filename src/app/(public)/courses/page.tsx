@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { BookOpen, Briefcase, Compass, Cpu, FlaskConical, Palette, Phone } from "lucide-react";
 import { buildRouteMetadataFromDb, getActivePageSections } from "@/lib/queries/pages";
-import { MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
+import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { getPublicShellData } from "@/lib/queries/navigation";
 import {
   getActiveCourses,
@@ -14,6 +14,7 @@ import { getActiveIntakes } from "@/lib/queries/intakes";
 import { getServiceBySlug } from "@/lib/queries/services";
 import { CourseExplorer } from "@/components/sections/CourseExplorer";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
+import { CardGrid } from "@/components/ui/CardGrid";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
 import { PageBanner } from "@/components/ui/PageBanner";
 import { Reveal } from "@/components/ui/Reveal";
@@ -21,11 +22,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { VideoFacade } from "@/components/ui/VideoFacade";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return buildRouteMetadataFromDb(
-    "/courses",
-    "Find Your Course",
-    "Explore undergraduate and postgraduate study areas with CANBROAD's academic advisors across 8 destinations and 500+ partner universities.",
-  );
+  return buildRouteMetadataFromDb("/courses");
 }
 
 const areaIcons = {
@@ -57,6 +54,17 @@ function Lines({ text }: { text: string }) {
 }
 
 export default async function CoursesPage() {
+  const dbLive = await requireLiveDatabaseForRequest();
+  if (!dbLive) {
+    return (
+      <section className="section-pad bg-white pt-36">
+        <div className="container">
+          <DatabaseUnavailableNotice />
+        </div>
+      </section>
+    );
+  }
+
   const [
     shell,
     sectionsRes,
@@ -77,7 +85,16 @@ export default async function CoursesPage() {
     getServiceBySlug("course-advice"),
   ]);
 
-  if (!shell.dbAvailable || !areasRes.dbAvailable || !destRes.dbAvailable) {
+  if (
+    !shell.dbAvailable ||
+    !sectionsRes.dbAvailable ||
+    !areasRes.dbAvailable ||
+    !levelsRes.dbAvailable ||
+    !destRes.dbAvailable ||
+    !intakesRes.dbAvailable ||
+    !coursesRes.dbAvailable ||
+    !courseAdviceRes.dbAvailable
+  ) {
     return (
       <section className="section-pad bg-white pt-36">
         <div className="container">
@@ -110,10 +127,14 @@ export default async function CoursesPage() {
           "Explore UG and PG study pathways with CANBROAD's experienced academic advisors."
         }
         crumbs={[{ label: "Find Your Course" }]}
-        image={{
-          src: banner?.imageUrl ?? MEDIA_DEFAULTS.courseAdvice,
-          alt: banner?.imageAlt ?? "Course guidance illustration",
-        }}
+        image={
+          banner?.imageUrl
+            ? {
+                src: banner.imageUrl,
+                alt: banner.imageAlt ?? "",
+              }
+            : undefined
+        }
       />
 
       {/* Confused CTA box + Study Areas overview */}
@@ -147,11 +168,14 @@ export default async function CoursesPage() {
                 </div>
               </div>
 
-              <VideoFacade
-                youtubeId={settings.tourVideoYoutubeId}
-                title={settings.tourVideoTitle || "Take a Tour with CANBROAD"}
-                watchUrl={settings.tourVideoWatchUrl}
-              />
+              {settings.tourVideoYoutubeId && (
+                <VideoFacade
+                  youtubeId={settings.tourVideoYoutubeId}
+                  title={settings.tourVideoTitle || "Take a Tour"}
+                  watchUrl={settings.tourVideoWatchUrl}
+                  thumbnailUrl={settings.tourVideoThumbnailUrl || undefined}
+                />
+              )}
             </div>
           )}
 
@@ -159,7 +183,7 @@ export default async function CoursesPage() {
             <h2 className="border-b-2 border-navy/15 pb-5 !text-3xl !font-light md:!text-4xl">
               Supported <span className="font-accent font-bold">Study Areas</span>
             </h2>
-            <div className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
+            <CardGrid columns={5} gap="sm" className="mt-10">
               {studyAreas.map((area, i) => {
                 const Icon =
                   areaIcons[(area.iconName ?? area.slug) as keyof typeof areaIcons] ?? Compass;
@@ -175,7 +199,7 @@ export default async function CoursesPage() {
                   </Reveal>
                 );
               })}
-            </div>
+            </CardGrid>
           </div>
         </div>
       </section>

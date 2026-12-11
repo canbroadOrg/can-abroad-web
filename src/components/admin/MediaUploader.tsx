@@ -14,34 +14,18 @@ import {
 } from "lucide-react";
 import {
   ALLOWED_MEDIA_MIME_TYPES,
-  detectImageFormatFromBytes,
-  expectedFormatFromExtension,
-  expectedFormatFromMime,
   formatBytes,
-  isAllowedFilenameExtension,
-  isAllowedMimeType,
-  MAX_MEDIA_DIMENSION_PX,
-  MAX_MEDIA_FILE_BYTES,
   MEDIA_CATEGORIES,
   MEDIA_CATEGORY_LABELS,
   type MediaCategory,
 } from "@/lib/media-constants";
+import {
+  uploadInspectedMediaFile,
+  validateAndInspectMediaFile,
+  type UploadedMediaAsset,
+} from "@/lib/media-upload-client";
 
-export interface UploadedMediaAsset {
-  id: number;
-  cloudinaryPublicId: string;
-  secureUrl: string;
-  originalFilename: string;
-  resourceType: string;
-  format: string;
-  width: number | null;
-  height: number | null;
-  bytes: number;
-  folder: string;
-  category: MediaCategory;
-  altText: string | null;
-  createdAt: string;
-}
+export type { UploadedMediaAsset };
 
 type ItemStatus = "ready" | "authorizing" | "uploading" | "verifying" | "success" | "error";
 
@@ -70,102 +54,7 @@ export interface MediaUploaderProps {
   idPrefix?: string;
 }
 
-function bytesToBase64(bytes: Uint8Array): string {
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 1) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary);
-}
 
-function readImageDimensions(objectUrl: string): Promise<{ width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const img = new window.Image();
-    img.onload = () => {
-      resolve({ width: img.naturalWidth, height: img.naturalHeight });
-    };
-    img.onerror = () => {
-      reject(new Error("Could not decode image dimensions. File may be corrupted."));
-    };
-    img.src = objectUrl;
-  });
-}
-
-async function validateAndInspectFile(file: File): Promise<
-  | {
-      ok: true;
-      previewUrl: string;
-      width: number;
-      height: number;
-      headerBase64: string;
-    }
-  | { ok: false; message: string }
-> {
-  if (!isAllowedFilenameExtension(file.name)) {
-    return {
-      ok: false,
-      message: `"${file.name}": Unsupported file format. Allowed formats: JPEG, PNG, WebP, AVIF.`,
-    };
-  }
-
-  const mime = (file.type || "").trim().toLowerCase();
-  if (!mime || !isAllowedMimeType(mime)) {
-    return {
-      ok: false,
-      message: `"${file.name}": Unsupported MIME type (${mime || "unknown"}). Only JPEG, PNG, WebP, and AVIF are allowed.`,
-    };
-  }
-
-  if (file.size <= 0 || file.size > MAX_MEDIA_FILE_BYTES) {
-    return {
-      ok: false,
-      message: `"${file.name}" is ${formatBytes(file.size)}. Maximum allowed image size is ${formatBytes(MAX_MEDIA_FILE_BYTES)}.`,
-    };
-  }
-
-  const sliceBuffer = await file.slice(0, 64).arrayBuffer();
-  const headerBytes = new Uint8Array(sliceBuffer);
-  const detected = detectImageFormatFromBytes(headerBytes);
-  const extFmt = expectedFormatFromExtension(file.name);
-  const mimeFmt = expectedFormatFromMime(mime);
-
-  if (!detected || detected !== extFmt || detected !== mimeFmt) {
-    return {
-      ok: false,
-      message: `"${file.name}": File content signature does not match ${extFmt?.toUpperCase() ?? "allowed image"}. Rejected for security.`,
-    };
-  }
-
-  const previewUrl = URL.createObjectURL(file);
-  try {
-    const { width, height } = await readImageDimensions(previewUrl);
-    if (width <= 0 || height <= 0) {
-      URL.revokeObjectURL(previewUrl);
-      return { ok: false, message: `"${file.name}": Image dimensions could not be verified.` };
-    }
-    if (width > MAX_MEDIA_DIMENSION_PX || height > MAX_MEDIA_DIMENSION_PX) {
-      URL.revokeObjectURL(previewUrl);
-      return {
-        ok: false,
-        message: `"${file.name}" is ${width}×${height} px. Maximum allowed dimensions are ${MAX_MEDIA_DIMENSION_PX}×${MAX_MEDIA_DIMENSION_PX} px.`,
-      };
-    }
-
-    return {
-      ok: true,
-      previewUrl,
-      width,
-      height,
-      headerBase64: bytesToBase64(headerBytes),
-    };
-  } catch (err) {
-    URL.revokeObjectURL(previewUrl);
-    return {
-      ok: false,
-      message: err instanceof Error ? err.message : `"${file.name}": Invalid image file.`,
-    };
-  }
-}
 
 export function MediaUploader({
   category = "general",
@@ -247,16 +136,16 @@ export function MediaUploader({
       const errors: string[] = [];
 
       for (const file of listToProcess) {
-        const res = await validateAndInspectFile(file);
+        const res = await validateAndInspectMediaFile(file);
         if (res.ok) {
-          activePreviewsRef.current.add(res.previewUrl);
+          activePreviewsRef.current.add(res.data.previewUrl);
           accepted.push({
             localId: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
             file,
-            previewUrl: res.previewUrl,
-            width: res.width,
-            height: res.height,
-            headerBase64: res.headerBase64,
+            previewUrl: res.data.previewUrl,
+            width: res.data.width,
+            height: res.data.height,
+            headerBase64: res.data.headerBase64,
             status: "ready",
             progress: 0,
           });
@@ -294,138 +183,24 @@ export function MediaUploader({
   const uploadSingleItem = useCallback(
     async (item: QueuedUploadItem): Promise<UploadedMediaAsset | null> => {
       try {
-        updateItem(item.localId, {
-          status: "authorizing",
-          progress: 8,
-          errorMessage: undefined,
+        const asset = await uploadInspectedMediaFile({
+          file: item.file,
+          category: selectedCategory,
+          width: item.width,
+          height: item.height,
+          headerBase64: item.headerBase64,
+          onPhase: (phase, progress) => {
+            updateItem(item.localId, { status: phase, progress, errorMessage: undefined });
+          },
         });
-
-        const signRes = await fetch("/api/admin/media/sign", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            category: selectedCategory,
-            filename: item.file.name,
-            mimeType: item.file.type,
-            fileSize: item.file.size,
-            width: item.width,
-            height: item.height,
-            headerBase64: item.headerBase64,
-          }),
-        });
-
-        const signJson = (await signRes.json().catch(() => null)) as {
-          ok?: boolean;
-          message?: string;
-          uploadParams?: {
-            uploadUrl: string;
-            apiKey: string;
-            signature: string;
-            timestamp: number;
-            folder: string;
-            publicId: string;
-            allowedFormats: string;
-            overwrite: string;
-          };
-        } | null;
-
-        if (!signRes.ok || !signJson?.ok || !signJson.uploadParams) {
-          throw new Error(signJson?.message || "Server rejected upload authorization.");
-        }
-
-        const params = signJson.uploadParams;
-        updateItem(item.localId, { status: "uploading", progress: 15 });
-
-        const cloudinaryResponse = await new Promise<{
-          public_id: string;
-          version: number | string;
-          signature: string;
-          secure_url: string;
-        }>((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.open("POST", params.uploadUrl, true);
-
-          xhr.upload.onprogress = (ev) => {
-            if (ev.lengthComputable && ev.total > 0) {
-              const pct = Math.min(90, Math.max(18, Math.round((ev.loaded / ev.total) * 75) + 15));
-              updateItem(item.localId, { progress: pct });
-            }
-          };
-
-          xhr.onload = () => {
-            let parsed: Record<string, unknown> | null = null;
-            try {
-              parsed = JSON.parse(xhr.responseText) as Record<string, unknown>;
-            } catch {
-              parsed = null;
-            }
-            if (xhr.status >= 200 && xhr.status < 300 && parsed && typeof parsed.public_id === "string") {
-              resolve({
-                public_id: parsed.public_id,
-                version: (parsed.version as number | string) ?? "",
-                signature: String(parsed.signature ?? ""),
-                secure_url: String(parsed.secure_url ?? ""),
-              });
-            } else {
-              const cloudErr =
-                parsed &&
-                typeof parsed.error === "object" &&
-                parsed.error !== null &&
-                "message" in parsed.error
-                  ? String((parsed.error as { message: unknown }).message)
-                  : `Cloudinary upload failed (HTTP ${xhr.status}).`;
-              reject(new Error(cloudErr));
-            }
-          };
-
-          xhr.onerror = () => {
-            reject(new Error("Network error while uploading image to Cloudinary."));
-          };
-
-          const formData = new FormData();
-          formData.append("file", item.file);
-          formData.append("api_key", params.apiKey);
-          formData.append("timestamp", String(params.timestamp));
-          formData.append("signature", params.signature);
-          formData.append("folder", params.folder);
-          formData.append("public_id", params.publicId);
-          formData.append("allowed_formats", params.allowedFormats);
-          formData.append("overwrite", params.overwrite);
-
-          xhr.send(formData);
-        });
-
-        updateItem(item.localId, { status: "verifying", progress: 95 });
-
-        const completeRes = await fetch("/api/admin/media/complete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            publicId: cloudinaryResponse.public_id,
-            version: cloudinaryResponse.version,
-            signature: cloudinaryResponse.signature,
-            category: selectedCategory,
-            originalFilename: item.file.name,
-          }),
-        });
-
-        const completeJson = (await completeRes.json().catch(() => null)) as {
-          ok?: boolean;
-          message?: string;
-          asset?: UploadedMediaAsset;
-        } | null;
-
-        if (!completeRes.ok || !completeJson?.ok || !completeJson.asset) {
-          throw new Error(completeJson?.message || "Server could not verify uploaded image.");
-        }
 
         updateItem(item.localId, {
           status: "success",
           progress: 100,
-          uploadedAsset: completeJson.asset,
+          uploadedAsset: asset,
         });
 
-        return completeJson.asset;
+        return asset;
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Upload failed.";
         updateItem(item.localId, {

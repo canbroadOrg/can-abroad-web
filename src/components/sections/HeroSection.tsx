@@ -3,7 +3,7 @@ import { Phone } from "lucide-react";
 import { ButtonAnchor } from "@/components/ui/Button";
 import { Highlight } from "@/components/ui/SectionHeading";
 import { HeroFlightPath } from "@/components/sections/HeroFlightPath";
-import { getOptimizedImageSrc, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import type {
   Destination,
   PageSectionRecord,
@@ -21,9 +21,6 @@ interface HeroSectionProps {
   settings: PublicSiteSettings;
   contact: PublicContactBundle;
 }
-
-const LEGACY_OPAQUE_HERO_IMAGE = MEDIA_DEFAULTS.heroStudentLegacy;
-const CUTOUT_HERO_IMAGE = MEDIA_DEFAULTS.heroStudentCutout;
 
 const PRIMARY_HEXAGON_PATH =
   "M 349.54,122.89 Q 376.87,149.28 367.68,186.15 L 341.55,290.95 Q 332.36,327.82 295.83,338.29 L 192.01,368.06 Q 155.49,378.53 128.15,352.14 L 50.46,277.11 Q 23.13,250.72 32.32,213.85 L 58.45,109.05 Q 67.64,72.18 104.17,61.71 L 207.99,31.94 Q 244.51,21.47 271.85,47.86 Z";
@@ -88,13 +85,9 @@ export function HeroSection({
   settings,
   contact,
 }: HeroSectionProps) {
-  const admissions = statsMap.admissions ?? { value: 700, suffix: "+", label: "Admissions" };
-  const universities = statsMap.universities ?? {
-    value: 500,
-    suffix: "+",
-    label: "Partner Universities",
-  };
-  const countries = statsMap.countries ?? { value: 8, suffix: "", label: "Countries" };
+  const admissions = statsMap.admissions;
+  const universities = statsMap.universities;
+  const countries = statsMap.countries;
 
   const tickerItems = [
     ...destinations.map((d) => ({ text: d.name, kind: "destination" as const })),
@@ -102,26 +95,16 @@ export function HeroSection({
   ];
 
   const eyebrow = section?.eyebrow ?? settings.tagline;
-  const headingBefore = section?.headingBefore ?? "Your Global Education\nJourney Starts";
-  const headingHighlight = section?.headingHighlight ?? "Here.";
-  const body =
-    section?.body ??
-    "Since April 2021, CANBROAD has supported ambitious students with course advice, counselling, university applications, visa assistance and accommodation across 8 study destinations.";
+  const headingBefore = section?.headingBefore ?? "";
+  const headingHighlight = section?.headingHighlight ?? "";
+  const body = section?.body ?? settings.companyDescription;
 
-  // Swap legacy studio-white JPEG path to transparent cutout while honoring any custom CMS upload
-  const rawHeroImageUrl = section?.imageUrl?.trim();
-  const heroImageUrl =
-    !rawHeroImageUrl || rawHeroImageUrl === LEGACY_OPAQUE_HERO_IMAGE
-      ? CUTOUT_HERO_IMAGE
-      : rawHeroImageUrl;
-  const heroImageAlt =
-    section?.imageAlt ?? "Smiling international student holding a passport and boarding pass";
+  const heroImageUrl = section?.imageUrl?.trim() || "";
+  const heroImageAlt = section?.imageAlt ?? "";
 
   const extra = section?.extraJson ?? {};
   const quickStatsSuffix =
-    typeof extra.quickStatsSuffix === "string"
-      ? extra.quickStatsSuffix
-      : "Trusted Guidance Across";
+    typeof extra.quickStatsSuffix === "string" ? extra.quickStatsSuffix : "";
   const hotlineButtonLabel =
     typeof extra.hotlineButtonLabel === "string" ? extra.hotlineButtonLabel : "Direct Hotline";
 
@@ -143,31 +126,37 @@ export function HeroSection({
               {eyebrow}
             </p>
             <h1 className="!font-light !text-white [text-wrap:balance]">
-              <Lines text={headingBefore} />{" "}
-              <Highlight
-                className="!font-bold !text-white"
-                barClassName="bg-brand-red !-bottom-0.5 md:!bottom-0 !h-2 lg:!h-3.5 !rounded-[2px]"
-              >
-                {headingHighlight}
-              </Highlight>
+              {headingBefore && <Lines text={headingBefore} />}{" "}
+              {headingHighlight && (
+                <Highlight
+                  className="!font-bold !text-white"
+                  barClassName="bg-brand-red !-bottom-0.5 md:!bottom-0 !h-2 lg:!h-3.5 !rounded-[2px]"
+                >
+                  {headingHighlight}
+                </Highlight>
+              )}
             </h1>
-            <p className="mt-4 max-w-xl text-[0.95rem] leading-relaxed text-white/85 sm:mt-5 sm:text-base md:text-lg">
-              {body}
-            </p>
+            {body && (
+              <p className="mt-4 max-w-xl text-[0.95rem] leading-relaxed text-white/85 sm:mt-5 sm:text-base md:text-lg">
+                {body}
+              </p>
+            )}
           </div>
 
           <div className="relative flex min-w-0 justify-center self-end pt-3 md:justify-end md:pt-8">
             <div className="relative w-[210px] min-[375px]:w-[235px] sm:w-[270px] md:w-[265px] lg:w-[325px] xl:w-[375px] 2xl:w-[400px]">
               <HeroGeometricBackdrop />
-              <Image
-                src={getOptimizedImageSrc(heroImageUrl, "hero")}
-                alt={heroImageAlt}
-                width={701}
-                height={1081}
-                preload
-                sizes="(min-width: 1536px) 400px, (min-width: 1280px) 375px, (min-width: 1024px) 325px, (min-width: 768px) 265px, 240px"
-                className="relative z-10 block h-auto w-full object-contain object-bottom"
-              />
+              {heroImageUrl && (
+                <Image
+                  src={getOptimizedImageSrc(heroImageUrl, "hero")}
+                  alt={heroImageAlt}
+                  width={701}
+                  height={1081}
+                  preload
+                  sizes="(min-width: 1536px) 400px, (min-width: 1280px) 375px, (min-width: 1024px) 325px, (min-width: 768px) 265px, 240px"
+                  className="relative z-10 block h-auto w-full object-contain object-bottom"
+                />
+              )}
             </div>
           </div>
         </div>
@@ -177,33 +166,46 @@ export function HeroSection({
       <div className="container">
         <div className="flex flex-col items-center justify-between gap-4 py-5 md:flex-row">
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-center text-base font-light text-navy-deep sm:gap-x-4 sm:text-lg md:justify-start md:text-left md:text-2xl">
-            <span className="inline-flex items-baseline gap-1.5">
-              <strong className="font-accent font-semibold italic text-navy">
-                {admissions.value}
-                {admissions.suffix}
-              </strong>
-              <span>{admissions.label}</span>
-            </span>
-            <span aria-hidden="true" className="hidden text-muted md:inline">
-              |
-            </span>
-            <span className="inline-flex items-baseline gap-1.5">
-              <strong className="font-accent font-semibold italic text-navy">
-                {universities.value}
-                {universities.suffix}
-              </strong>
-              <span>{universities.label}</span>
-            </span>
-            <span aria-hidden="true" className="hidden text-muted md:inline">
-              |
-            </span>
-            <span>
-              {quickStatsSuffix}{" "}
-              <strong className="font-accent font-semibold italic text-navy">
-                {countries.value}
-                {countries.suffix} {countries.label}
-              </strong>
-            </span>
+            {admissions && (
+              <span className="inline-flex items-baseline gap-1.5">
+                <strong className="font-accent font-semibold italic text-navy">
+                  {admissions.prefix ?? ""}
+                  {admissions.value}
+                  {admissions.suffix}
+                </strong>
+                <span>{admissions.label}</span>
+              </span>
+            )}
+            {admissions && universities && (
+              <span aria-hidden="true" className="hidden text-muted md:inline">
+                |
+              </span>
+            )}
+            {universities && (
+              <span className="inline-flex items-baseline gap-1.5">
+                <strong className="font-accent font-semibold italic text-navy">
+                  {universities.prefix ?? ""}
+                  {universities.value}
+                  {universities.suffix}
+                </strong>
+                <span>{universities.label}</span>
+              </span>
+            )}
+            {universities && countries && (
+              <span aria-hidden="true" className="hidden text-muted md:inline">
+                |
+              </span>
+            )}
+            {countries && (
+              <span>
+                {quickStatsSuffix ? `${quickStatsSuffix} ` : ""}
+                <strong className="font-accent font-semibold italic text-navy">
+                  {countries.prefix ?? ""}
+                  {countries.value}
+                  {countries.suffix} {countries.label}
+                </strong>
+              </span>
+            )}
           </div>
 
           <ButtonAnchor

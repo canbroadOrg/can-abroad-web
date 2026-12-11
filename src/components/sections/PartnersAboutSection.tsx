@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/Button";
+import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { Reveal } from "@/components/ui/Reveal";
 import { SnapCarousel } from "@/components/ui/SnapCarousel";
-import { getOptimizedImageSrc, isCloudinaryUrl, MEDIA_DEFAULTS } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc, isCloudinaryUrl } from "@/lib/cloudinary-url";
 import type { Destination, PageSectionRecord, PartnerUniversity, PublicSiteSettings, Stat } from "@/types";
 import { Highlight } from "@/components/ui/SectionHeading";
 
@@ -52,15 +53,17 @@ function SplitCard({
 }: SplitCardProps) {
   return (
     <article className="grid h-52 grid-cols-2 overflow-hidden rounded-2xl bg-navy-deep text-white shadow-card sm:h-56 md:h-60">
-      <div className="relative bg-soft">
-        <Image
-          src={getOptimizedImageSrc(imageSrc, "card")}
-          alt={imageAlt}
-          fill
-          unoptimized={isCloudinaryUrl(imageSrc)}
-          sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 45vw"
-          className="object-cover"
-        />
+      <div className="relative bg-navy-ink">
+        {imageSrc ? (
+          <Image
+            src={getOptimizedImageSrc(imageSrc, "card")}
+            alt={imageAlt}
+            fill
+            unoptimized={isCloudinaryUrl(imageSrc)}
+            sizes="(min-width: 1024px) 22vw, (min-width: 640px) 45vw, 45vw"
+            className="object-cover"
+          />
+        ) : null}
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-navy-ink/80 via-navy-ink/15 to-transparent"
@@ -122,7 +125,7 @@ export function PartnersAboutSection({
   const eyebrow = section?.eyebrow ?? "About CANBROAD";
   const viewAllLabel = section?.ctaSecondaryLabel ?? "View All";
   const viewAllHref = section?.ctaSecondaryHref ?? "/universities";
-  const fallbackImage = section?.imageUrl ?? MEDIA_DEFAULTS.universityCampus;
+  const fallbackImage = section?.imageUrl ?? "";
   const fallbackAlt = section?.imageAlt ?? "University campus";
 
   const destinationBySlug = new Map(destinations.map((d) => [d.slug, d]));
@@ -145,6 +148,7 @@ export function PartnersAboutSection({
                 <>
                   {" "}
                   <span className="font-medium text-navy-deep">
+                    {universitiesStat.prefix ?? ""}
                     {universitiesStat.value}
                     {universitiesStat.suffix} {universitiesStat.label}
                   </span>
@@ -155,45 +159,39 @@ export function PartnersAboutSection({
         </Reveal>
 
         <Reveal delay={120} className="mt-10 md:mt-14">
-          <SnapCarousel
-            label={hasUniversities ? "Partner universities" : "Study destinations"}
-            itemClassName={slideClass}
-            surface="light"
-            viewAll={
-              <ButtonLink href={viewAllHref} variant="primary" size="md">
-                {viewAllLabel}
-              </ButtonLink>
-            }
-          >
-            {hasUniversities
-              ? universities.map((uni) => {
-                  const dest = destinationBySlug.get(uni.destinationSlug ?? "");
-                  return (
-                    <SplitCard
-                      key={uni.slug ?? uni.name}
-                      imageSrc={dest?.image.src ?? fallbackImage}
-                      imageAlt={dest ? `${dest.name} – ${dest.image.alt}` : fallbackAlt}
-                      overlayTitle={uni.name}
-                      logo={uni.logo ? { src: uni.logo.src, alt: uni.logo.alt } : undefined}
-                      initials={initialsOf(uni.name)}
-                      metaLines={[uni.city, uni.country].filter((v): v is string => Boolean(v))}
-                      boldLine={uni.name}
-                    />
-                  );
-                })
-              : destinations.map((dest) => (
+          {hasUniversities ? (
+            <SnapCarousel
+              label="Partner universities"
+              itemClassName={slideClass}
+              surface="light"
+              viewAll={
+                <ButtonLink href={viewAllHref} variant="primary" size="md">
+                  {viewAllLabel}
+                </ButtonLink>
+              }
+            >
+              {universities.map((uni) => {
+                const dest = destinationBySlug.get(uni.destinationSlug ?? "");
+                return (
                   <SplitCard
-                    key={dest.slug}
-                    imageSrc={dest.image.src}
-                    imageAlt={dest.image.alt}
-                    overlayTitle={dest.name}
-                    initials={initialsOf(dest.name) || dest.name.slice(0, 2).toUpperCase()}
-                    metaLines={["Study destination"]}
-                    boldLine={dest.name}
-                    action={{ href: `/destinations/${dest.slug}`, label: dest.ctaLabel || "Explore" }}
+                    key={uni.slug ?? uni.name}
+                    imageSrc={dest?.image.src ?? fallbackImage}
+                    imageAlt={dest ? `${dest.name} – ${dest.image.alt}` : fallbackAlt}
+                    overlayTitle={uni.name}
+                    logo={uni.logo ? { src: uni.logo.src, alt: uni.logo.alt } : undefined}
+                    initials={initialsOf(uni.name)}
+                    metaLines={[uni.city, uni.country].filter((v): v is string => Boolean(v))}
+                    boldLine={uni.name}
                   />
-                ))}
-          </SnapCarousel>
+                );
+              })}
+            </SnapCarousel>
+          ) : (
+            <EmptyStateNotice
+              title="No Partner Universities Listed"
+              description="Partner university profiles will appear here once published in the CMS."
+            />
+          )}
         </Reveal>
       </div>
     </section>

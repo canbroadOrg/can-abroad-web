@@ -304,6 +304,7 @@ export function DestinationDetailEditor({
         </div>
 
         <MediaPicker
+          key={`dest-detail-${destination.id}`}
           label="Hero & Card Image"
           category="destinations"
           value={destForm.imageUrl}
@@ -323,6 +324,10 @@ export function DestinationDetailEditor({
           onChangePublicId={(pid) => {
             setDirty(true);
             setDestForm((p) => ({ ...p, imagePublicId: pid }));
+          }}
+          onChangeMedia={({ url, publicId }) => {
+            setDirty(true);
+            setDestForm((p) => ({ ...p, imageUrl: url, imagePublicId: publicId }));
           }}
         />
 
