@@ -9,22 +9,23 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
     "cloudinary": "^2.11.0",
     "lucide-react": "^1.88.0",
     "mysql2": "^3.26.4",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "server-only": "^0.0.1"
-  },
-  "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.0",
+    "server-only": "^0.0.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
+  },
+  "devDependencies": {
+    "eslint": "^9",
+    "eslint-config-next": "16.5.0"
   }
 }
