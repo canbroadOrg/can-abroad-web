@@ -1,11 +1,11 @@
 import { connection, NextResponse, type NextRequest } from "next/server";
 import { parsePositiveInt } from "@/lib/admin-validation";
 import { AdminAuthError, getRequestClientInfo, requireAdminAction } from "@/lib/auth";
+import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import { destroyCloudinaryResource, getCloudinaryConfigStatus } from "@/lib/cloudinary";
 import { checkMediaRateLimit } from "@/lib/media-rate-limit";
 import {
   deleteMediaAssetById,
-  findMediaAssetReferences,
   getMediaAssetById,
 } from "@/lib/queries/media";
 
@@ -94,11 +94,8 @@ export async function DELETE(
       );
     }
 
-    // Re-check all database content tables before allowing deletion.
-    const references = await findMediaAssetReferences({
-      secureUrl: asset.secureUrl,
-      publicId: asset.cloudinaryPublicId,
-    });
+    // getMediaAssetById already loads asset.references across all CMS tables.
+    const references = asset.references;
 
     if (references.length > 0) {
       const refSummary = references
@@ -150,6 +147,7 @@ export async function DELETE(
     }
 
     await deleteMediaAssetById(asset.id);
+    invalidatePublicCaches([CACHE_TAGS.media], ["/admin/media"], "route");
 
     return NextResponse.json(
       {

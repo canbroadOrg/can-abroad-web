@@ -12,8 +12,29 @@ interface RevealProps {
   as?: ElementType;
 }
 
+let sharedObserver: IntersectionObserver | null = null;
+let observedCount = 0;
+
+function getSharedRevealObserver(): IntersectionObserver | null {
+  if (typeof IntersectionObserver === "undefined") return null;
+  if (!sharedObserver) {
+    sharedObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            sharedObserver?.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
+    );
+  }
+  return sharedObserver;
+}
+
 /**
- * Scroll-triggered entrance animation using a single lightweight IntersectionObserver per element.
+ * Scroll-triggered entrance animation sharing a single IntersectionObserver across the page.
  * Honors prefers-reduced-motion via CSS (see globals.css).
  */
 export function Reveal({ children, className, delay = 0, direction = "up", as: Tag = "div" }: RevealProps) {
@@ -22,23 +43,21 @@ export function Reveal({ children, className, delay = 0, direction = "up", as: T
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (typeof IntersectionObserver === "undefined") {
+    const observer = getSharedRevealObserver();
+    if (!observer) {
       el.classList.add("is-visible");
       return;
     }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
-        }
-      },
-      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
-    );
+    observedCount += 1;
     observer.observe(el);
-    return () => observer.disconnect();
+    return () => {
+      observer.unobserve(el);
+      observedCount = Math.max(0, observedCount - 1);
+      if (observedCount === 0 && sharedObserver) {
+        sharedObserver.disconnect();
+        sharedObserver = null;
+      }
+    };
   }, []);
 
   return (

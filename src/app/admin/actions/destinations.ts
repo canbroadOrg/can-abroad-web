@@ -151,6 +151,11 @@ export async function saveDestinationAction(input: {
         ],
       );
       revalidatePath("/admin/destinations");
+    revalidatePath("/admin/intakes");
+    revalidatePath("/admin/universities");
+    revalidatePath("/admin/courses");
+    revalidatePath("/admin/events");
+    revalidatePath("/admin/enquiries");
       revalidatePath(`/admin/destinations/${input.id}`);
 
       return { ok: true, message: `Destination "${name}" saved.`, data: { id: input.id, slug } };
@@ -195,6 +200,11 @@ export async function saveDestinationAction(input: {
       ["/", "/destinations", "/courses", "/universities", "/sitemap.xml", `/destinations/${slug}`],
     );
     revalidatePath("/admin/destinations");
+    revalidatePath("/admin/intakes");
+    revalidatePath("/admin/universities");
+    revalidatePath("/admin/courses");
+    revalidatePath("/admin/events");
+    revalidatePath("/admin/enquiries");
 
     return { ok: true, message: `Destination "${name}" created.`, data: { id: newId, slug } };
   } catch (err) {
@@ -236,6 +246,11 @@ export async function toggleDestinationActiveAction(id: number): Promise<ActionR
       ["/", "/destinations", "/courses", "/universities", "/intakes", `/destinations/${rows[0].slug}`],
     );
     revalidatePath("/admin/destinations");
+    revalidatePath("/admin/intakes");
+    revalidatePath("/admin/universities");
+    revalidatePath("/admin/courses");
+    revalidatePath("/admin/events");
+    revalidatePath("/admin/enquiries");
     return {
       ok: true,
       message: nextActive ? "Destination activated." : "Destination deactivated.",
@@ -292,6 +307,11 @@ export async function deleteDestinationAction(id: number): Promise<ActionResult>
       ["/", "/destinations", "/courses", "/universities", "/intakes", "/sitemap.xml"],
     );
     revalidatePath("/admin/destinations");
+    revalidatePath("/admin/intakes");
+    revalidatePath("/admin/universities");
+    revalidatePath("/admin/courses");
+    revalidatePath("/admin/events");
+    revalidatePath("/admin/enquiries");
     return { ok: true, message: `Destination "${rows[0].name}" deleted.` };
   } catch (err) {
     return {
@@ -344,6 +364,11 @@ export async function moveDestinationOrderAction(
       ["/", "/destinations", "/courses", "/universities"],
     );
     revalidatePath("/admin/destinations");
+    revalidatePath("/admin/intakes");
+    revalidatePath("/admin/universities");
+    revalidatePath("/admin/courses");
+    revalidatePath("/admin/events");
+    revalidatePath("/admin/enquiries");
     return { ok: true, message: "Destination display order updated." };
   } catch (err) {
     return {

@@ -3,8 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
+import { AdminClientCacheProvider } from "@/components/admin/AdminClientCache";
 import {
   Award,
   BookOpen,
@@ -46,6 +47,37 @@ interface NavGroup {
   }[];
 }
 
+const STATIC_NAV_GROUPS: NavGroup[] = [
+  {
+    label: "Core Content",
+    items: [
+      { label: "Destinations", href: "/admin/destinations", icon: Globe },
+      { label: "Services", href: "/admin/services", icon: Briefcase },
+      { label: "Intakes", href: "/admin/intakes", icon: Calendar },
+      { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },
+      { label: "Accepted Students", href: "/admin/accepted-students", icon: Award },
+      { label: "Blog Posts", href: "/admin/blogs", icon: BookOpen },
+    ],
+  },
+  {
+    label: "Education Directory",
+    items: [
+      { label: "Universities", href: "/admin/universities", icon: Building2 },
+      { label: "Courses & Taxonomy", href: "/admin/courses", icon: GraduationCap },
+      { label: "Events", href: "/admin/events", icon: CalendarDays },
+    ],
+  },
+  {
+    label: "Pages & Configuration",
+    items: [
+      { label: "Media Library", href: "/admin/media", icon: ImageIcon },
+      { label: "Page Content", href: "/admin/pages", icon: FileEdit },
+      { label: "SEO Metadata", href: "/admin/seo", icon: SearchCode },
+      { label: "Site Settings", href: "/admin/settings", icon: Settings },
+    ],
+  },
+];
+
 export function AdminShell({
   admin,
   newEnquiriesCount,
@@ -67,48 +99,24 @@ export function AdminShell({
     };
   }, [mobileOpen]);
 
-  const navGroups: NavGroup[] = [
-    {
-      label: "Overview",
-      items: [
-        { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
-        {
-          label: "Student Enquiries",
-          href: "/admin/enquiries",
-          icon: Inbox,
-          badge: newEnquiriesCount > 0 ? newEnquiriesCount : undefined,
-        },
-      ],
-    },
-    {
-      label: "Core Content",
-      items: [
-        { label: "Destinations", href: "/admin/destinations", icon: Globe },
-        { label: "Services", href: "/admin/services", icon: Briefcase },
-        { label: "Intakes", href: "/admin/intakes", icon: Calendar },
-        { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },
-        { label: "Accepted Students", href: "/admin/accepted-students", icon: Award },
-        { label: "Blog Posts", href: "/admin/blogs", icon: BookOpen },
-      ],
-    },
-    {
-      label: "Education Directory",
-      items: [
-        { label: "Universities", href: "/admin/universities", icon: Building2 },
-        { label: "Courses & Taxonomy", href: "/admin/courses", icon: GraduationCap },
-        { label: "Events", href: "/admin/events", icon: CalendarDays },
-      ],
-    },
-    {
-      label: "Pages & Configuration",
-      items: [
-        { label: "Media Library", href: "/admin/media", icon: ImageIcon },
-        { label: "Page Content", href: "/admin/pages", icon: FileEdit },
-        { label: "SEO Metadata", href: "/admin/seo", icon: SearchCode },
-        { label: "Site Settings", href: "/admin/settings", icon: Settings },
-      ],
-    },
-  ];
+  const navGroups = useMemo<NavGroup[]>(
+    () => [
+      {
+        label: "Overview",
+        items: [
+          { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
+          {
+            label: "Student Enquiries",
+            href: "/admin/enquiries",
+            icon: Inbox,
+            badge: newEnquiriesCount > 0 ? newEnquiriesCount : undefined,
+          },
+        ],
+      },
+      ...STATIC_NAV_GROUPS,
+    ],
+    [newEnquiriesCount],
+  );
 
   const isActive = (href: string) => {
     if (href === "/admin") return pathname === "/admin";
@@ -128,27 +136,30 @@ export function AdminShell({
 
   const sidebarContent = (
     <div className="flex h-full flex-col bg-navy-deep text-white">
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-        <Link href="/admin" className="flex items-center gap-3" onClick={() => setMobileOpen(false)}>
+      <div className="relative flex items-center justify-center border-b border-white/10 px-5 py-4">
+        <Link
+          href="/admin"
+          aria-label="CANBROAD Admin Dashboard"
+          className="flex items-center justify-center"
+          onClick={() => setMobileOpen(false)}
+        >
           {logoWhiteUrl ? (
             <Image
               src={getOptimizedImageSrc(logoWhiteUrl, "logo")}
               alt="CANBROAD"
               width={757}
               height={603}
-              className="h-9 w-auto"
+              className="h-11 w-auto"
             />
-          ) : null}
-          <div>
-            <p className="text-sm font-semibold tracking-wide text-white">CANBROAD</p>
-            <p className="text-[11px] text-white/65">CMS Console</p>
-          </div>
+          ) : (
+            <span className="text-sm font-semibold tracking-wide text-white">CANBROAD</span>
+          )}
         </Link>
         <button
           type="button"
           onClick={() => setMobileOpen(false)}
           aria-label="Close sidebar"
-          className="rounded-lg p-1.5 text-white/80 hover:bg-white/10 lg:hidden"
+          className="absolute right-4 rounded-lg p-1.5 text-white/80 hover:bg-white/10 lg:hidden"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -271,8 +282,8 @@ export function AdminShell({
           </Link>
         </header>
 
-        <main className="admin-scrollbar min-w-0 flex-1 p-4 sm:p-6 lg:overflow-y-auto lg:p-8">
-          {children}
+        <main className="admin-scrollbar min-w-0 flex-1 px-4 pb-4 sm:px-6 sm:pb-6 lg:overflow-y-auto lg:px-8 lg:pb-8">
+          <AdminClientCacheProvider>{children}</AdminClientCacheProvider>
         </main>
       </div>
     </div>

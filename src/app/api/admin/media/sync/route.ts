@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { AdminAuthError, getRequestClientInfo, requireAdminAction } from "@/lib/auth";
+import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
   getCloudinaryConfigStatus,
   listCloudinaryResourcesInCanbroad,
@@ -40,6 +41,7 @@ export async function POST() {
 
     const resources = await listCloudinaryResourcesInCanbroad(500);
     const syncedCount = await syncCloudinaryResourcesToDb(resources, admin.adminId);
+    invalidatePublicCaches([CACHE_TAGS.media], ["/admin/media"], "route");
 
     return NextResponse.json(
       {

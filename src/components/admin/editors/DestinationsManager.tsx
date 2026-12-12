@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -114,19 +114,23 @@ export function DestinationsManager({ initialItems, mediaAssets }: DestinationsM
     setFormOpen(true);
   };
 
-  const filtered = initialItems.filter((d) => {
-    if (statusFilter === "active" && !d.isActive) return false;
-    if (statusFilter === "inactive" && d.isActive) return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      return (
-        d.name.toLowerCase().includes(q) ||
-        d.slug.toLowerCase().includes(q) ||
-        d.facts.capital.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  const filtered = useMemo(
+    () =>
+      initialItems.filter((d) => {
+        if (statusFilter === "active" && !d.isActive) return false;
+        if (statusFilter === "inactive" && d.isActive) return false;
+        if (search.trim()) {
+          const q = search.trim().toLowerCase();
+          return (
+            d.name.toLowerCase().includes(q) ||
+            d.slug.toLowerCase().includes(q) ||
+            d.facts.capital.toLowerCase().includes(q)
+          );
+        }
+        return true;
+      }),
+    [initialItems, search, statusFilter],
+  );
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();

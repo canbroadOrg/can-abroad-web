@@ -2,7 +2,7 @@ import "server-only";
 
 import fs from "node:fs/promises";
 import path from "node:path";
-import { listMediaAssetsForAdmin } from "@/lib/queries/media";
+import { listMediaAssetsForPicker } from "@/lib/queries/media";
 
 export interface MediaAssetItem {
   url: string;
@@ -59,12 +59,12 @@ export async function listLocalMediaAssets(): Promise<MediaAssetItem[]> {
  * for the CMS MediaPicker across all admin editors.
  */
 export async function listCombinedMediaAssets(): Promise<MediaAssetItem[]> {
-  const [localAssets, cloudinaryResult] = await Promise.all([
+  const [localAssets, cloudinaryItemsRaw] = await Promise.all([
     listLocalMediaAssets(),
-    listMediaAssetsForAdmin({ sort: "newest", page: 1, pageSize: 100 }),
+    listMediaAssetsForPicker(100),
   ]);
 
-  const cloudinaryItems: MediaAssetItem[] = cloudinaryResult.items.map((item) => ({
+  const cloudinaryItems: MediaAssetItem[] = cloudinaryItemsRaw.map((item) => ({
     url: item.secureUrl,
     category: item.category,
     filename: item.originalFilename,
@@ -77,7 +77,6 @@ export async function listCombinedMediaAssets(): Promise<MediaAssetItem[]> {
     bytes: item.bytes,
     folder: item.folder,
     createdAt: item.createdAt,
-    usageCount: item.usageCount,
   }));
 
   return [...cloudinaryItems, ...localAssets];

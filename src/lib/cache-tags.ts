@@ -16,6 +16,7 @@ export const CACHE_TAGS = {
   courses: "canbroad:courses",
   events: "canbroad:events",
   navigation: "canbroad:navigation",
+  media: "canbroad:media",
 } as const;
 
 export function destinationTag(slug: string): string {
@@ -61,6 +62,11 @@ export function invalidatePublicCaches(
 
   for (const p of uniquePaths) {
     revalidatePath(p);
+  }
+
+  // Keep the admin dashboard summary fresh after any CMS mutation without polling on tab switches.
+  if (mode === "action") {
+    revalidatePath("/admin");
   }
 }
 

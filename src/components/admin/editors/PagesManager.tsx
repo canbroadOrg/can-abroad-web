@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -21,6 +21,8 @@ import {
   togglePageSectionActiveAction,
 } from "@/app/admin/actions/pages";
 import { MediaPicker } from "@/components/admin/MediaPicker";
+import { useAdminClientCache } from "@/components/admin/AdminClientCache";
+import { AdminListRowsSkeleton } from "@/components/admin/AdminSkeletons";
 import {
   StatusBanner,
   useUnsavedChangesWarning,
@@ -279,11 +281,19 @@ export function PagesManager({
   mediaAssets,
 }: PagesManagerProps) {
   const router = useRouter();
+  const adminCache = useAdminClientCache();
   const [isPending, startTransition] = useTransition();
+  const [activePageKey, setActivePageKey] = useState(selectedPageKey);
+  const [activeSections, setActiveSections] = useState<PageSectionRecord[]>(sections);
+  const [loadingPage, setLoadingPage] = useState(false);
   const [banner, setBanner] = useState<AdminBannerMessage | null>(null);
   const [editingSection, setEditingSection] = useState<PageSectionRecord | null>(null);
   const [formState, setFormState] = useState<FormState | null>(null);
   const [initialSerialized, setInitialSerialized] = useState<string>("");
+
+  useEffect(() => {
+    adminCache?.seedPageSections(selectedPageKey, sections);
+  }, [adminCache, sections, selectedPageKey]);
 
   const isDirty = useMemo(() => {
     if (!editingSection || !formState) return false;
@@ -292,15 +302,55 @@ export function PagesManager({
 
   useUnsavedChangesWarning(isDirty);
 
-  const selectedPageMeta = pages.find((p) => p.pageKey === selectedPageKey);
+  const selectedPageMeta = pages.find((p) => p.pageKey === activePageKey);
+
+  const refreshActivePageSections = async (pageKey: string) => {
+    adminCache?.invalidatePageSections(pageKey);
+    if (adminCache) {
+      const fresh = await adminCache.fetchPageSections(pageKey, { force: true });
+      setActiveSections(fresh);
+    }
+    router.refresh();
+  };
 
   const handleSelectPage = (nextKey: string) => {
-    if (nextKey === selectedPageKey) return;
+    if (nextKey === activePageKey) return;
     if (isDirty && !window.confirm("You have unsaved section edits. Discard changes and switch page?")) {
       return;
     }
     setEditingSection(null);
     setFormState(null);
+    setActivePageKey(nextKey);
+
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", `/admin/pages?page=${encodeURIComponent(nextKey)}`);
+    }
+
+    const cached = adminCache?.getPageSections(nextKey);
+    if (cached) {
+      setActiveSections(cached);
+      return;
+    }
+
+    if (adminCache) {
+      setLoadingPage(true);
+      void adminCache
+        .fetchPageSections(nextKey)
+        .then((nextSections) => {
+          setActiveSections(nextSections);
+        })
+        .catch((err) => {
+          setBanner({
+            type: "error",
+            text: err instanceof Error ? err.message : "Failed to load page sections.",
+          });
+        })
+        .finally(() => {
+          setLoadingPage(false);
+        });
+      return;
+    }
+
     router.push(`/admin/pages?page=${encodeURIComponent(nextKey)}`);
   };
 
@@ -365,7 +415,7 @@ export function PagesManager({
       if (res.ok) {
         setEditingSection(null);
         setFormState(null);
-        router.refresh();
+        await refreshActivePageSections(activePageKey);
       }
     });
   };
@@ -408,7 +458,7 @@ export function PagesManager({
 
         <div className="flex flex-wrap gap-2">
           {pages.map((p) => {
-            const active = p.pageKey === selectedPageKey;
+            const active = p.pageKey === activePageKey;
             return (
               <button
                 key={p.pageKey}
@@ -429,12 +479,14 @@ export function PagesManager({
 
       {/* Sections List */}
       <div className="space-y-3">
-        {sections.length === 0 ? (
+        {loadingPage ? (
+          <AdminListRowsSkeleton rows={5} />
+        ) : activeSections.length === 0 ? (
           <div className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">
             No editable sections configured for this page yet.
           </div>
         ) : (
-          sections.map((sec, idx) => {
+          activeSections.map((sec, idx) => {
             const headlinePreview = [
               sec.headingBefore,
               sec.headingHighlight,
@@ -480,9 +532,9 @@ export function PagesManager({
                     disabled={isPending || idx === 0}
                     onClick={() =>
                       startTransition(async () => {
-                        const res = await movePageSectionOrderAction(selectedPageKey, sec.id, "up");
+                        const res = await movePageSectionOrderAction(activePageKey, sec.id, "up");
                         setBanner({ type: res.ok ? "success" : "error", text: res.message });
-                        if (res.ok) router.refresh();
+                        if (res.ok) await refreshActivePageSections(activePageKey);
                       })
                     }
                     aria-label={`Move ${sec.sectionLabel} up`}
@@ -492,16 +544,16 @@ export function PagesManager({
                   </button>
                   <button
                     type="button"
-                    disabled={isPending || idx === sections.length - 1}
+                    disabled={isPending || idx === activeSections.length - 1}
                     onClick={() =>
                       startTransition(async () => {
                         const res = await movePageSectionOrderAction(
-                          selectedPageKey,
+                          activePageKey,
                           sec.id,
                           "down",
                         );
                         setBanner({ type: res.ok ? "success" : "error", text: res.message });
-                        if (res.ok) router.refresh();
+                        if (res.ok) await refreshActivePageSections(activePageKey);
                       })
                     }
                     aria-label={`Move ${sec.sectionLabel} down`}
@@ -516,7 +568,7 @@ export function PagesManager({
                       startTransition(async () => {
                         const res = await togglePageSectionActiveAction(sec.id);
                         setBanner({ type: res.ok ? "success" : "error", text: res.message });
-                        if (res.ok) router.refresh();
+                        if (res.ok) await refreshActivePageSections(activePageKey);
                       })
                     }
                     title={sec.isActive ? "Hide section" : "Show section"}

@@ -5,6 +5,7 @@ import { getAllDestinationsForAdmin } from "@/lib/queries/destinations";
 import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminListSkeleton } from "@/components/admin/AdminSkeletons";
 import { DestinationsManager } from "@/components/admin/editors/DestinationsManager";
 
 async function DestinationsContent() {
@@ -19,6 +20,10 @@ async function DestinationsContent() {
 
   const [items, mediaAssets] = res.data;
 
+  return <DestinationsManager initialItems={items} mediaAssets={mediaAssets} />;
+}
+
+export default function AdminDestinationsPage() {
   return (
     <div>
       <AdminPageHeader
@@ -26,21 +31,9 @@ async function DestinationsContent() {
         description="Manage study countries, facts, SEO, display order, and open the guide editor for full article sections."
         crumbs={[{ label: "Destinations" }]}
       />
-      <DestinationsManager initialItems={items} mediaAssets={mediaAssets} />
+      <Suspense fallback={<AdminListSkeleton rows={6} />}>
+        <DestinationsContent />
+      </Suspense>
     </div>
-  );
-}
-
-export default function AdminDestinationsPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-          Loading destinations...
-        </div>
-      }
-    >
-      <DestinationsContent />
-    </Suspense>
   );
 }

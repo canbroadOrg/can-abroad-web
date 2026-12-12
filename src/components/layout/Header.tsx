@@ -57,16 +57,28 @@ export function Header({
   const whatsappHref = buildWhatsappLink(contact.whatsappUrl, contact.whatsappDefaultMessage);
 
   useEffect(() => {
-    const onScroll = () => {
+    let raf = 0;
+    const updateScrollState = () => {
+      raf = 0;
       const y = window.scrollY;
-      setScrolled(y > 24);
-      if (y > 400 && y > lastY.current + 6) setHidden(true);
-      else if (y < lastY.current - 6 || y <= 400) setHidden(false);
+      const nextScrolled = y > 24;
+      setScrolled((prev) => (prev === nextScrolled ? prev : nextScrolled));
+      if (y > 400 && y > lastY.current + 6) {
+        setHidden((prev) => (prev ? prev : true));
+      } else if (y < lastY.current - 6 || y <= 400) {
+        setHidden((prev) => (prev ? false : prev));
+      }
       lastY.current = y;
     };
-    onScroll();
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(updateScrollState);
+    };
+    updateScrollState();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, []);
 
   // Body scroll lock + focus management for the mobile drawer

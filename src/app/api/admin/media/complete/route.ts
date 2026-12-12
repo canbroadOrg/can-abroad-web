@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { AdminAuthError, getRequestClientInfo, requireAdminAction } from "@/lib/auth";
+import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
   destroyCloudinaryResource,
   fetchCloudinaryResource,
@@ -155,6 +156,8 @@ export async function POST(request: NextRequest) {
       altText,
       uploadedByAdminId: admin.adminId,
     });
+
+    invalidatePublicCaches([CACHE_TAGS.media], ["/admin/media"], "route");
 
     return NextResponse.json(
       { ok: true, asset },

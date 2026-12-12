@@ -7,6 +7,7 @@ import {
 import { listLocalMediaAssets } from "@/lib/media-library";
 import {
   listMediaAssetsForAdmin,
+  listMediaAssetsForPicker,
   syncCloudinaryResourcesToDb,
 } from "@/lib/queries/media";
 
@@ -27,6 +28,7 @@ export async function GET(request: NextRequest) {
     const pageSize = Math.min(100, Math.max(1, Number(searchParams.get("pageSize") ?? 24) || 24));
     const includeLocal = searchParams.get("includeLocal") === "1";
     const shouldSync = searchParams.get("sync") === "1";
+    const forPicker = searchParams.get("forPicker") === "1";
 
     const cloudinaryStatus = getCloudinaryConfigStatus();
     let syncWarning: string | null = null;
@@ -42,7 +44,15 @@ export async function GET(request: NextRequest) {
     }
 
     const [mediaResult, localAssets] = await Promise.all([
-      listMediaAssetsForAdmin({ search, category, sort, page, pageSize }),
+      forPicker
+        ? listMediaAssetsForPicker(pageSize).then((items) => ({
+            items,
+            total: items.length,
+            page: 1,
+            pageSize,
+            totalPages: 1,
+          }))
+        : listMediaAssetsForAdmin({ search, category, sort, page, pageSize }),
       includeLocal ? listLocalMediaAssets() : Promise.resolve(undefined),
     ]);
 

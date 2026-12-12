@@ -19,6 +19,7 @@ import { loadAdminData } from "@/lib/admin-db-guard";
 import { getDashboardStatsForAdmin } from "@/lib/queries/enquiries";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminDashboardSkeleton } from "@/components/admin/AdminSkeletons";
 
 const STATUS_BADGE: Record<string, string> = {
   new: "bg-brand-red/10 text-brand-red-dark border-brand-red/20",
@@ -280,8 +281,31 @@ export default function AdminDashboardPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-          Loading dashboard metrics...
+        <div>
+          <AdminPageHeader
+            title="Dashboard"
+            description="Live overview of CANBROAD database content, student enquiries, and recent updates."
+            crumbs={[{ label: "Dashboard" }]}
+            actions={
+              <div className="flex flex-wrap gap-2">
+                <Link
+                  href="/admin/pages"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2 text-sm font-medium text-navy-deep hover:bg-surface"
+                >
+                  <FileEdit className="h-4 w-4 text-navy" aria-hidden="true" />
+                  Edit Page Content
+                </Link>
+                <Link
+                  href="/admin/enquiries"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy-deep"
+                >
+                  <Inbox className="h-4 w-4" aria-hidden="true" />
+                  Manage Enquiries
+                </Link>
+              </div>
+            }
+          />
+          <AdminDashboardSkeleton />
         </div>
       }
     >

@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS `admin_users` (
   `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `email` VARCHAR(191) NOT NULL,
   `full_name` VARCHAR(150) NOT NULL,
-  `role` VARCHAR(50) NOT NULL DEFAULT 'admin',
+  `role` VARCHAR(50) NOT NULL DEFAULT 'super_admin',
   `password_hash` VARCHAR(255) NOT NULL,
   `password_salt` VARCHAR(128) NOT NULL,
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,

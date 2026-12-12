@@ -20,6 +20,7 @@ import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
 import { WhatsAppIcon } from "@/components/ui/icons";
 import { PageBanner } from "@/components/ui/PageBanner";
+import { DetailPageSkeleton } from "@/components/ui/PublicSkeletons";
 
 export async function generateStaticParams() {
   const slugs = await getPublishedBlogSlugs();
@@ -271,7 +272,7 @@ export default function BlogDetailPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-[60vh] bg-white" />}>
+    <Suspense fallback={<DetailPageSkeleton />}>
       <BlogDetailContent params={props.params} />
     </Suspense>
   );

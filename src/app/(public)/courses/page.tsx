@@ -17,6 +17,7 @@ import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
 import { CardGrid } from "@/components/ui/CardGrid";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
 import { PageBanner } from "@/components/ui/PageBanner";
+import { CourseExplorerSkeleton } from "@/components/ui/PublicSkeletons";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { VideoFacade } from "@/components/ui/VideoFacade";
@@ -220,13 +221,7 @@ export default async function CoursesPage() {
             />
           </Reveal>
 
-          <Suspense
-            fallback={
-              <div className="mt-10 rounded-3xl border border-line bg-surface p-8 text-muted">
-                Loading course guidance filters...
-              </div>
-            }
-          >
+          <Suspense fallback={<CourseExplorerSkeleton />}>
             <CourseExplorer
               destinations={destinations}
               studyAreas={studyAreas}

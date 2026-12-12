@@ -40,7 +40,8 @@ export function SnapCarousel({
   const measure = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
-    setCanOverflow(track.scrollWidth > track.clientWidth + 4);
+    const nextOverflow = track.scrollWidth > track.clientWidth + 4;
+    setCanOverflow((prev) => (prev === nextOverflow ? prev : nextOverflow));
   }, []);
 
   useEffect(() => {

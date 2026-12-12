@@ -7,6 +7,7 @@ import { getAllStatsForAdmin } from "@/lib/queries/statistics";
 import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminSettingsSkeleton } from "@/components/admin/AdminSkeletons";
 import { SettingsManager } from "@/components/admin/editors/SettingsManager";
 
 async function SettingsContent() {
@@ -27,32 +28,26 @@ async function SettingsContent() {
   const [settings, offices, stats, mediaAssets] = res.data;
 
   return (
+    <SettingsManager
+      initialSettings={settings}
+      initialOffices={offices}
+      initialStats={stats}
+      mediaAssets={mediaAssets}
+    />
+  );
+}
+
+export default function AdminSettingsPage() {
+  return (
     <div>
       <AdminPageHeader
         title="Site Settings"
         description="Manage company identity, contact phone numbers, WhatsApp, email, office locations, track-record statistics, video, and footer copy."
         crumbs={[{ label: "Site Settings" }]}
       />
-      <SettingsManager
-        initialSettings={settings}
-        initialOffices={offices}
-        initialStats={stats}
-        mediaAssets={mediaAssets}
-      />
+      <Suspense fallback={<AdminSettingsSkeleton />}>
+        <SettingsContent />
+      </Suspense>
     </div>
-  );
-}
-
-export default function AdminSettingsPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-          Loading site settings...
-        </div>
-      }
-    >
-      <SettingsContent />
-    </Suspense>
   );
 }

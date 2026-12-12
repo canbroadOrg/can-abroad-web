@@ -9,6 +9,7 @@ import { getIntakeByDestinationIdForAdmin } from "@/lib/queries/intakes";
 import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminDetailEditorSkeleton } from "@/components/admin/AdminSkeletons";
 import { DestinationDetailEditor } from "@/components/admin/editors/DestinationDetailEditor";
 
 async function DestinationDetailContent({
@@ -89,8 +90,22 @@ export default function AdminDestinationDetailPage({
   return (
     <Suspense
       fallback={
-        <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-          Loading destination guide editor...
+        <div>
+          <AdminPageHeader
+            title="Destination Guide Editor"
+            description="Manage country overview, facts, intake details, and ordered guide sections."
+            crumbs={[{ label: "Destinations", href: "/admin/destinations" }, { label: "Guide Editor" }]}
+            actions={
+              <Link
+                href="/admin/destinations"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3.5 py-2 text-sm font-medium text-body hover:bg-surface"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                All Destinations
+              </Link>
+            }
+          />
+          <AdminDetailEditorSkeleton />
         </div>
       }
     >

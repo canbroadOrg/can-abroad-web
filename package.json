@@ -6,14 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "db:test": "node scripts/db-test.mjs",
-    "db:migrate": "node scripts/db-migrate.mjs",
-    "db:migrate:status": "node scripts/db-migrate.mjs --status",
-    "db:seed": "node scripts/db-seed.mjs",
-    "db:create-admin": "node scripts/db-create-admin.mjs",
-    "media:migrate": "node scripts/media-migrate.mjs",
-    "media:verify": "node scripts/media-migrate.mjs --verify-only"
+    "lint": "eslint"
   },
   "dependencies": {
     "cloudinary": "^2.11.0",

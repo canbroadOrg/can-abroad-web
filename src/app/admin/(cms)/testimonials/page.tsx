@@ -5,6 +5,7 @@ import { getAllTestimonialsForAdmin } from "@/lib/queries/testimonials";
 import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminListSkeleton } from "@/components/admin/AdminSkeletons";
 import { TestimonialsManager } from "@/components/admin/editors/TestimonialsManager";
 
 async function TestimonialsContent() {
@@ -19,6 +20,10 @@ async function TestimonialsContent() {
 
   const [items, mediaAssets] = res.data;
 
+  return <TestimonialsManager initialItems={items} mediaAssets={mediaAssets} />;
+}
+
+export default function AdminTestimonialsPage() {
   return (
     <div>
       <AdminPageHeader
@@ -26,21 +31,9 @@ async function TestimonialsContent() {
         description="Manage verified student reviews, portrait framing, and display ordering."
         crumbs={[{ label: "Testimonials" }]}
       />
-      <TestimonialsManager initialItems={items} mediaAssets={mediaAssets} />
+      <Suspense fallback={<AdminListSkeleton rows={5} />}>
+        <TestimonialsContent />
+      </Suspense>
     </div>
-  );
-}
-
-export default function AdminTestimonialsPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-          Loading testimonials...
-        </div>
-      }
-    >
-      <TestimonialsContent />
-    </Suspense>
   );
 }

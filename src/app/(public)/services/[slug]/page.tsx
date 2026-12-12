@@ -19,6 +19,7 @@ import { EnquiryForm } from "@/components/forms/EnquiryForm";
 import { ButtonAnchor } from "@/components/ui/Button";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
 import { PageBanner } from "@/components/ui/PageBanner";
+import { DetailPageSkeleton } from "@/components/ui/PublicSkeletons";
 
 export async function generateStaticParams() {
   const slugs = await getActiveServiceSlugs();
@@ -224,7 +225,7 @@ export default function ServiceDetailPage(props: {
   params: Promise<{ slug: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-[60vh] bg-white" />}>
+    <Suspense fallback={<DetailPageSkeleton />}>
       <ServiceDetailContent params={props.params} />
     </Suspense>
   );

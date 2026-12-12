@@ -5,6 +5,7 @@ import { getAllPageMetadataForAdmin } from "@/lib/queries/pages";
 import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminListSkeleton } from "@/components/admin/AdminSkeletons";
 import { SeoManager } from "@/components/admin/editors/SeoManager";
 
 async function SeoContent() {
@@ -19,6 +20,10 @@ async function SeoContent() {
 
   const [items, mediaAssets] = res.data;
 
+  return <SeoManager initialItems={items} mediaAssets={mediaAssets} />;
+}
+
+export default function AdminSeoPage() {
   return (
     <div>
       <AdminPageHeader
@@ -26,21 +31,9 @@ async function SeoContent() {
         description="Manage server-rendered page titles, meta descriptions, Open Graph images, and robots indexing per public route."
         crumbs={[{ label: "SEO Metadata" }]}
       />
-      <SeoManager initialItems={items} mediaAssets={mediaAssets} />
+      <Suspense fallback={<AdminListSkeleton rows={6} />}>
+        <SeoContent />
+      </Suspense>
     </div>
-  );
-}
-
-export default function AdminSeoPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-          Loading SEO metadata...
-        </div>
-      }
-    >
-      <SeoContent />
-    </Suspense>
   );
 }

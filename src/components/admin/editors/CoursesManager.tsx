@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   Edit3,
@@ -103,20 +103,24 @@ export function CoursesManager({
     isActive: true,
   });
 
-  const filteredCourses = initialCourses.filter((c) => {
-    if (filterDest !== "all" && String(c.destinationId) !== filterDest) return false;
-    if (filterLevel !== "all" && String(c.studyLevelId) !== filterLevel) return false;
-    if (filterArea !== "all" && String(c.studyAreaId) !== filterArea) return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      return (
-        c.title.toLowerCase().includes(q) ||
-        c.destinationName.toLowerCase().includes(q) ||
-        (c.universityName ?? "").toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  const filteredCourses = useMemo(
+    () =>
+      initialCourses.filter((c) => {
+        if (filterDest !== "all" && String(c.destinationId) !== filterDest) return false;
+        if (filterLevel !== "all" && String(c.studyLevelId) !== filterLevel) return false;
+        if (filterArea !== "all" && String(c.studyAreaId) !== filterArea) return false;
+        if (search.trim()) {
+          const q = search.trim().toLowerCase();
+          return (
+            c.title.toLowerCase().includes(q) ||
+            c.destinationName.toLowerCase().includes(q) ||
+            (c.universityName ?? "").toLowerCase().includes(q)
+          );
+        }
+        return true;
+      }),
+    [filterArea, filterDest, filterLevel, initialCourses, search],
+  );
 
   const openCreateCourse = () => {
     setCourseForm({

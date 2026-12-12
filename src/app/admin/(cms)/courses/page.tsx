@@ -10,6 +10,7 @@ import { getAllDestinationsForAdmin } from "@/lib/queries/destinations";
 import { getAllPartnerUniversitiesForAdmin } from "@/lib/queries/universities";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminListSkeleton } from "@/components/admin/AdminSkeletons";
 import { CoursesManager } from "@/components/admin/editors/CoursesManager";
 
 async function CoursesContent() {
@@ -31,33 +32,27 @@ async function CoursesContent() {
   const [courses, levels, areas, destinations, universities] = res.data;
 
   return (
+    <CoursesManager
+      initialCourses={courses}
+      initialLevels={levels}
+      initialAreas={areas}
+      destinations={destinations}
+      universities={universities}
+    />
+  );
+}
+
+export default function AdminCoursesPage() {
+  return (
     <div>
       <AdminPageHeader
         title="Courses & Academic Taxonomy"
         description="Manage individual courses, UG/PG study levels, and academic study areas."
         crumbs={[{ label: "Courses" }]}
       />
-      <CoursesManager
-        initialCourses={courses}
-        initialLevels={levels}
-        initialAreas={areas}
-        destinations={destinations}
-        universities={universities}
-      />
+      <Suspense fallback={<AdminListSkeleton rows={5} />}>
+        <CoursesContent />
+      </Suspense>
     </div>
-  );
-}
-
-export default function AdminCoursesPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-          Loading courses &amp; taxonomy...
-        </div>
-      }
-    >
-      <CoursesContent />
-    </Suspense>
   );
 }
