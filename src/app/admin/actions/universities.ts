@@ -128,6 +128,7 @@ export async function saveUniversityAction(input: {
         ["/universities", "/courses"],
       );
       revalidatePath("/admin/universities");
+    revalidatePath("/admin/courses");
       return { ok: true, message: `University "${name}" updated.`, data: { id: input.id } };
     }
 
@@ -160,6 +161,7 @@ export async function saveUniversityAction(input: {
       ["/universities", "/courses"],
     );
     revalidatePath("/admin/universities");
+    revalidatePath("/admin/courses");
     return {
       ok: true,
       message: `University "${name}" added.`,
@@ -201,6 +203,7 @@ export async function toggleUniversityFieldAction(
       ["/universities", "/courses"],
     );
     revalidatePath("/admin/universities");
+    revalidatePath("/admin/courses");
     return { ok: true, message: "University updated." };
   } catch (err) {
     return {
@@ -239,6 +242,7 @@ export async function deleteUniversityAction(id: number): Promise<ActionResult> 
       ["/universities", "/courses"],
     );
     revalidatePath("/admin/universities");
+    revalidatePath("/admin/courses");
     return { ok: true, message: "University deleted." };
   } catch (err) {
     return {

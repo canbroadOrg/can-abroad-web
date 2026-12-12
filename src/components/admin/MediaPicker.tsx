@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -23,7 +24,19 @@ import {
 } from "@/lib/media-constants";
 import { useDirectMediaUpload } from "@/hooks/useDirectMediaUpload";
 import type { UploadedMediaAsset } from "@/lib/media-upload-client";
-import { MediaUploader } from "@/components/admin/MediaUploader";
+import { useAdminClientCache } from "@/components/admin/AdminClientCache";
+import { AdminMediaGridSkeleton } from "@/components/admin/AdminSkeletons";
+
+const MediaUploader = dynamic(
+  () => import("@/components/admin/MediaUploader").then((m) => m.MediaUploader),
+  {
+    loading: () => (
+      <div className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-muted">
+        Loading uploader...
+      </div>
+    ),
+  },
+);
 
 export interface MediaSelectionPatch {
   url: string;
@@ -76,11 +89,16 @@ export function MediaPicker({
   const [sourceFilter, setSourceFilter] = useState<"all" | "cloudinary" | "local">("all");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "name">("newest");
 
+  const adminCache = useAdminClientCache();
   const [sessionUploaded, setSessionUploaded] = useState<MediaAssetItem[]>([]);
-  const [liveAssets, setLiveAssets] = useState<MediaAssetItem[] | null>(null);
+  const [localLiveAssets, setLocalLiveAssets] = useState<MediaAssetItem[] | null>(null);
   const [loadingLive, setLoadingLive] = useState(false);
   const [cleanupMsg, setCleanupMsg] = useState<string | null>(null);
   const [cleaningUp, setCleaningUp] = useState(false);
+
+  useEffect(() => {
+    adminCache?.seedPickerAssets(assets);
+  }, [adminCache, assets]);
 
   const applySelection = useCallback(
     (nextUrl: string, nextPublicId: string | null) => {
@@ -112,10 +130,11 @@ export function MediaPicker({
         usageCount: 0,
       };
       setSessionUploaded((prev) => [asItem, ...prev.filter((p) => p.url !== asItem.url)]);
+      adminCache?.registerUploadedPickerAsset(asItem);
       setCleanupMsg(null);
       applySelection(uploaded.secureUrl, uploaded.cloudinaryPublicId);
     },
-    [applySelection],
+    [adminCache, applySelection],
   );
 
   const {
@@ -137,56 +156,72 @@ export function MediaPicker({
     onUploadStateChange?.(isUploading);
   }, [isUploading, onUploadStateChange]);
 
-  const fetchLiveMediaLibrary = useCallback(async () => {
-    setLoadingLive(true);
-    try {
-      const res = await fetch("/api/admin/media?includeLocal=1&pageSize=100", {
-        cache: "no-store",
-      });
-      const json = (await res.json().catch(() => null)) as {
-        ok?: boolean;
-        items?: {
-          id: number;
-          cloudinaryPublicId: string;
-          secureUrl: string;
-          originalFilename: string;
-          format: string;
-          width: number | null;
-          height: number | null;
-          bytes: number;
-          folder: string;
-          category: string;
-          createdAt: string;
-          usageCount: number;
-        }[];
-        localAssets?: MediaAssetItem[];
-      } | null;
-
-      if (res.ok && json?.ok) {
-        const cloudItems: MediaAssetItem[] = (json.items ?? []).map((it) => ({
-          url: it.secureUrl,
-          category: it.category,
-          filename: it.originalFilename,
-          source: "cloudinary",
-          id: it.id,
-          publicId: it.cloudinaryPublicId,
-          format: it.format,
-          width: it.width,
-          height: it.height,
-          bytes: it.bytes,
-          folder: it.folder,
-          createdAt: it.createdAt,
-          usageCount: it.usageCount,
-        }));
-        const locals = json.localAssets ?? assets.filter((a) => a.source !== "cloudinary");
-        setLiveAssets([...cloudItems, ...locals]);
+  const fetchLiveMediaLibrary = useCallback(
+    async (force = false) => {
+      if (adminCache) {
+        if (!force && adminCache.pickerLoadedFromApi && adminCache.pickerAssets) {
+          return;
+        }
+        setLoadingLive(true);
+        try {
+          await adminCache.fetchPickerAssets({ force, fallbackAssets: assets });
+        } finally {
+          setLoadingLive(false);
+        }
+        return;
       }
-    } catch {
-      // Fallback to server-passed assets prop
-    } finally {
-      setLoadingLive(false);
-    }
-  }, [assets]);
+
+      setLoadingLive(true);
+      try {
+        const res = await fetch("/api/admin/media?includeLocal=1&pageSize=100&forPicker=1", {
+          cache: "no-store",
+        });
+        const json = (await res.json().catch(() => null)) as {
+          ok?: boolean;
+          items?: {
+            id: number;
+            cloudinaryPublicId: string;
+            secureUrl: string;
+            originalFilename: string;
+            format: string;
+            width: number | null;
+            height: number | null;
+            bytes: number;
+            folder: string;
+            category: string;
+            createdAt: string;
+            usageCount: number;
+          }[];
+          localAssets?: MediaAssetItem[];
+        } | null;
+
+        if (res.ok && json?.ok) {
+          const cloudItems: MediaAssetItem[] = (json.items ?? []).map((it) => ({
+            url: it.secureUrl,
+            category: it.category,
+            filename: it.originalFilename,
+            source: "cloudinary",
+            id: it.id,
+            publicId: it.cloudinaryPublicId,
+            format: it.format,
+            width: it.width,
+            height: it.height,
+            bytes: it.bytes,
+            folder: it.folder,
+            createdAt: it.createdAt,
+            usageCount: it.usageCount,
+          }));
+          const locals = json.localAssets ?? assets.filter((a) => a.source !== "cloudinary");
+          setLocalLiveAssets([...cloudItems, ...locals]);
+        }
+      } catch {
+        // Fallback to server-passed assets prop
+      } finally {
+        setLoadingLive(false);
+      }
+    },
+    [adminCache, assets],
+  );
 
   useEffect(() => {
     if (!modalOpen) return;
@@ -198,7 +233,7 @@ export function MediaPicker({
   }, [modalOpen]);
 
   const combinedAssets = useMemo(() => {
-    const base = liveAssets ?? assets;
+    const base = adminCache?.pickerAssets ?? localLiveAssets ?? assets;
     const byUrl = new Map<string, MediaAssetItem>();
     for (const item of sessionUploaded) {
       byUrl.set(item.url, item);
@@ -209,7 +244,7 @@ export function MediaPicker({
       }
     }
     return Array.from(byUrl.values());
-  }, [assets, liveAssets, sessionUploaded]);
+  }, [adminCache?.pickerAssets, assets, localLiveAssets, sessionUploaded]);
 
   const matchedCurrentAsset = useMemo(() => {
     const trimmed = value.trim();
@@ -302,6 +337,7 @@ export function MediaPicker({
         setSessionUploaded((prev) =>
           prev.filter((item) => item.url !== lastUploadedAsset.secureUrl),
         );
+        adminCache?.removePickerAssetByUrl(lastUploadedAsset.secureUrl);
         setLastUploadedAsset(null);
         setCleanupMsg("Unused upload deleted cleanly from Cloudinary.");
       }
@@ -575,7 +611,7 @@ export function MediaPicker({
                 </button>
                 <button
                   type="button"
-                  onClick={() => void fetchLiveMediaLibrary()}
+                  onClick={() => void fetchLiveMediaLibrary(true)}
                   disabled={loadingLive}
                   title="Refresh media list"
                   aria-label="Refresh media list"
@@ -660,66 +696,72 @@ export function MediaPicker({
                   </select>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4 overflow-y-auto p-6 sm:grid-cols-3 md:grid-cols-4">
-                  {filtered.map((asset) => {
-                    const selected = asset.url === trimmedVal;
-                    const isCloud =
-                      asset.source === "cloudinary" || isCloudinaryUrl(asset.url);
-                    return (
-                      <button
-                        key={`${asset.source ?? "asset"}-${asset.url}`}
-                        type="button"
-                        onClick={() => {
-                          resetUploadState();
-                          setCleanupMsg(null);
-                          applySelection(asset.url, asset.publicId ?? null);
-                          setModalOpen(false);
-                        }}
-                        className={`group flex flex-col overflow-hidden rounded-xl border text-left transition ${
-                          selected
-                            ? "border-navy bg-surface ring-2 ring-navy/30"
-                            : "border-line bg-white hover:border-navy"
-                        }`}
-                      >
-                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={getOptimizedImageSrc(asset.url, "thumbnail")}
-                            alt={asset.filename}
-                            loading="lazy"
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          />
-                          <span
-                            className={`absolute top-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-xs ${
-                              isCloud
-                                ? "bg-sky-600 text-white"
-                                : "bg-white/95 text-navy-deep"
-                            }`}
-                          >
-                            {isCloud ? "Cloudinary" : "Local"}
-                          </span>
-                        </div>
-                        <div className="p-2.5">
-                          <p className="truncate text-xs font-medium text-navy-deep">
-                            {asset.filename}
-                          </p>
-                          <p className="truncate text-[11px] text-muted">
-                            {asset.category}
-                            {asset.width && asset.height
-                              ? ` · ${asset.width}×${asset.height}`
-                              : ""}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                  {filtered.length === 0 && (
-                    <p className="col-span-full py-10 text-center text-sm text-muted">
-                      No images matched your search filter. Click &ldquo;Upload New&rdquo; above to
-                      upload one to Cloudinary.
-                    </p>
-                  )}
-                </div>
+                {loadingLive && filtered.length === 0 ? (
+                  <div className="overflow-y-auto p-6">
+                    <AdminMediaGridSkeleton count={8} />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-4 overflow-y-auto p-6 sm:grid-cols-3 md:grid-cols-4">
+                    {filtered.map((asset) => {
+                      const selected = asset.url === trimmedVal;
+                      const isCloud =
+                        asset.source === "cloudinary" || isCloudinaryUrl(asset.url);
+                      return (
+                        <button
+                          key={`${asset.source ?? "asset"}-${asset.url}`}
+                          type="button"
+                          onClick={() => {
+                            resetUploadState();
+                            setCleanupMsg(null);
+                            applySelection(asset.url, asset.publicId ?? null);
+                            setModalOpen(false);
+                          }}
+                          className={`group flex flex-col overflow-hidden rounded-xl border text-left transition ${
+                            selected
+                              ? "border-navy bg-surface ring-2 ring-navy/30"
+                              : "border-line bg-white hover:border-navy"
+                          }`}
+                        >
+                          <div className="relative aspect-[4/3] w-full overflow-hidden bg-surface">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={getOptimizedImageSrc(asset.url, "thumbnail")}
+                              alt={asset.filename}
+                              loading="lazy"
+                              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                            />
+                            <span
+                              className={`absolute top-2 left-2 rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-xs ${
+                                isCloud
+                                  ? "bg-sky-600 text-white"
+                                  : "bg-white/95 text-navy-deep"
+                              }`}
+                            >
+                              {isCloud ? "Cloudinary" : "Local"}
+                            </span>
+                          </div>
+                          <div className="p-2.5">
+                            <p className="truncate text-xs font-medium text-navy-deep">
+                              {asset.filename}
+                            </p>
+                            <p className="truncate text-[11px] text-muted">
+                              {asset.category}
+                              {asset.width && asset.height
+                                ? ` · ${asset.width}×${asset.height}`
+                                : ""}
+                            </p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                    {filtered.length === 0 && (
+                      <p className="col-span-full py-10 text-center text-sm text-muted">
+                        No images matched your search filter. Click &ldquo;Upload New&rdquo; above to
+                        upload one to Cloudinary.
+                      </p>
+                    )}
+                  </div>
+                )}
               </>
             )}
           </div>

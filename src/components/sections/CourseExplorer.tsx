@@ -75,10 +75,18 @@ export function CourseExplorer({
     [courses, selectedLevel, selectedArea, selectedCountry],
   );
 
-  const selectedLevelLabel =
-    selectedLevel === "all"
-      ? null
-      : studyLevels.find((l) => l.slug === selectedLevel || l.name === selectedLevel)?.name ?? selectedLevel;
+  const intakeByDestSlug = useMemo(
+    () => new Map(intakes.map((i) => [i.destinationSlug, i])),
+    [intakes],
+  );
+
+  const selectedLevelLabel = useMemo(
+    () =>
+      selectedLevel === "all"
+        ? null
+        : studyLevels.find((l) => l.slug === selectedLevel || l.name === selectedLevel)?.name ?? selectedLevel,
+    [selectedLevel, studyLevels],
+  );
 
   const hasFilter = selectedLevel !== "all" || selectedArea !== "all" || selectedCountry !== "all";
 
@@ -303,7 +311,7 @@ export function CourseExplorer({
       {/* Pathway cards grid */}
       <CardGrid columns={3} gap="md" className="mt-8 md:gap-8">
         {visibleDestinations.map((dest) => {
-          const intake = intakes.find((i) => i.destinationSlug === dest.slug);
+          const intake = intakeByDestSlug.get(dest.slug);
           return (
             <article
               key={dest.slug}

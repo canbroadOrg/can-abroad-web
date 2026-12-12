@@ -167,24 +167,22 @@ export async function listEnquiriesForAdmin(filter: ListEnquiriesFilter = {}): P
     cnt: number;
   }
 
-  const countRows = await query<CountRow[]>(
-    `SELECT COUNT(*) AS cnt FROM enquiries ${whereSql}`,
-    params,
-  );
-  const total = countRows.length > 0 ? Number(countRows[0].cnt) : 0;
-
   const safePageSize = Math.trunc(pageSize);
   const safeOffset = Math.trunc(offset);
 
-  const rows = await query<EnquiryRow[]>(
-    `SELECT id, full_name, email, phone, destination_name, destination_id, study_level,
-            message, source_page, status, admin_notes, assigned_admin_id, created_at, updated_at
-     FROM enquiries
-     ${whereSql}
-     ORDER BY created_at DESC, id DESC
-     LIMIT ${safePageSize} OFFSET ${safeOffset}`,
-    params,
-  );
+  const [countRows, rows] = await Promise.all([
+    query<CountRow[]>(`SELECT COUNT(*) AS cnt FROM enquiries ${whereSql}`, params),
+    query<EnquiryRow[]>(
+      `SELECT id, full_name, email, phone, destination_name, destination_id, study_level,
+              message, source_page, status, admin_notes, assigned_admin_id, created_at, updated_at
+       FROM enquiries
+       ${whereSql}
+       ORDER BY created_at DESC, id DESC
+       LIMIT ${safePageSize} OFFSET ${safeOffset}`,
+      params,
+    ),
+  ]);
+  const total = countRows.length > 0 ? Number(countRows[0].cnt) : 0;
 
   return {
     items: rows.map(mapEnquiry),
@@ -237,7 +235,14 @@ export async function getDashboardStatsForAdmin(): Promise<AdminDashboardStats> 
     new_enquiries: number;
   }
 
-  const [summaryRows, recentRows] = await Promise.all([
+  interface ActivityRow extends RowDataPacket {
+    entity: string;
+    title: string;
+    updated_at: Date | string;
+    href: string;
+  }
+
+  const [summaryRows, recentRows, activityRows] = await Promise.all([
     query<SummaryRow[]>(
       `SELECT
         (SELECT COUNT(*) FROM destinations) AS total_destinations,
@@ -259,26 +264,18 @@ export async function getDashboardStatsForAdmin(): Promise<AdminDashboardStats> 
        ORDER BY created_at DESC, id DESC
        LIMIT 6`,
     ),
+    query<ActivityRow[]>(
+      `(SELECT 'Destination' AS entity, name AS title, updated_at, CONCAT('/admin/destinations/', id) AS href FROM destinations ORDER BY updated_at DESC LIMIT 3)
+       UNION ALL
+       (SELECT 'Service' AS entity, title, updated_at, '/admin/services' AS href FROM services ORDER BY updated_at DESC LIMIT 2)
+       UNION ALL
+       (SELECT 'Blog Post' AS entity, title, updated_at, '/admin/blogs' AS href FROM blog_posts ORDER BY updated_at DESC LIMIT 3)
+       UNION ALL
+       (SELECT 'Page Section' AS entity, CONCAT(page_key, ' · ', section_label) AS title, updated_at, CONCAT('/admin/pages?page=', page_key) AS href FROM page_sections ORDER BY updated_at DESC LIMIT 3)
+       ORDER BY updated_at DESC
+       LIMIT 8`,
+    ),
   ]);
-
-  interface ActivityRow extends RowDataPacket {
-    entity: string;
-    title: string;
-    updated_at: Date | string;
-    href: string;
-  }
-
-  const activityRows = await query<ActivityRow[]>(
-    `(SELECT 'Destination' AS entity, name AS title, updated_at, CONCAT('/admin/destinations/', id) AS href FROM destinations ORDER BY updated_at DESC LIMIT 3)
-     UNION ALL
-     (SELECT 'Service' AS entity, title, updated_at, '/admin/services' AS href FROM services ORDER BY updated_at DESC LIMIT 2)
-     UNION ALL
-     (SELECT 'Blog Post' AS entity, title, updated_at, '/admin/blogs' AS href FROM blog_posts ORDER BY updated_at DESC LIMIT 3)
-     UNION ALL
-     (SELECT 'Page Section' AS entity, CONCAT(page_key, ' · ', section_label) AS title, updated_at, CONCAT('/admin/pages?page=', page_key) AS href FROM page_sections ORDER BY updated_at DESC LIMIT 3)
-     ORDER BY updated_at DESC
-     LIMIT 8`,
-  );
 
   const s = summaryRows[0];
   return {

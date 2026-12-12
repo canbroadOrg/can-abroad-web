@@ -1,6 +1,8 @@
 import "server-only";
 
+import { cacheLife, cacheTag } from "next/cache";
 import type { RowDataPacket } from "mysql2/promise";
+import { CACHE_TAGS } from "@/lib/cache-tags";
 import { execute, query } from "@/lib/db";
 import type { CloudinaryResourceMetadata } from "@/lib/cloudinary";
 import {
@@ -150,23 +152,18 @@ export async function syncCloudinaryResourcesToDb(
   resources: CloudinaryResourceMetadata[],
   adminId?: number | null,
 ): Promise<number> {
+  if (resources.length === 0) return 0;
+
+  // Batch multi-row upserts to avoid hundreds of serial round-trips to TiDB Cloud.
+  const CHUNK_SIZE = 50;
   let synced = 0;
-  for (const res of resources) {
-    await execute(
-      `INSERT INTO media_assets
-         (cloudinary_public_id, secure_url, original_filename, resource_type, format,
-          width, height, bytes, folder, category, uploaded_by_admin_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE
-         secure_url = VALUES(secure_url),
-         original_filename = VALUES(original_filename),
-         format = VALUES(format),
-         width = VALUES(width),
-         height = VALUES(height),
-         bytes = VALUES(bytes),
-         folder = VALUES(folder),
-         category = VALUES(category)`,
-      [
+
+  for (let i = 0; i < resources.length; i += CHUNK_SIZE) {
+    const batch = resources.slice(i, i + CHUNK_SIZE);
+    const placeholders = batch.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
+    const params: (string | number | null)[] = [];
+    for (const res of batch) {
+      params.push(
         res.publicId,
         res.secureUrl,
         res.originalFilename,
@@ -178,10 +175,28 @@ export async function syncCloudinaryResourcesToDb(
         res.folder,
         res.category,
         adminId ?? null,
-      ],
+      );
+    }
+
+    await execute(
+      `INSERT INTO media_assets
+         (cloudinary_public_id, secure_url, original_filename, resource_type, format,
+          width, height, bytes, folder, category, uploaded_by_admin_id)
+       VALUES ${placeholders}
+       ON DUPLICATE KEY UPDATE
+         secure_url = VALUES(secure_url),
+         original_filename = VALUES(original_filename),
+         format = VALUES(format),
+         width = VALUES(width),
+         height = VALUES(height),
+         bytes = VALUES(bytes),
+         folder = VALUES(folder),
+         category = VALUES(category)`,
+      params,
     );
-    synced += 1;
+    synced += batch.length;
   }
+
   return synced;
 }
 
@@ -286,10 +301,128 @@ export async function findMediaAssetReferences(input: {
     id: number;
     name: string;
   }
-  const destRows = await query<DestRefRow[]>(
-    "SELECT id, name FROM destinations WHERE image_url = ? OR image_public_id = ?",
-    [url, pid],
-  );
+  interface SvcRefRow extends RowDataPacket {
+    id: number;
+    title: string;
+  }
+  interface TestRefRow extends RowDataPacket {
+    id: number;
+    student_name: string;
+  }
+  interface AcceptedStudentRefRow extends RowDataPacket {
+    id: number;
+    student_name: string;
+  }
+  interface BlogRefRow extends RowDataPacket {
+    id: number;
+    title: string;
+    featured_match: number;
+    content_match: number;
+  }
+  interface UniRefRow extends RowDataPacket {
+    id: number;
+    name: string;
+  }
+  interface EventRefRow extends RowDataPacket {
+    id: number;
+    title: string;
+  }
+  interface PageSecRefRow extends RowDataPacket {
+    id: number;
+    page_key: string;
+    section_label: string;
+  }
+  interface SeoRefRow extends RowDataPacket {
+    id: number;
+    route_path: string;
+    page_label: string;
+  }
+  interface OfficeRefRow extends RowDataPacket {
+    id: number;
+    office_title: string;
+  }
+  interface SiteSettingRefRow extends RowDataPacket {
+    id: number;
+    label: string;
+  }
+
+  const [
+    destRows,
+    svcRows,
+    testRows,
+    acceptedRows,
+    blogRows,
+    uniRows,
+    eventRows,
+    pageSecRows,
+    seoRows,
+    officeRows,
+    settingRows,
+  ] = await Promise.all([
+    query<DestRefRow[]>(
+      "SELECT id, name FROM destinations WHERE image_url = ? OR image_public_id = ?",
+      [url, pid],
+    ),
+    query<SvcRefRow[]>(
+      "SELECT id, title FROM services WHERE image_url = ? OR image_public_id = ?",
+      [url, pid],
+    ),
+    query<TestRefRow[]>(
+      "SELECT id, student_name FROM testimonials WHERE photo_url = ? OR photo_public_id = ?",
+      [url, pid],
+    ),
+    query<AcceptedStudentRefRow[]>(
+      "SELECT id, student_name FROM accepted_students WHERE photo_url = ? OR photo_public_id = ?",
+      [url, pid],
+    ),
+    query<BlogRefRow[]>(
+      `SELECT id, title,
+              CASE WHEN (? <> '' AND featured_image_url = ?) OR (? <> '' AND featured_image_public_id = ?) THEN 1 ELSE 0 END AS featured_match,
+              CASE WHEN content IS NOT NULL AND ((? <> '' AND content LIKE ? ESCAPE '!') OR (? <> '' AND content LIKE ? ESCAPE '!')) THEN 1 ELSE 0 END AS content_match
+       FROM blog_posts
+       WHERE (? <> '' AND featured_image_url = ?)
+          OR (? <> '' AND featured_image_public_id = ?)
+          OR (content IS NOT NULL AND ((? <> '' AND content LIKE ? ESCAPE '!') OR (? <> '' AND content LIKE ? ESCAPE '!')))`,
+      [
+        url, url, pid, pid,
+        url, urlLike, pid, pidLike,
+        url, url, pid, pid,
+        url, urlLike, pid, pidLike,
+      ],
+    ),
+    query<UniRefRow[]>(
+      "SELECT id, name FROM partner_universities WHERE logo_url = ? OR logo_public_id = ?",
+      [url, pid],
+    ),
+    query<EventRefRow[]>(
+      "SELECT id, title FROM events WHERE image_url = ? OR image_public_id = ?",
+      [url, pid],
+    ),
+    query<PageSecRefRow[]>(
+      `SELECT id, page_key, section_label
+       FROM page_sections
+       WHERE (? <> '' AND image_url = ?)
+          OR (? <> '' AND image_public_id = ?)
+          OR (extra_json IS NOT NULL AND ((? <> '' AND extra_json LIKE ? ESCAPE '!') OR (? <> '' AND extra_json LIKE ? ESCAPE '!')))`,
+      [url, url, pid, pid, url, urlLike, pid, pidLike],
+    ),
+    query<SeoRefRow[]>(
+      "SELECT id, route_path, page_label FROM page_metadata WHERE og_image_url = ? OR og_image_public_id = ?",
+      [url, pid],
+    ),
+    query<OfficeRefRow[]>(
+      "SELECT id, office_title FROM office_locations WHERE image_url = ? OR image_public_id = ?",
+      [url, pid],
+    ),
+    query<SiteSettingRefRow[]>(
+      `SELECT id, label
+       FROM site_settings
+       WHERE setting_key IN ('tour_video_thumbnail_url', 'tour_video_thumbnail_public_id')
+         AND (setting_value = ? OR setting_value = ?)`,
+      [url, pid],
+    ),
+  ]);
+
   for (const r of destRows) {
     refs.push({
       entityType: "Destination",
@@ -298,15 +431,6 @@ export async function findMediaAssetReferences(input: {
       editHref: `/admin/destinations/${r.id}`,
     });
   }
-
-  interface SvcRefRow extends RowDataPacket {
-    id: number;
-    title: string;
-  }
-  const svcRows = await query<SvcRefRow[]>(
-    "SELECT id, title FROM services WHERE image_url = ? OR image_public_id = ?",
-    [url, pid],
-  );
   for (const r of svcRows) {
     refs.push({
       entityType: "Service",
@@ -315,15 +439,6 @@ export async function findMediaAssetReferences(input: {
       editHref: "/admin/services",
     });
   }
-
-  interface TestRefRow extends RowDataPacket {
-    id: number;
-    student_name: string;
-  }
-  const testRows = await query<TestRefRow[]>(
-    "SELECT id, student_name FROM testimonials WHERE photo_url = ? OR photo_public_id = ?",
-    [url, pid],
-  );
   for (const r of testRows) {
     refs.push({
       entityType: "Testimonial",
@@ -332,15 +447,6 @@ export async function findMediaAssetReferences(input: {
       editHref: "/admin/testimonials",
     });
   }
-
-  interface AcceptedStudentRefRow extends RowDataPacket {
-    id: number;
-    student_name: string;
-  }
-  const acceptedRows = await query<AcceptedStudentRefRow[]>(
-    "SELECT id, student_name FROM accepted_students WHERE photo_url = ? OR photo_public_id = ?",
-    [url, pid],
-  );
   for (const r of acceptedRows) {
     refs.push({
       entityType: "Accepted Student",
@@ -349,28 +455,6 @@ export async function findMediaAssetReferences(input: {
       editHref: "/admin/accepted-students",
     });
   }
-
-  interface BlogRefRow extends RowDataPacket {
-    id: number;
-    title: string;
-    featured_match: number;
-    content_match: number;
-  }
-  const blogRows = await query<BlogRefRow[]>(
-    `SELECT id, title,
-            CASE WHEN (? <> '' AND featured_image_url = ?) OR (? <> '' AND featured_image_public_id = ?) THEN 1 ELSE 0 END AS featured_match,
-            CASE WHEN content IS NOT NULL AND ((? <> '' AND content LIKE ? ESCAPE '!') OR (? <> '' AND content LIKE ? ESCAPE '!')) THEN 1 ELSE 0 END AS content_match
-     FROM blog_posts
-     WHERE (? <> '' AND featured_image_url = ?)
-        OR (? <> '' AND featured_image_public_id = ?)
-        OR (content IS NOT NULL AND ((? <> '' AND content LIKE ? ESCAPE '!') OR (? <> '' AND content LIKE ? ESCAPE '!')))`,
-    [
-      url, url, pid, pid,
-      url, urlLike, pid, pidLike,
-      url, url, pid, pid,
-      url, urlLike, pid, pidLike,
-    ],
-  );
   for (const r of blogRows) {
     refs.push({
       entityType: r.featured_match ? "Blog Post" : "Blog Article Body",
@@ -379,15 +463,6 @@ export async function findMediaAssetReferences(input: {
       editHref: "/admin/blogs",
     });
   }
-
-  interface UniRefRow extends RowDataPacket {
-    id: number;
-    name: string;
-  }
-  const uniRows = await query<UniRefRow[]>(
-    "SELECT id, name FROM partner_universities WHERE logo_url = ? OR logo_public_id = ?",
-    [url, pid],
-  );
   for (const r of uniRows) {
     refs.push({
       entityType: "Partner University",
@@ -396,15 +471,6 @@ export async function findMediaAssetReferences(input: {
       editHref: "/admin/universities",
     });
   }
-
-  interface EventRefRow extends RowDataPacket {
-    id: number;
-    title: string;
-  }
-  const eventRows = await query<EventRefRow[]>(
-    "SELECT id, title FROM events WHERE image_url = ? OR image_public_id = ?",
-    [url, pid],
-  );
   for (const r of eventRows) {
     refs.push({
       entityType: "Event",
@@ -413,20 +479,6 @@ export async function findMediaAssetReferences(input: {
       editHref: "/admin/events",
     });
   }
-
-  interface PageSecRefRow extends RowDataPacket {
-    id: number;
-    page_key: string;
-    section_label: string;
-  }
-  const pageSecRows = await query<PageSecRefRow[]>(
-    `SELECT id, page_key, section_label
-     FROM page_sections
-     WHERE (? <> '' AND image_url = ?)
-        OR (? <> '' AND image_public_id = ?)
-        OR (extra_json IS NOT NULL AND ((? <> '' AND extra_json LIKE ? ESCAPE '!') OR (? <> '' AND extra_json LIKE ? ESCAPE '!')))`,
-    [url, url, pid, pid, url, urlLike, pid, pidLike],
-  );
   for (const r of pageSecRows) {
     refs.push({
       entityType: "Page Section",
@@ -435,16 +487,6 @@ export async function findMediaAssetReferences(input: {
       editHref: `/admin/pages?page=${encodeURIComponent(r.page_key)}`,
     });
   }
-
-  interface SeoRefRow extends RowDataPacket {
-    id: number;
-    route_path: string;
-    page_label: string;
-  }
-  const seoRows = await query<SeoRefRow[]>(
-    "SELECT id, route_path, page_label FROM page_metadata WHERE og_image_url = ? OR og_image_public_id = ?",
-    [url, pid],
-  );
   for (const r of seoRows) {
     refs.push({
       entityType: "SEO Metadata",
@@ -453,15 +495,6 @@ export async function findMediaAssetReferences(input: {
       editHref: "/admin/seo",
     });
   }
-
-  interface OfficeRefRow extends RowDataPacket {
-    id: number;
-    office_title: string;
-  }
-  const officeRows = await query<OfficeRefRow[]>(
-    "SELECT id, office_title FROM office_locations WHERE image_url = ? OR image_public_id = ?",
-    [url, pid],
-  );
   for (const r of officeRows) {
     refs.push({
       entityType: "Office Location",
@@ -470,18 +503,6 @@ export async function findMediaAssetReferences(input: {
       editHref: "/admin/settings",
     });
   }
-
-  interface SiteSettingRefRow extends RowDataPacket {
-    id: number;
-    label: string;
-  }
-  const settingRows = await query<SiteSettingRefRow[]>(
-    `SELECT id, label
-     FROM site_settings
-     WHERE setting_key IN ('tour_video_thumbnail_url', 'tour_video_thumbnail_public_id')
-       AND (setting_value = ? OR setting_value = ?)`,
-    [url, pid],
-  );
   for (const r of settingRows) {
     refs.push({
       entityType: "Site Setting",
@@ -601,23 +622,21 @@ export async function listMediaAssetsForAdmin(filter: ListMediaFilter = {}): Pro
   interface CountRow extends RowDataPacket {
     cnt: number;
   }
-  const countRows = await query<CountRow[]>(
-    `SELECT COUNT(*) AS cnt FROM media_assets ${whereSql}`,
-    params,
-  );
+  const [countRows, rows] = await Promise.all([
+    query<CountRow[]>(`SELECT COUNT(*) AS cnt FROM media_assets ${whereSql}`, params),
+    query<MediaAssetRow[]>(
+      `SELECT id, cloudinary_public_id, secure_url, original_filename, resource_type, format,
+              width, height, bytes, folder, category, alt_text, uploaded_by_admin_id,
+              created_at, updated_at
+       FROM media_assets
+       ${whereSql}
+       ${orderSql}
+       LIMIT ${pageSize} OFFSET ${offset}`,
+      params,
+    ),
+  ]);
   const total = countRows.length > 0 ? Number(countRows[0].cnt) : 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-
-  const rows = await query<MediaAssetRow[]>(
-    `SELECT id, cloudinary_public_id, secure_url, original_filename, resource_type, format,
-            width, height, bytes, folder, category, alt_text, uploaded_by_admin_id,
-            created_at, updated_at
-     FROM media_assets
-     ${whereSql}
-     ${orderSql}
-     LIMIT ${pageSize} OFFSET ${offset}`,
-    params,
-  );
 
   if (rows.length === 0) {
     return { items: [], total, page, pageSize, totalPages };
@@ -665,6 +684,26 @@ export async function listMediaAssetsForAdmin(filter: ListMediaFilter = {}): Pro
   });
 
   return { items, total, page, pageSize, totalPages };
+}
+
+/**
+ * Lightweight cached media list for CMS MediaPicker fields (avoids expensive 11-table reference scans).
+ */
+export async function listMediaAssetsForPicker(limit = 100): Promise<MediaAssetRecord[]> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(CACHE_TAGS.media);
+
+  const safeLimit = Math.min(200, Math.max(1, Math.trunc(limit)));
+  const rows = await query<MediaAssetRow[]>(
+    `SELECT id, cloudinary_public_id, secure_url, original_filename, resource_type, format,
+            width, height, bytes, folder, category, alt_text, uploaded_by_admin_id,
+            created_at, updated_at
+     FROM media_assets
+     ORDER BY created_at DESC, id DESC
+     LIMIT ${safeLimit}`,
+  );
+  return rows.map((row) => mapMediaRow(row));
 }
 
 export async function deleteMediaAssetById(id: number): Promise<void> {

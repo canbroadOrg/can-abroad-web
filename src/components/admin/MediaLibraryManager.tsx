@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -33,6 +33,17 @@ import {
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { MediaUploader } from "@/components/admin/MediaUploader";
 import { StatusBanner, type AdminBannerMessage } from "@/components/admin/StatusBanner";
+import { useAdminClientCache } from "@/components/admin/AdminClientCache";
+import { AdminMediaGridSkeleton } from "@/components/admin/AdminSkeletons";
+
+function buildMediaPageKey(opts: {
+  nextPage: number;
+  nextSearch: string;
+  nextCategory: string;
+  nextSort: "newest" | "oldest" | "name";
+}): string {
+  return `${opts.nextPage}|${opts.nextSearch.trim().toLowerCase()}|${opts.nextCategory}|${opts.nextSort}`;
+}
 
 interface MediaLibraryManagerProps {
   initialItems: MediaAssetRecord[];
@@ -56,10 +67,33 @@ export function MediaLibraryManager({
   initialSyncWarning = null,
 }: MediaLibraryManagerProps) {
   const router = useRouter();
+  const adminCache = useAdminClientCache();
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [items, setItems] = useState<MediaAssetRecord[]>(initialItems);
   const [total, setTotal] = useState(initialTotal);
   const [totalPages, setTotalPages] = useState(initialTotalPages);
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const initialKey = buildMediaPageKey({
+      nextPage: 1,
+      nextSearch: "",
+      nextCategory: "all",
+      nextSort: "newest",
+    });
+    adminCache?.setMediaPage(initialKey, {
+      items: initialItems,
+      total: initialTotal,
+      totalPages: initialTotalPages,
+      page: 1,
+    });
+  }, [adminCache, initialItems, initialTotal, initialTotalPages]);
+
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    };
+  }, []);
 
   const [viewSource, setViewSource] = useState<"cloudinary" | "local">("cloudinary");
   const [search, setSearch] = useState("");
@@ -80,12 +114,27 @@ export function MediaLibraryManager({
   const [blockedDeleteTarget, setBlockedDeleteTarget] = useState<MediaAssetRecord | null>(null);
 
   const fetchMediaPage = useCallback(
-    async (opts: {
-      nextPage: number;
-      nextSearch: string;
-      nextCategory: string;
-      nextSort: "newest" | "oldest" | "name";
-    }) => {
+    async (
+      opts: {
+        nextPage: number;
+        nextSearch: string;
+        nextCategory: string;
+        nextSort: "newest" | "oldest" | "name";
+      },
+      forceRefresh = false,
+    ) => {
+      const cacheKey = buildMediaPageKey(opts);
+      if (!forceRefresh && adminCache) {
+        const cached = adminCache.getMediaPage(cacheKey);
+        if (cached) {
+          setItems(cached.items);
+          setTotal(cached.total);
+          setTotalPages(cached.totalPages);
+          setPage(cached.page);
+          return;
+        }
+      }
+
       setLoading(true);
       try {
         const params = new URLSearchParams({
@@ -116,17 +165,24 @@ export function MediaLibraryManager({
           return;
         }
 
-        setItems(json.items ?? []);
-        setTotal(json.total ?? 0);
-        setTotalPages(json.totalPages ?? 1);
-        setPage(json.page ?? opts.nextPage);
+        const pageData = {
+          items: json.items ?? [],
+          total: json.total ?? 0,
+          totalPages: json.totalPages ?? 1,
+          page: json.page ?? opts.nextPage,
+        };
+        adminCache?.setMediaPage(cacheKey, pageData);
+        setItems(pageData.items);
+        setTotal(pageData.total);
+        setTotalPages(pageData.totalPages);
+        setPage(pageData.page);
       } catch {
         setBanner({ type: "error", text: "Network error while loading media library." });
       } finally {
         setLoading(false);
       }
     },
-    [],
+    [adminCache],
   );
 
   // Escape closes preview modals
@@ -160,12 +216,23 @@ export function MediaLibraryManager({
     setPage(nextPage);
 
     if (viewSource === "cloudinary") {
-      void fetchMediaPage({
+      if (searchDebounceRef.current) {
+        clearTimeout(searchDebounceRef.current);
+        searchDebounceRef.current = null;
+      }
+      const queryOpts = {
         nextPage,
         nextSearch,
         nextCategory,
         nextSort,
-      });
+      };
+      if (next.search !== undefined) {
+        searchDebounceRef.current = setTimeout(() => {
+          void fetchMediaPage(queryOpts);
+        }, 280);
+      } else {
+        void fetchMediaPage(queryOpts);
+      }
     }
   };
 
@@ -189,12 +256,16 @@ export function MediaLibraryManager({
         type: "success",
         text: json.message || "Synced Cloudinary media assets.",
       });
-      await fetchMediaPage({
-        nextPage: 1,
-        nextSearch: search,
-        nextCategory: categoryFilter,
-        nextSort: sortBy,
-      });
+      adminCache?.invalidateMediaCache();
+      await fetchMediaPage(
+        {
+          nextPage: 1,
+          nextSearch: search,
+          nextCategory: categoryFilter,
+          nextSort: sortBy,
+        },
+        true,
+      );
       router.refresh();
     } catch {
       setBanner({ type: "error", text: "Network error during Cloudinary sync." });
@@ -263,12 +334,16 @@ export function MediaLibraryManager({
       if (detailAsset?.id === targetId) {
         setDetailAsset(null);
       }
-      await fetchMediaPage({
-        nextPage: items.length === 1 && page > 1 ? page - 1 : page,
-        nextSearch: search,
-        nextCategory: categoryFilter,
-        nextSort: sortBy,
-      });
+      adminCache?.invalidateMediaCache();
+      await fetchMediaPage(
+        {
+          nextPage: items.length === 1 && page > 1 ? page - 1 : page,
+          nextSearch: search,
+          nextCategory: categoryFilter,
+          nextSort: sortBy,
+        },
+        true,
+      );
       router.refresh();
     } catch {
       setBanner({ type: "error", text: "Network error while deleting media asset." });
@@ -384,12 +459,16 @@ export function MediaLibraryManager({
                 type: "success",
                 text: `Uploaded ${count} image${count === 1 ? "" : "s"} to Cloudinary Media Library.`,
               });
-              void fetchMediaPage({
-                nextPage: 1,
-                nextSearch: search,
-                nextCategory: categoryFilter,
-                nextSort: sortBy,
-              });
+              adminCache?.invalidateMediaCache();
+              void fetchMediaPage(
+                {
+                  nextPage: 1,
+                  nextSearch: search,
+                  nextCategory: categoryFilter,
+                  nextSort: sortBy,
+                },
+                true,
+              );
             }}
           />
         </section>
@@ -486,10 +565,7 @@ export function MediaLibraryManager({
       {viewSource === "cloudinary" ? (
         <div className="space-y-4">
           {loading ? (
-            <div className="flex items-center justify-center rounded-2xl border border-line bg-white py-16 text-sm text-muted">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin text-navy" aria-hidden="true" />
-              Loading media assets...
-            </div>
+            <AdminMediaGridSkeleton count={8} />
           ) : items.length === 0 ? (
             <div className="rounded-2xl border border-line bg-white p-12 text-center shadow-xs">
               <Cloud className="mx-auto h-10 w-10 text-muted/60" aria-hidden="true" />

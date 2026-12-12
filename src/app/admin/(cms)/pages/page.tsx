@@ -5,6 +5,7 @@ import { getAllPageMetadataForAdmin, getPageSectionsForAdmin } from "@/lib/queri
 import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminListSkeleton } from "@/components/admin/AdminSkeletons";
 import { PagesManager } from "@/components/admin/editors/PagesManager";
 
 async function PagesContent({
@@ -36,19 +37,12 @@ async function PagesContent({
   const { pages, mediaAssets, selectedKey, sections } = res.data;
 
   return (
-    <div>
-      <AdminPageHeader
-        title="Page Content Management"
-        description="Edit headlines, copy, CTAs, images, visibility, and order for every public page section."
-        crumbs={[{ label: "Page Content" }]}
-      />
-      <PagesManager
-        pages={pages}
-        selectedPageKey={selectedKey}
-        sections={sections}
-        mediaAssets={mediaAssets}
-      />
-    </div>
+    <PagesManager
+      pages={pages}
+      selectedPageKey={selectedKey}
+      sections={sections}
+      mediaAssets={mediaAssets}
+    />
   );
 }
 
@@ -58,14 +52,15 @@ export default function AdminPagesPage({
   searchParams: Promise<{ page?: string }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-          Loading page content...
-        </div>
-      }
-    >
-      <PagesContent searchParams={searchParams} />
-    </Suspense>
+    <div>
+      <AdminPageHeader
+        title="Page Content Management"
+        description="Edit headlines, copy, CTAs, images, visibility, and order for every public page section."
+        crumbs={[{ label: "Page Content" }]}
+      />
+      <Suspense fallback={<AdminListSkeleton rows={6} />}>
+        <PagesContent searchParams={searchParams} />
+      </Suspense>
+    </div>
   );
 }

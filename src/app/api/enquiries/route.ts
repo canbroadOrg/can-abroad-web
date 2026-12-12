@@ -1,3 +1,4 @@
+import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { validateEnquiry } from "@/lib/enquiry";
 import { countRecentEnquiriesByIp, insertPublicEnquiry } from "@/lib/queries/enquiries";
@@ -107,6 +108,9 @@ export async function POST(request: NextRequest) {
       ipAddress,
       userAgent,
     });
+
+    revalidatePath("/admin");
+    revalidatePath("/admin/enquiries");
 
     return NextResponse.json(
       {
