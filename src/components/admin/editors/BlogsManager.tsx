@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
@@ -131,18 +131,22 @@ export function BlogsManager({ initialPosts, mediaAssets }: BlogsManagerProps) {
     setEditorOpen(true);
   };
 
-  const filtered = initialPosts.filter((p) => {
-    if (statusFilter !== "all" && (p.status ?? "published") !== statusFilter) return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      return (
-        p.title.toLowerCase().includes(q) ||
-        p.category.toLowerCase().includes(q) ||
-        p.slug.toLowerCase().includes(q)
-      );
-    }
-    return true;
-  });
+  const filtered = useMemo(
+    () =>
+      initialPosts.filter((p) => {
+        if (statusFilter !== "all" && (p.status ?? "published") !== statusFilter) return false;
+        if (search.trim()) {
+          const q = search.trim().toLowerCase();
+          return (
+            p.title.toLowerCase().includes(q) ||
+            p.category.toLowerCase().includes(q) ||
+            p.slug.toLowerCase().includes(q)
+          );
+        }
+        return true;
+      }),
+    [initialPosts, search, statusFilter],
+  );
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();

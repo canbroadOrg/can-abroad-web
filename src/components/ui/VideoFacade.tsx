@@ -28,7 +28,19 @@ export function VideoFacade({
   className,
 }: VideoFacadeProps) {
   const [playing, setPlaying] = useState(false);
+  const [ytFallbackStep, setYtFallbackStep] = useState<"maxres" | "hq" | "none">("maxres");
   const cleanThumb = thumbnailUrl?.trim() || "";
+  const cleanYoutubeId = youtubeId.trim();
+
+  const resolvedThumbSrc = cleanThumb
+    ? getOptimizedImageSrc(cleanThumb, "card")
+    : cleanYoutubeId && ytFallbackStep !== "none"
+      ? `https://i.ytimg.com/vi/${encodeURIComponent(cleanYoutubeId)}/${
+          ytFallbackStep === "maxres" ? "maxresdefault.jpg" : "hqdefault.jpg"
+        }`
+      : "";
+
+  const isCustomThumb = Boolean(cleanThumb);
 
   return (
     <div
@@ -48,15 +60,20 @@ export function VideoFacade({
         />
       ) : (
         <>
-          {cleanThumb ? (
+          {resolvedThumbSrc ? (
             <>
               <Image
-                src={getOptimizedImageSrc(cleanThumb, "card")}
+                src={resolvedThumbSrc}
                 alt={thumbnailAlt?.trim() || title}
                 fill
-                unoptimized={isCloudinaryUrl(cleanThumb)}
+                unoptimized={!isCustomThumb || isCloudinaryUrl(cleanThumb)}
                 sizes="(min-width: 1024px) 50vw, 100vw"
                 className="object-cover"
+                onError={() => {
+                  if (!isCustomThumb) {
+                    setYtFallbackStep((prev) => (prev === "maxres" ? "hq" : "none"));
+                  }
+                }}
               />
               <div
                 aria-hidden="true"

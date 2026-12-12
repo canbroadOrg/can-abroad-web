@@ -1,6 +1,7 @@
 import "server-only";
 
 import { destroyCloudinaryResource, getCloudinaryConfigStatus } from "@/lib/cloudinary";
+import { CACHE_TAGS, invalidatePublicCaches } from "@/lib/cache-tags";
 import {
   deleteMediaAssetByPublicId,
   findMediaAssetReferences,
@@ -36,5 +37,13 @@ export async function cleanupReplacedMediaAsset(
   input: CleanupReplacedMediaInput,
   deps: MediaCleanupDeps = defaultDeps,
 ): Promise<CleanupReplacedMediaResult> {
-  return runSafeMediaCleanup(input, deps);
+  const res = await runSafeMediaCleanup(input, deps);
+  if (res.status === "deleted" && deps === defaultDeps) {
+    try {
+      invalidatePublicCaches([CACHE_TAGS.media], ["/admin/media"]);
+    } catch {
+      // Ignore if invoked outside a Next.js request context (e.g. unit tests).
+    }
+  }
+  return res;
 }

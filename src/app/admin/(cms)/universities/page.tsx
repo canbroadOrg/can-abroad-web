@@ -6,6 +6,7 @@ import { getAllDestinationsForAdmin } from "@/lib/queries/destinations";
 import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminListSkeleton } from "@/components/admin/AdminSkeletons";
 import { UniversitiesManager } from "@/components/admin/editors/UniversitiesManager";
 
 async function UniversitiesContent() {
@@ -25,31 +26,25 @@ async function UniversitiesContent() {
   const [items, destinations, mediaAssets] = res.data;
 
   return (
+    <UniversitiesManager
+      initialItems={items}
+      destinations={destinations}
+      mediaAssets={mediaAssets}
+    />
+  );
+}
+
+export default function AdminUniversitiesPage() {
+  return (
     <div>
       <AdminPageHeader
         title="Partner Universities"
         description="Add and manage verified partner universities across CANBROAD study destinations."
         crumbs={[{ label: "Universities" }]}
       />
-      <UniversitiesManager
-        initialItems={items}
-        destinations={destinations}
-        mediaAssets={mediaAssets}
-      />
+      <Suspense fallback={<AdminListSkeleton rows={5} />}>
+        <UniversitiesContent />
+      </Suspense>
     </div>
-  );
-}
-
-export default function AdminUniversitiesPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-          Loading partner universities...
-        </div>
-      }
-    >
-      <UniversitiesContent />
-    </Suspense>
   );
 }

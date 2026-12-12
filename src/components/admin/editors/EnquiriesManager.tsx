@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronLeft,
@@ -16,6 +16,17 @@ import type { Destination, EnquiryRecord, EnquiryStatus } from "@/types";
 import { deleteEnquiryAction, updateEnquiryAction } from "@/app/admin/actions/enquiries";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { StatusBanner, type AdminBannerMessage } from "@/components/admin/StatusBanner";
+import { useAdminClientCache, type EnquiriesPageResult } from "@/components/admin/AdminClientCache";
+import { AdminTableRowsSkeleton } from "@/components/admin/AdminSkeletons";
+
+function buildEnquiriesCacheKey(
+  search: string,
+  status: string,
+  destination: string,
+  page: number,
+): string {
+  return `${search.trim().toLowerCase()}|${status}|${destination}|${page}`;
+}
 
 interface EnquiriesManagerProps {
   initialData: {
@@ -59,8 +70,11 @@ export function EnquiriesManager({
   currentFilters,
 }: EnquiriesManagerProps) {
   const router = useRouter();
+  const adminCache = useAdminClientCache();
   const [isPending, startTransition] = useTransition();
   const [banner, setBanner] = useState<AdminBannerMessage | null>(null);
+  const [data, setData] = useState<EnquiriesPageResult>(initialData);
+  const [loadingPage, setLoadingPage] = useState(false);
 
   const [searchInput, setSearchInput] = useState(currentFilters.search);
   const [statusFilter, setStatusFilter] = useState(currentFilters.status);
@@ -71,9 +85,19 @@ export function EnquiriesManager({
   const [editNotes, setEditNotes] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<EnquiryRecord | null>(null);
 
-  const totalPages = Math.max(1, Math.ceil(initialData.total / initialData.pageSize));
+  useEffect(() => {
+    const initialKey = buildEnquiriesCacheKey(
+      currentFilters.search,
+      currentFilters.status,
+      currentFilters.destination,
+      initialData.page,
+    );
+    adminCache?.seedEnquiriesPage(initialKey, initialData);
+  }, [adminCache, currentFilters.destination, currentFilters.search, currentFilters.status, initialData]);
 
-  const pushFilterUrl = (next: {
+  const totalPages = Math.max(1, Math.ceil(data.total / data.pageSize));
+
+  const buildFilterQuery = (next: {
     search?: string;
     status?: string;
     destination?: string;
@@ -90,7 +114,53 @@ export function EnquiriesManager({
     if (dest && dest !== "all") params.set("destination", dest);
     if (p > 1) params.set("page", String(p));
 
-    const qs = params.toString();
+    return {
+      qs: params.toString(),
+      cacheKey: buildEnquiriesCacheKey(s, st || "all", dest || "all", p),
+    };
+  };
+
+  const pushFilterUrl = (
+    next: {
+      search?: string;
+      status?: string;
+      destination?: string;
+      page?: number;
+    },
+    force = false,
+  ) => {
+    const { qs, cacheKey } = buildFilterQuery(next);
+    if (typeof window !== "undefined") {
+      window.history.replaceState(null, "", qs ? `/admin/enquiries?${qs}` : "/admin/enquiries");
+    }
+
+    if (!force) {
+      const cached = adminCache?.getEnquiriesPage(cacheKey);
+      if (cached) {
+        setData(cached);
+        return;
+      }
+    }
+
+    if (adminCache) {
+      setLoadingPage(true);
+      void adminCache
+        .fetchEnquiriesPage(cacheKey, qs, { force })
+        .then((nextData) => {
+          setData(nextData);
+        })
+        .catch((err) => {
+          setBanner({
+            type: "error",
+            text: err instanceof Error ? err.message : "Failed to load enquiries.",
+          });
+        })
+        .finally(() => {
+          setLoadingPage(false);
+        });
+      return;
+    }
+
     router.push(qs ? `/admin/enquiries?${qs}` : "/admin/enquiries");
   };
 
@@ -117,6 +187,8 @@ export function EnquiriesManager({
       setBanner({ type: res.ok ? "success" : "error", text: res.message });
       if (res.ok) {
         setSelected(null);
+        adminCache?.invalidateEnquiriesCache();
+        pushFilterUrl({ page: data.page }, true);
         router.refresh();
       }
     });
@@ -130,6 +202,11 @@ export function EnquiriesManager({
       if (res.ok) {
         setDeleteTarget(null);
         if (selected?.id === deleteTarget.id) setSelected(null);
+        adminCache?.invalidateEnquiriesCache();
+        pushFilterUrl(
+          { page: data.items.length === 1 && data.page > 1 ? data.page - 1 : data.page },
+          true,
+        );
         router.refresh();
       }
     });
@@ -221,14 +298,16 @@ export function EnquiriesManager({
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {initialData.items.length === 0 ? (
+              {loadingPage ? (
+                <AdminTableRowsSkeleton rows={6} />
+              ) : data.items.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center text-sm text-muted">
                     No student enquiries match the current filter.
                   </td>
                 </tr>
               ) : (
-                initialData.items.map((item) => {
+                data.items.map((item) => {
                   const statusInfo = STATUS_META[item.status] ?? STATUS_META.new;
                   return (
                     <tr key={item.id} className="hover:bg-surface/40">
@@ -289,14 +368,14 @@ export function EnquiriesManager({
         {/* Pagination */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface/40 px-4 py-3 text-xs text-muted">
           <span>
-            Showing {initialData.items.length} of {initialData.total} enquiries (Page{" "}
-            {initialData.page} of {totalPages})
+            Showing {data.items.length} of {data.total} enquiries (Page{" "}
+            {data.page} of {totalPages})
           </span>
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={initialData.page <= 1}
-              onClick={() => pushFilterUrl({ page: initialData.page - 1 })}
+              disabled={data.page <= 1}
+              onClick={() => pushFilterUrl({ page: data.page - 1 })}
               className="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-2.5 py-1.5 font-medium text-navy-deep hover:bg-surface disabled:opacity-40"
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -304,8 +383,8 @@ export function EnquiriesManager({
             </button>
             <button
               type="button"
-              disabled={initialData.page >= totalPages}
-              onClick={() => pushFilterUrl({ page: initialData.page + 1 })}
+              disabled={data.page >= totalPages}
+              onClick={() => pushFilterUrl({ page: data.page + 1 })}
               className="inline-flex items-center gap-1 rounded-lg border border-line bg-white px-2.5 py-1.5 font-medium text-navy-deep hover:bg-surface disabled:opacity-40"
             >
               Next

@@ -5,6 +5,7 @@ import { getAllServicesForAdmin } from "@/lib/queries/services";
 import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminListSkeleton } from "@/components/admin/AdminSkeletons";
 import { ServicesManager } from "@/components/admin/editors/ServicesManager";
 
 async function ServicesContent() {
@@ -19,6 +20,10 @@ async function ServicesContent() {
 
   const [services, mediaAssets] = res.data;
 
+  return <ServicesManager initialServices={services} mediaAssets={mediaAssets} />;
+}
+
+export default function AdminServicesPage() {
   return (
     <div>
       <AdminPageHeader
@@ -26,21 +31,9 @@ async function ServicesContent() {
         description="Manage CANBROAD's core study abroad services and bullet highlights shown on service detail pages."
         crumbs={[{ label: "Services" }]}
       />
-      <ServicesManager initialServices={services} mediaAssets={mediaAssets} />
+      <Suspense fallback={<AdminListSkeleton rows={5} />}>
+        <ServicesContent />
+      </Suspense>
     </div>
-  );
-}
-
-export default function AdminServicesPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-          Loading services...
-        </div>
-      }
-    >
-      <ServicesContent />
-    </Suspense>
   );
 }

@@ -5,6 +5,7 @@ import { listEnquiriesForAdmin } from "@/lib/queries/enquiries";
 import { getAllDestinationsForAdmin } from "@/lib/queries/destinations";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminTableSkeleton } from "@/components/admin/AdminSkeletons";
 import { EnquiriesManager } from "@/components/admin/editors/EnquiriesManager";
 
 async function EnquiriesContent({
@@ -45,18 +46,11 @@ async function EnquiriesContent({
   const [data, destinations] = res.data;
 
   return (
-    <div>
-      <AdminPageHeader
-        title="Student Enquiries"
-        description="Search, filter, update status, and record private counsellor notes for incoming website leads."
-        crumbs={[{ label: "Student Enquiries" }]}
-      />
-      <EnquiriesManager
-        initialData={data}
-        destinations={destinations}
-        currentFilters={{ search, status, destination }}
-      />
-    </div>
+    <EnquiriesManager
+      initialData={data}
+      destinations={destinations}
+      currentFilters={{ search, status, destination }}
+    />
   );
 }
 
@@ -71,14 +65,15 @@ export default function AdminEnquiriesPage({
   }>;
 }) {
   return (
-    <Suspense
-      fallback={
-        <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-          Loading student enquiries...
-        </div>
-      }
-    >
-      <EnquiriesContent searchParams={searchParams} />
-    </Suspense>
+    <div>
+      <AdminPageHeader
+        title="Student Enquiries"
+        description="Search, filter, update status, and record private counsellor notes for incoming website leads."
+        crumbs={[{ label: "Student Enquiries" }]}
+      />
+      <Suspense fallback={<AdminTableSkeleton rows={6} />}>
+        <EnquiriesContent searchParams={searchParams} />
+      </Suspense>
+    </div>
   );
 }

@@ -7,6 +7,7 @@ import { query } from "@/lib/db";
 import { getPublicSiteSettings } from "@/lib/queries/settings";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminShell } from "@/components/admin/AdminShell";
+import { AdminLayoutSkeleton } from "@/components/admin/AdminSkeletons";
 
 export const metadata: Metadata = {
   title: "CANBROAD CMS",
@@ -49,13 +50,7 @@ async function AuthenticatedAdminLayout({ children }: { children: ReactNode }) {
 
 export default function AdminCmsLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <div className="flex min-h-screen items-center justify-center bg-surface text-sm text-muted">
-          Loading CANBROAD CMS...
-        </div>
-      }
-    >
+    <Suspense fallback={<AdminLayoutSkeleton />}>
       <AuthenticatedAdminLayout>{children}</AuthenticatedAdminLayout>
     </Suspense>
   );

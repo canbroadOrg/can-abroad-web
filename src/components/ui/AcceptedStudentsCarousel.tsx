@@ -86,7 +86,8 @@ export function AcceptedStudentsCarousel({
   const measure = useCallback(() => {
     const track = trackRef.current;
     if (!track) return;
-    setCanOverflow(track.scrollWidth > track.clientWidth + 4);
+    const nextOverflow = track.scrollWidth > track.clientWidth + 4;
+    setCanOverflow((prev) => (prev === nextOverflow ? prev : nextOverflow));
 
     const children = Array.from(track.children) as HTMLElement[];
     let nearest = 0;
@@ -98,28 +99,32 @@ export function AcceptedStudentsCarousel({
         nearest = idx;
       }
     });
-    setActiveIndex(nearest);
+    setActiveIndex((prev) => (prev === nearest ? prev : nearest));
   }, []);
 
   useEffect(() => {
     const track = trackRef.current;
     if (!track) return;
-    const raf = requestAnimationFrame(measure);
-    track.addEventListener("scroll", measure, { passive: true });
+    let raf = requestAnimationFrame(measure);
+    const scheduleMeasure = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(measure);
+    };
+    track.addEventListener("scroll", scheduleMeasure, { passive: true });
 
     let ro: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined") {
-      ro = new ResizeObserver(measure);
+      ro = new ResizeObserver(scheduleMeasure);
       ro.observe(track);
     } else {
-      window.addEventListener("resize", measure);
+      window.addEventListener("resize", scheduleMeasure);
     }
 
     return () => {
       cancelAnimationFrame(raf);
-      track.removeEventListener("scroll", measure);
+      track.removeEventListener("scroll", scheduleMeasure);
       if (ro) ro.disconnect();
-      else window.removeEventListener("resize", measure);
+      else window.removeEventListener("resize", scheduleMeasure);
     };
   }, [measure, cards.length]);
 

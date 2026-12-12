@@ -6,6 +6,7 @@ import { getAllDestinationsForAdmin } from "@/lib/queries/destinations";
 import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminListSkeleton } from "@/components/admin/AdminSkeletons";
 import { EventsManager } from "@/components/admin/editors/EventsManager";
 
 async function EventsContent() {
@@ -25,31 +26,25 @@ async function EventsContent() {
   const [items, destinations, mediaAssets] = res.data;
 
   return (
+    <EventsManager
+      initialItems={items}
+      destinations={destinations}
+      mediaAssets={mediaAssets}
+    />
+  );
+}
+
+export default function AdminEventsPage() {
+  return (
     <div>
       <AdminPageHeader
         title="Events & Counselling Sessions"
         description="Schedule public fairs, seminars, and webinars or keep personal 1-on-1 counselling active."
         crumbs={[{ label: "Events" }]}
       />
-      <EventsManager
-        initialItems={items}
-        destinations={destinations}
-        mediaAssets={mediaAssets}
-      />
+      <Suspense fallback={<AdminListSkeleton rows={5} />}>
+        <EventsContent />
+      </Suspense>
     </div>
-  );
-}
-
-export default function AdminEventsPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-          Loading events...
-        </div>
-      }
-    >
-      <EventsContent />
-    </Suspense>
   );
 }

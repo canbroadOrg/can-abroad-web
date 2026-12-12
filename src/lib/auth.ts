@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { RowDataPacket } from "mysql2/promise";
@@ -11,6 +12,7 @@ import {
 } from "@/lib/auth-crypto.mjs";
 
 export const ADMIN_SESSION_COOKIE = "canbroad_admin_session";
+export const SUPER_ADMIN_ROLE = "super_admin" as const;
 const SESSION_TTL_HOURS = 12;
 
 export interface AuthenticatedAdmin {
@@ -18,7 +20,7 @@ export interface AuthenticatedAdmin {
   adminId: number;
   email: string;
   fullName: string;
-  role: string;
+  role: typeof SUPER_ADMIN_ROLE;
 }
 
 export class AdminAuthError extends Error {
@@ -151,7 +153,7 @@ export async function authenticateAdminLogin(
   emailRaw: string,
   password: string,
 ): Promise<
-  | { ok: true; admin: { id: number; email: string; fullName: string; role: string } }
+  | { ok: true; admin: { id: number; email: string; fullName: string; role: typeof SUPER_ADMIN_ROLE } }
   | { ok: false; status: number; message: string }
 > {
   const email = emailRaw.trim().toLowerCase();
@@ -200,6 +202,15 @@ export async function authenticateAdminLogin(
     return { ok: false, status: 401, message: "Invalid email or password." };
   }
 
+  if (user.role !== SUPER_ADMIN_ROLE) {
+    recordLoginFailure(ipAddress, email);
+    return {
+      ok: false,
+      status: 403,
+      message: "This account does not have super_admin access.",
+    };
+  }
+
   clearLoginFailures(ipAddress, email);
 
   // Create session token and store only its SHA-256 hash in MySQL
@@ -232,12 +243,12 @@ export async function authenticateAdminLogin(
       id: Number(user.id),
       email: user.email,
       fullName: user.full_name,
-      role: user.role,
+      role: SUPER_ADMIN_ROLE,
     },
   };
 }
 
-export async function getAdminSession(): Promise<AuthenticatedAdmin | null> {
+const getAdminSessionUncached = async (): Promise<AuthenticatedAdmin | null> => {
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
   if (!rawToken || rawToken.length < 20) {
@@ -254,8 +265,9 @@ export async function getAdminSession(): Promise<AuthenticatedAdmin | null> {
        AND s.revoked_at IS NULL
        AND s.expires_at > NOW()
        AND u.is_active = 1
+       AND u.role = ?
      LIMIT 1`,
-    [tokenHash],
+    [tokenHash, SUPER_ADMIN_ROLE],
   );
 
   if (rows.length === 0) {
@@ -268,9 +280,12 @@ export async function getAdminSession(): Promise<AuthenticatedAdmin | null> {
     adminId: Number(row.admin_user_id),
     email: row.email,
     fullName: row.full_name,
-    role: row.role,
+    role: SUPER_ADMIN_ROLE,
   };
-}
+};
+
+// Deduplicate session lookups within a single server render (e.g. admin layout + child page).
+export const getAdminSession = cache(getAdminSessionUncached);
 
 /**
  * Use inside Server Component admin pages & layouts. Redirects to /admin/login if unauthenticated.

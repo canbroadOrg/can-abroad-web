@@ -5,6 +5,7 @@ import { getAllBlogPostsForAdmin } from "@/lib/queries/blogs";
 import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminListSkeleton } from "@/components/admin/AdminSkeletons";
 import { BlogsManager } from "@/components/admin/editors/BlogsManager";
 
 async function BlogsContent() {
@@ -19,6 +20,10 @@ async function BlogsContent() {
 
   const [posts, mediaAssets] = res.data;
 
+  return <BlogsManager initialPosts={posts} mediaAssets={mediaAssets} />;
+}
+
+export default function AdminBlogsPage() {
   return (
     <div>
       <AdminPageHeader
@@ -26,21 +31,9 @@ async function BlogsContent() {
         description="Create, edit, preview, publish or draft study abroad blog posts."
         crumbs={[{ label: "Blog Posts" }]}
       />
-      <BlogsManager initialPosts={posts} mediaAssets={mediaAssets} />
+      <Suspense fallback={<AdminListSkeleton rows={5} />}>
+        <BlogsContent />
+      </Suspense>
     </div>
-  );
-}
-
-export default function AdminBlogsPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="rounded-2xl border border-line bg-white p-8 text-sm text-muted">
-          Loading blog posts...
-        </div>
-      }
-    >
-      <BlogsContent />
-    </Suspense>
   );
 }
