@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { appConfig } from "@/config/site";
+import { resolveSiteUrl } from "@/config/site";
 import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { getPublicSiteSettings } from "@/lib/queries/settings";
 
@@ -15,7 +15,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   }
 
   const { data: settings, dbAvailable } = await getPublicSiteSettings();
-  const baseUrl = (dbAvailable ? settings?.siteUrl : "") || appConfig.envSiteUrl;
+  const baseUrl = resolveSiteUrl(dbAvailable ? settings?.siteUrl : undefined);
 
   return {
     rules: {
@@ -23,6 +23,6 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
       allow: "/",
       disallow: ["/admin", "/api/"],
     },
-    ...(baseUrl ? { sitemap: `${baseUrl}/sitemap.xml` } : {}),
+    sitemap: `${baseUrl}/sitemap.xml`,
   };
 }

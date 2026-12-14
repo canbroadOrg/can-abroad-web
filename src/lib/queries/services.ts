@@ -184,3 +184,43 @@ export async function getServiceByIdForAdmin(id: number): Promise<Service | null
 
   return mapService(rows[0], highlights);
 }
+
+export interface ServiceSitemapEntry {
+  slug: string;
+  updatedAt: Date | null;
+}
+
+async function fetchServiceSitemapCached(): Promise<ServiceSitemapEntry[]> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(CACHE_TAGS.services);
+
+  interface SitemapRow extends RowDataPacket {
+    slug: string;
+    updated_at: Date | string | null;
+  }
+
+  const rows = await query<SitemapRow[]>(
+    `SELECT slug, updated_at
+     FROM services
+     WHERE is_active = 1
+     ORDER BY display_order ASC, id ASC`,
+  );
+  return rows.map((r) => ({
+    slug: r.slug,
+    updatedAt: r.updated_at ? new Date(r.updated_at) : null,
+  }));
+}
+
+export async function getServiceSitemapEntries(): Promise<QueryResult<ServiceSitemapEntry[]>> {
+  try {
+    const data = await fetchServiceSitemapCached();
+    return { data, dbAvailable: true };
+  } catch (err) {
+    console.error(
+      "[queries/services] Failed to fetch sitemap entries:",
+      err instanceof Error ? err.message : String(err),
+    );
+    return { data: [], dbAvailable: false };
+  }
+}
