@@ -201,3 +201,43 @@ export async function getDestinationByIdForAdmin(id: number): Promise<Destinatio
 
   return mapDestination(rows[0], sections);
 }
+
+export interface SlugSitemapEntry {
+  slug: string;
+  updatedAt: Date | null;
+}
+
+async function fetchDestinationSitemapCached(): Promise<SlugSitemapEntry[]> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(CACHE_TAGS.destinations);
+
+  interface SitemapRow extends RowDataPacket {
+    slug: string;
+    updated_at: Date | string | null;
+  }
+
+  const rows = await query<SitemapRow[]>(
+    `SELECT slug, updated_at
+     FROM destinations
+     WHERE is_active = 1
+     ORDER BY display_order ASC, id ASC`,
+  );
+  return rows.map((r) => ({
+    slug: r.slug,
+    updatedAt: r.updated_at ? new Date(r.updated_at) : null,
+  }));
+}
+
+export async function getDestinationSitemapEntries(): Promise<QueryResult<SlugSitemapEntry[]>> {
+  try {
+    const data = await fetchDestinationSitemapCached();
+    return { data, dbAvailable: true };
+  } catch (err) {
+    console.error(
+      "[queries/destinations] Failed to fetch sitemap entries:",
+      err instanceof Error ? err.message : String(err),
+    );
+    return { data: [], dbAvailable: false };
+  }
+}

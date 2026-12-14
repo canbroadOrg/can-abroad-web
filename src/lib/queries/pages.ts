@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 import type { RowDataPacket } from "mysql2/promise";
 import { query } from "@/lib/db";
 import { CACHE_TAGS, pageMetaTag, pageSectionTag } from "@/lib/cache-tags";
+import { resolveSiteUrl } from "@/config/site";
 import { buildMetadata } from "@/lib/metadata";
 import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { getPublicSiteSettings } from "@/lib/queries/settings";
@@ -151,9 +152,12 @@ export async function buildRouteMetadataFromDb(routePath: string): Promise<Metad
     };
   }
 
+  const siteUrl = settingsRes.data?.siteUrl || undefined;
+
   if (!data) {
+    const canonicalUrl = new URL(routePath, resolveSiteUrl(siteUrl)).toString();
     return {
-      alternates: { canonical: routePath },
+      alternates: { canonical: canonicalUrl },
     };
   }
 
@@ -169,6 +173,7 @@ export async function buildRouteMetadataFromDb(routePath: string): Promise<Metad
     noIndex: data.noIndex,
     siteName,
     locale,
+    siteUrl,
   });
 }
 
@@ -244,4 +249,47 @@ export async function getPageSectionByIdForAdmin(id: number): Promise<PageSectio
     [id],
   );
   return rows.length > 0 ? mapSection(rows[0]) : null;
+}
+
+export interface StaticSitemapRoute {
+  routePath: string;
+  updatedAt: Date | null;
+}
+
+async function fetchIndexablePageRoutesCached(): Promise<StaticSitemapRoute[]> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(CACHE_TAGS.metadata);
+
+  interface SitemapPageRow extends RowDataPacket {
+    route_path: string;
+    updated_at: Date | string | null;
+  }
+
+  const rows = await query<SitemapPageRow[]>(
+    `SELECT route_path, updated_at
+     FROM page_metadata
+     WHERE no_index = 0
+     ORDER BY id ASC`,
+  );
+
+  return rows.map((row) => ({
+    routePath: row.route_path,
+    updatedAt: row.updated_at ? new Date(row.updated_at) : null,
+  }));
+}
+
+export async function getIndexablePageRoutesForSitemap(): Promise<
+  QueryResult<StaticSitemapRoute[]>
+> {
+  try {
+    const data = await fetchIndexablePageRoutesCached();
+    return { data, dbAvailable: true };
+  } catch (err) {
+    console.error(
+      "[queries/pages] Failed to fetch sitemap routes:",
+      err instanceof Error ? err.message : String(err),
+    );
+    return { data: [], dbAvailable: false };
+  }
 }

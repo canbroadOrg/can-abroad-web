@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { appConfig } from "@/config/site";
+import { appConfig, resolveSiteUrl } from "@/config/site";
 
 interface BuildMetadataInput {
   title: string;
@@ -11,6 +11,7 @@ interface BuildMetadataInput {
   noIndex?: boolean;
   siteName?: string;
   locale?: string;
+  siteUrl?: string;
 }
 
 /** Builds consistent page metadata (title, description, canonical, Open Graph, Twitter) from DB values. */
@@ -23,20 +24,23 @@ export function buildMetadata({
   noIndex = false,
   siteName = "CANBROAD",
   locale = appConfig.defaultLocale,
+  siteUrl,
 }: BuildMetadataInput): Metadata {
   const fullTitle = path === "/" ? title : `${title} | ${siteName}`;
   const resolvedAlt = imageAlt || `${siteName} - ${title}`;
   const images = image ? [{ url: image, alt: resolvedAlt }] : undefined;
+  const baseUrl = resolveSiteUrl(siteUrl);
+  const canonicalUrl = new URL(path, baseUrl).toString();
 
   return {
     title: path === "/" ? { absolute: title } : title,
     description,
-    alternates: { canonical: path },
+    alternates: { canonical: canonicalUrl },
     robots: noIndex ? { index: false, follow: false } : { index: true, follow: true },
     openGraph: {
       title: fullTitle,
       description,
-      url: path,
+      url: canonicalUrl,
       siteName,
       locale,
       type: "website",

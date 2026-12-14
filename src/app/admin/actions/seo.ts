@@ -75,7 +75,7 @@ export async function savePageMetadataAction(input: {
     const routePath = rows[0].route_path;
     invalidatePublicCaches(
       [CACHE_TAGS.metadata, pageMetaTag(routePath)],
-      [routePath],
+      [routePath, "/sitemap.xml"],
     );
     revalidatePath("/admin/seo");
     return { ok: true, message: `SEO metadata for "${routePath}" saved.` };

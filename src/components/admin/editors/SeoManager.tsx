@@ -16,10 +16,15 @@ import {
 export function SeoManager({
   initialItems,
   mediaAssets,
+  siteUrl,
 }: {
   initialItems: PageMetadataRecord[];
   mediaAssets: MediaAssetItem[];
+  siteUrl?: string;
 }) {
+  const previewDomain = (siteUrl || "https://www.canbroadinfo.com")
+    .replace(/^https?:\/\//, "")
+    .replace(/\/$/, "");
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [banner, setBanner] = useState<AdminBannerMessage | null>(null);
@@ -281,7 +286,7 @@ export function SeoManager({
                 <p className="mb-2 text-xs font-semibold text-muted uppercase">
                   Search Snippet Preview
                 </p>
-                <p className="text-xs text-emerald-700">canbroad.com{editing.routePath}</p>
+                <p className="text-xs text-emerald-700">{previewDomain}{editing.routePath}</p>
                 <p className="mt-0.5 text-base font-medium text-blue-800">
                   {formState.seoTitle || "Untitled Page"}
                 </p>

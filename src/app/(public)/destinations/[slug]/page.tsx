@@ -16,6 +16,7 @@ import { getIntakeByDestinationSlug } from "@/lib/queries/intakes";
 import { getActiveServices } from "@/lib/queries/services";
 import { getActiveStudyAreas, getActiveStudyLevels } from "@/lib/queries/courses";
 import { getPublicShellData } from "@/lib/queries/navigation";
+import { getPublicSiteSettings } from "@/lib/queries/settings";
 import { getPrimaryOffice } from "@/lib/queries/offices";
 import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { DestinationCard } from "@/components/cards/DestinationCard";
@@ -43,8 +44,11 @@ export async function generateMetadata({
     };
   }
   const { slug } = await params;
-  const { data: dest, dbAvailable } = await getDestinationBySlug(slug);
-  if (!dbAvailable) {
+  const [{ data: dest, dbAvailable }, settingsRes] = await Promise.all([
+    getDestinationBySlug(slug),
+    getPublicSiteSettings(),
+  ]);
+  if (!dbAvailable || !settingsRes.dbAvailable) {
     return {
       title: "Service Temporarily Unavailable",
       robots: { index: false, follow: false },
@@ -57,6 +61,9 @@ export async function generateMetadata({
     path: `/destinations/${dest.slug}`,
     image: dest.image.src,
     imageAlt: dest.image.alt,
+    siteName: settingsRes.data?.companyName || undefined,
+    locale: settingsRes.data?.locale || undefined,
+    siteUrl: settingsRes.data?.siteUrl || undefined,
   });
 }
 
