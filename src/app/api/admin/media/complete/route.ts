@@ -157,7 +157,14 @@ export async function POST(request: NextRequest) {
       uploadedByAdminId: admin.adminId,
     });
 
-    invalidatePublicCaches([CACHE_TAGS.media], ["/admin/media"], "route");
+    try {
+      invalidatePublicCaches([CACHE_TAGS.media], ["/admin/media"], "route");
+    } catch (cacheErr) {
+      console.warn(
+        "[api/admin/media/complete] Cache invalidation warning:",
+        cacheErr instanceof Error ? cacheErr.message : String(cacheErr),
+      );
+    }
 
     return NextResponse.json(
       { ok: true, asset },
@@ -170,12 +177,15 @@ export async function POST(request: NextRequest) {
         { status: err.status, headers: NO_STORE_HEADERS },
       );
     }
-    console.error(
-      "[api/admin/media/complete] Error recording uploaded asset:",
-      err instanceof Error ? err.message : String(err),
-    );
+    const detail = err instanceof Error ? err.message : String(err);
+    console.error("[api/admin/media/complete] Error recording uploaded asset:", detail);
     return NextResponse.json(
-      { ok: false, message: "Failed to verify and save uploaded media record." },
+      {
+        ok: false,
+        message: detail
+          ? `Failed to verify and save uploaded media record: ${detail}`
+          : "Failed to verify and save uploaded media record.",
+      },
       { status: 500, headers: NO_STORE_HEADERS },
     );
   }
