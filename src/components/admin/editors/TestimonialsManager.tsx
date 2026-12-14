@@ -44,6 +44,7 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
     quote: "",
     destinationLabel: "",
     universityLabel: "",
+    courseName: "",
     photoUrl: "",
     photoAlt: "",
     photoPublicId: null as string | null,
@@ -60,6 +61,7 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
       quote: "",
       destinationLabel: "",
       universityLabel: "",
+      courseName: "",
       photoUrl: "",
       photoAlt: "",
       photoPublicId: null,
@@ -78,6 +80,7 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
       quote: t.quote,
       destinationLabel: t.destinationLabel ?? "",
       universityLabel: t.universityLabel ?? "",
+      courseName: t.courseName ?? "",
       photoUrl: t.photo.src,
       photoAlt: t.photo.alt,
       photoPublicId: t.photo.publicId ?? null,
@@ -340,6 +343,21 @@ export function TestimonialsManager({ initialItems, mediaAssets }: TestimonialsM
                     className="w-full rounded-xl border border-line px-3 py-2 text-sm outline-none focus:border-navy"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-navy-deep">
+                  Course / Program (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={formState.courseName}
+                  onChange={(e) =>
+                    setFormState((p) => ({ ...p, courseName: e.target.value }))
+                  }
+                  placeholder="e.g. MSc Data Science"
+                  className="w-full rounded-xl border border-line px-3 py-2 text-sm outline-none focus:border-navy"
+                />
               </div>
 
               <MediaPicker

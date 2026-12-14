@@ -23,6 +23,7 @@ export async function saveTestimonialAction(input: {
   quote: string;
   destinationLabel?: string | null;
   universityLabel?: string | null;
+  courseName?: string | null;
   photoUrl: string;
   photoAlt: string;
   photoPublicId?: string | null;
@@ -38,6 +39,7 @@ export async function saveTestimonialAction(input: {
     const quote = input.quote.trim();
     const destinationLabel = (input.destinationLabel ?? "").trim() || null;
     const universityLabel = (input.universityLabel ?? "").trim() || null;
+    const courseName = (input.courseName ?? "").trim() || null;
     const photoUrl = input.photoUrl.trim();
     const photoAlt = input.photoAlt.trim() || `Portrait of student ${studentName}`;
     const photoPosition = input.photoPosition.trim() || "50% 25%";
@@ -76,7 +78,7 @@ export async function saveTestimonialAction(input: {
 
       await execute(
         `UPDATE testimonials
-         SET slug = ?, student_name = ?, quote = ?, destination_label = ?, university_label = ?,
+         SET slug = ?, student_name = ?, quote = ?, destination_label = ?, university_label = ?, course_name = ?,
              photo_url = ?, photo_alt = ?, photo_public_id = ?, photo_position = ?, is_active = ?, display_order = ?
          WHERE id = ?`,
         [
@@ -85,6 +87,7 @@ export async function saveTestimonialAction(input: {
           quote,
           destinationLabel,
           universityLabel,
+          courseName,
           photoUrl,
           photoAlt,
           photoPublicId,
@@ -112,14 +115,15 @@ export async function saveTestimonialAction(input: {
 
     const res = await execute(
       `INSERT INTO testimonials
-        (slug, student_name, quote, destination_label, university_label, photo_url, photo_alt, photo_public_id, photo_position, is_active, display_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        (slug, student_name, quote, destination_label, university_label, course_name, photo_url, photo_alt, photo_public_id, photo_position, is_active, display_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         slug,
         studentName,
         quote,
         destinationLabel,
         universityLabel,
+        courseName,
         photoUrl,
         photoAlt,
         photoPublicId,

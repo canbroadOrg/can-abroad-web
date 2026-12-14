@@ -124,7 +124,10 @@ export default async function SuccessStoriesPage() {
             <CardGrid columns={3} gap="lg" className="mt-12 md:mt-16">
               {testimonials.map((t, i) => (
                 <Reveal key={t.id} delay={i * 60}>
-                  <article className="flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-card transition hover:-translate-y-1 hover:shadow-lift">
+                  <article
+                    id={`story-${t.id}`}
+                    className="flex h-full scroll-mt-28 flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-card transition hover:-translate-y-1 hover:shadow-lift"
+                  >
                     <div className="relative h-72 bg-soft">
                       <Image
                         src={getOptimizedImageSrc(t.photo.src, "avatar")}
@@ -142,9 +145,11 @@ export default async function SuccessStoriesPage() {
                       </blockquote>
                       <div className="mt-5 border-t border-line pt-4">
                         <p className="font-accent text-2xl font-bold text-navy-deep">{t.name}</p>
-                        {(t.universityLabel || t.destinationLabel) && (
+                        {(t.universityLabel || t.courseName || t.destinationLabel) && (
                           <p className="mt-1 text-sm text-muted">
-                            {[t.universityLabel, t.destinationLabel].filter(Boolean).join(" · ")}
+                            {[t.universityLabel, t.courseName, t.destinationLabel]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </p>
                         )}
                       </div>

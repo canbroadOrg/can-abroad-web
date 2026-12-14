@@ -57,6 +57,7 @@ export interface Testimonial {
   quote: string;
   destinationLabel?: string | null;
   universityLabel?: string | null;
+  courseName?: string | null;
   photo: ImageAsset;
   /** CSS object-position used to keep the face in frame. */
   photoPosition?: string;
