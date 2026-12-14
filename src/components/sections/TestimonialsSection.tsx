@@ -3,12 +3,11 @@ import { EmptyStateNotice } from "@/components/ui/EmptyStateNotice";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { cn } from "@/lib/utils";
-import type { AcceptedStudent, PageSectionRecord, Testimonial } from "@/types";
+import type { PageSectionRecord, Testimonial } from "@/types";
 
 interface TestimonialsSectionProps {
   section?: PageSectionRecord;
   testimonials: Testimonial[];
-  acceptedStudents?: AcceptedStudent[];
   /** Enables elevated solid curtain styling when rising over pinned Track Record cards. */
   hasStickyOverlap?: boolean;
 }
@@ -16,22 +15,15 @@ interface TestimonialsSectionProps {
 export function TestimonialsSection({
   section,
   testimonials,
-  acceptedStudents = [],
   hasStickyOverlap = false,
 }: TestimonialsSectionProps) {
-  const hasAcceptances = acceptedStudents.length > 0;
-  const eyebrow = section?.eyebrow ?? (hasAcceptances ? "Global Admissions" : "Student Voices");
-  const headingBefore =
-    section?.headingBefore ?? (hasAcceptances ? "Accepted" : "Student");
-  const headingHighlight =
-    section?.headingHighlight ?? (hasAcceptances ? "Students" : "Success");
-  const headingAfter =
-    section?.headingAfter ?? (hasAcceptances ? undefined : "Stories");
+  const eyebrow = section?.eyebrow ?? "Student Voices";
+  const headingBefore = section?.headingBefore ?? "Student";
+  const headingHighlight = section?.headingHighlight ?? "Success";
+  const headingAfter = section?.headingAfter ?? "Stories";
   const description =
     section?.subtitle ??
-    (hasAcceptances
-      ? "Celebrated university offers secured by CANBROAD students across partner institutions."
-      : "Hear directly from students who trusted CANBROAD with their applications and visas.");
+    "Hear directly from students who trusted CANBROAD with their applications and visas.";
 
   const rawCta = section?.ctaPrimaryLabel?.trim();
   const ctaLabel =
@@ -70,14 +62,13 @@ export function TestimonialsSection({
         </Reveal>
 
         <div className="mt-10 md:mt-14">
-          {acceptedStudents.length === 0 && testimonials.length === 0 ? (
+          {testimonials.length === 0 ? (
             <EmptyStateNotice
               title="No Student Stories Yet"
-              description="Accepted student highlights and testimonials will appear here once published."
+              description="Student testimonials and success stories will appear here once published."
             />
           ) : (
             <AcceptedStudentsCarousel
-              acceptedStudents={acceptedStudents}
               testimonials={testimonials}
               ctaLabel={ctaLabel}
               ctaHref={ctaHref}

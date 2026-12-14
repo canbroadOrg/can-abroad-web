@@ -7,7 +7,6 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
 import { AdminClientCacheProvider } from "@/components/admin/AdminClientCache";
 import {
-  Award,
   BookOpen,
   Briefcase,
   Building2,
@@ -55,7 +54,6 @@ const STATIC_NAV_GROUPS: NavGroup[] = [
       { label: "Services", href: "/admin/services", icon: Briefcase },
       { label: "Intakes", href: "/admin/intakes", icon: Calendar },
       { label: "Testimonials", href: "/admin/testimonials", icon: MessageSquareQuote },
-      { label: "Accepted Students", href: "/admin/accepted-students", icon: Award },
       { label: "Blog Posts", href: "/admin/blogs", icon: BookOpen },
     ],
   },

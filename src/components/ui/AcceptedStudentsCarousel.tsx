@@ -1,15 +1,15 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { getOptimizedImageSrc, isCloudinaryUrl } from "@/lib/cloudinary-url";
 import { cn } from "@/lib/utils";
-import type { AcceptedStudent, Testimonial } from "@/types";
+import type { Testimonial } from "@/types";
 
 interface AcceptedStudentsCarouselProps {
-  acceptedStudents: AcceptedStudent[];
   testimonials: Testimonial[];
   ctaLabel: string;
   ctaHref: string;
@@ -17,59 +17,38 @@ interface AcceptedStudentsCarouselProps {
 
 interface NormalizedStudentCard {
   key: string;
+  href: string;
   eyebrowLabel: string;
   primaryHeading: string;
   studentName: string;
+  courseName?: string | null;
   secondaryCopy: string;
   photoSrc: string;
   photoAlt: string;
   photoPosition: string;
-  isQuote?: boolean;
 }
 
-function normalizeCards(
-  acceptedStudents: AcceptedStudent[],
-  testimonials: Testimonial[],
-): { cards: NormalizedStudentCard[]; isFallback: boolean } {
-  if (acceptedStudents.length > 0) {
+function normalizeCards(testimonials: Testimonial[]): NormalizedStudentCard[] {
+  return testimonials.map((t) => {
+    const verifiedPlacement = [t.universityLabel, t.destinationLabel]
+      .filter(Boolean)
+      .join(" · ");
     return {
-      isFallback: false,
-      cards: acceptedStudents.map((s) => ({
-        key: `accepted-${s.id}`,
-        eyebrowLabel: "Accepted to",
-        primaryHeading: s.universityName,
-        studentName: s.studentName,
-        secondaryCopy: s.courseName,
-        photoSrc: s.photo.src,
-        photoAlt: s.photo.alt || `Portrait of ${s.studentName}`,
-        photoPosition: s.photoPosition || "50% 20%",
-      })),
+      key: `testimonial-${t.id}`,
+      href: `/success-stories#story-${encodeURIComponent(t.id)}`,
+      eyebrowLabel: t.universityLabel ? "Accepted to" : "Student Voice",
+      primaryHeading: verifiedPlacement || "CANBROAD Student Story",
+      studentName: t.name,
+      courseName: t.courseName ?? null,
+      secondaryCopy: t.quote,
+      photoSrc: t.photo.src,
+      photoAlt: t.photo.alt || `Portrait of ${t.name}`,
+      photoPosition: t.photoPosition || "50% 25%",
     };
-  }
-
-  return {
-    isFallback: true,
-    cards: testimonials.map((t) => {
-      const verifiedPlacement = [t.universityLabel, t.destinationLabel]
-        .filter(Boolean)
-        .join(" · ");
-      return {
-        key: `testimonial-${t.id}`,
-        eyebrowLabel: t.universityLabel ? "Accepted to" : "Student Voice",
-        primaryHeading: verifiedPlacement || "CANBROAD Student Story",
-        studentName: t.name,
-        secondaryCopy: t.quote,
-        photoSrc: t.photo.src,
-        photoAlt: t.photo.alt || `Portrait of ${t.name}`,
-        photoPosition: t.photoPosition || "50% 20%",
-        isQuote: !t.universityLabel,
-      };
-    }),
-  };
+  });
 }
 
 export function AcceptedStudentsCarousel({
-  acceptedStudents,
   testimonials,
   ctaLabel,
   ctaHref,
@@ -78,10 +57,7 @@ export function AcceptedStudentsCarousel({
   const [canOverflow, setCanOverflow] = useState(true);
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const { cards, isFallback } = useMemo(
-    () => normalizeCards(acceptedStudents, testimonials),
-    [acceptedStudents, testimonials],
-  );
+  const cards = useMemo(() => normalizeCards(testimonials), [testimonials]);
 
   const measure = useCallback(() => {
     const track = trackRef.current;
@@ -165,11 +141,7 @@ export function AcceptedStudentsCarousel({
     <div
       role="region"
       aria-roledescription="carousel"
-      aria-label={
-        isFallback
-          ? "CANBROAD verified student voices"
-          : "Students accepted to global universities"
-      }
+      aria-label="CANBROAD verified student stories and testimonials"
       tabIndex={0}
       onKeyDown={(e) => {
         if (e.key === "ArrowLeft") {
@@ -194,9 +166,10 @@ export function AcceptedStudentsCarousel({
             key={card.key}
             className="group basis-full shrink-0 snap-start sm:basis-[calc((100%-1.25rem)/2)] lg:basis-[calc((100%-4.5rem)/4)]"
           >
-            <div
+            <Link
+              href={card.href}
               className={cn(
-                "flex h-full flex-col overflow-hidden rounded-2xl shadow-[0_18px_42px_rgba(8,14,58,0.3)] ring-1 ring-white/85 transition-transform duration-300 group-hover:-translate-y-1",
+                "flex h-full flex-col overflow-hidden rounded-2xl shadow-[0_18px_42px_rgba(8,14,58,0.3)] ring-1 ring-white/85 transition-transform duration-300 group-hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
                 index % 2 === 0 ? "bg-white" : "bg-[#f2f5fc]",
               )}
             >
@@ -226,21 +199,21 @@ export function AcceptedStudentsCarousel({
                 />
               </div>
 
-              {/* Bottom: Student Name + Course or Verified Story Excerpt */}
+              {/* Bottom: Student Name + Optional Course + Verified Story Excerpt */}
               <div className="flex flex-1 flex-col justify-center px-4 pt-6 pb-7 text-center">
                 <h4 className="!text-[19px] !leading-snug !font-medium text-navy-deep md:!text-[21px]">
                   {card.studentName}
                 </h4>
-                <p
-                  className={cn(
-                    "mt-1.5 leading-snug text-body/80",
-                    card.isQuote ? "line-clamp-2 text-sm italic" : "line-clamp-2 text-[15px] md:text-[16px]",
-                  )}
-                >
-                  {card.isQuote ? `“${card.secondaryCopy}”` : card.secondaryCopy}
+                {card.courseName && (
+                  <p className="mt-1 line-clamp-1 text-xs font-medium text-navy/80">
+                    {card.courseName}
+                  </p>
+                )}
+                <p className="mt-1.5 line-clamp-2 text-sm leading-snug italic text-body/80">
+                  &ldquo;{card.secondaryCopy}&rdquo;
                 </p>
               </div>
-            </div>
+            </Link>
           </article>
         ))}
       </div>
