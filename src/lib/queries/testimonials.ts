@@ -13,6 +13,7 @@ interface TestimonialRow extends RowDataPacket {
   quote: string;
   destination_label: string | null;
   university_label: string | null;
+  course_name: string | null;
   photo_url: string;
   photo_alt: string;
   photo_public_id: string | null;
@@ -29,6 +30,7 @@ function mapTestimonial(row: TestimonialRow): Testimonial {
     quote: row.quote,
     destinationLabel: row.destination_label,
     universityLabel: row.university_label,
+    courseName: row.course_name ?? null,
     photo: {
       src: row.photo_url,
       alt: row.photo_alt,
@@ -46,7 +48,7 @@ async function fetchActiveTestimonialsCached(): Promise<Testimonial[]> {
   cacheTag(CACHE_TAGS.testimonials);
 
   const rows = await query<TestimonialRow[]>(
-    `SELECT id, slug, student_name, quote, destination_label, university_label,
+    `SELECT id, slug, student_name, quote, destination_label, university_label, course_name,
             photo_url, photo_alt, photo_public_id, photo_position, is_active, display_order
      FROM testimonials
      WHERE is_active = 1
@@ -71,7 +73,7 @@ export async function getActiveTestimonials(): Promise<QueryResult<Testimonial[]
 
 export async function getAllTestimonialsForAdmin(): Promise<Testimonial[]> {
   const rows = await query<TestimonialRow[]>(
-    `SELECT id, slug, student_name, quote, destination_label, university_label,
+    `SELECT id, slug, student_name, quote, destination_label, university_label, course_name,
             photo_url, photo_alt, photo_public_id, photo_position, is_active, display_order
      FROM testimonials
      ORDER BY display_order ASC, id ASC`,
@@ -81,7 +83,7 @@ export async function getAllTestimonialsForAdmin(): Promise<Testimonial[]> {
 
 export async function getTestimonialByIdForAdmin(id: number): Promise<Testimonial | null> {
   const rows = await query<TestimonialRow[]>(
-    `SELECT id, slug, student_name, quote, destination_label, university_label,
+    `SELECT id, slug, student_name, quote, destination_label, university_label, course_name,
             photo_url, photo_alt, photo_public_id, photo_position, is_active, display_order
      FROM testimonials
      WHERE id = ?

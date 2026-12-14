@@ -6,7 +6,6 @@ import { getActiveDestinations } from "@/lib/queries/destinations";
 import { getActiveServices } from "@/lib/queries/services";
 import { getActiveStats, indexStats } from "@/lib/queries/statistics";
 import { getActiveTestimonials } from "@/lib/queries/testimonials";
-import { getActiveAcceptedStudents } from "@/lib/queries/accepted-students";
 import { getActiveStudyLevels, getActiveStudyAreas, getActiveCourses } from "@/lib/queries/courses";
 import { getActivePartnerUniversities } from "@/lib/queries/universities";
 import { getFeaturedIntakes } from "@/lib/queries/intakes";
@@ -48,7 +47,6 @@ export default async function HomePage() {
     svcRes,
     statsRes,
     testimonialsRes,
-    acceptedStudentsRes,
     levelsRes,
     areasRes,
     coursesRes,
@@ -65,7 +63,6 @@ export default async function HomePage() {
     getActiveServices(),
     getActiveStats(),
     getActiveTestimonials(),
-    getActiveAcceptedStudents(),
     getActiveStudyLevels(),
     getActiveStudyAreas(),
     getActiveCourses(),
@@ -84,7 +81,6 @@ export default async function HomePage() {
     !svcRes.dbAvailable ||
     !statsRes.dbAvailable ||
     !testimonialsRes.dbAvailable ||
-    !acceptedStudentsRes.dbAvailable ||
     !levelsRes.dbAvailable ||
     !areasRes.dbAvailable ||
     !coursesRes.dbAvailable ||
@@ -136,7 +132,6 @@ export default async function HomePage() {
             <TestimonialsSection
               section={sections.testimonials}
               testimonials={testimonialsRes.data}
-              acceptedStudents={acceptedStudentsRes.data}
               hasStickyOverlap
             />
           )}
@@ -146,7 +141,6 @@ export default async function HomePage() {
           <TestimonialsSection
             section={sections.testimonials}
             testimonials={testimonialsRes.data}
-            acceptedStudents={acceptedStudentsRes.data}
           />
         )
       )}
