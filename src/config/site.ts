@@ -3,7 +3,7 @@
  * All business content, contact numbers, addresses, and media come exclusively from TiDB Cloud.
  */
 
-export const PRODUCTION_SITE_URL = "https://www.canbroadinfo.com";
+export const PRODUCTION_SITE_URL = "https://canbroadinfo.com";
 
 const rawUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim().replace(/\/$/, "");
 
@@ -17,8 +17,8 @@ function isLocalhostUrl(url: string): boolean {
 }
 
 /**
- * Normalizes a candidate site URL to the canonical production URL when targeting canbroadinfo.com,
- * ensuring HTTPS and the `www.` subdomain are always preserved.
+ * Normalizes a candidate site URL to the canonical non-www production URL when targeting
+ * canbroadinfo.com, ensuring HTTPS without `www.` is always preserved.
  */
 export function normalizeSiteUrl(candidate?: string | null): string {
   const trimmed = (candidate ?? "").trim().replace(/\/$/, "");
@@ -36,7 +36,7 @@ export function normalizeSiteUrl(candidate?: string | null): string {
 
 /**
  * Resolves the active base URL for canonicals, Open Graph, robots.txt, and sitemap.xml.
- * - In production: never emits localhost or non-www canbroadinfo.com; defaults to https://www.canbroadinfo.com.
+ * - In production: never emits localhost or www.canbroadinfo.com; defaults to https://canbroadinfo.com.
  * - In development: respects NEXT_PUBLIC_SITE_URL (e.g. http://localhost:3000) for local testing.
  */
 export function resolveSiteUrl(dbSiteUrl?: string | null): string {
