@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth";
 import { loadAdminData } from "@/lib/admin-db-guard";
 import { getAllPageMetadataForAdmin } from "@/lib/queries/pages";
+import { getPublicSiteSettings } from "@/lib/queries/settings";
 import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -11,16 +12,26 @@ import { SeoManager } from "@/components/admin/editors/SeoManager";
 async function SeoContent() {
   const res = await loadAdminData(async () => {
     await requireAdmin();
-    return Promise.all([getAllPageMetadataForAdmin(), listCombinedMediaAssets()]);
+    return Promise.all([
+      getAllPageMetadataForAdmin(),
+      listCombinedMediaAssets(),
+      getPublicSiteSettings(),
+    ]);
   }, "seo");
 
   if (!res.ok) {
     return <AdminDatabaseUnavailable />;
   }
 
-  const [items, mediaAssets] = res.data;
+  const [items, mediaAssets, settingsRes] = res.data;
 
-  return <SeoManager initialItems={items} mediaAssets={mediaAssets} />;
+  return (
+    <SeoManager
+      initialItems={items}
+      mediaAssets={mediaAssets}
+      siteUrl={settingsRes.data?.siteUrl}
+    />
+  );
 }
 
 export default function AdminSeoPage() {

@@ -20,7 +20,7 @@ const playfair = Playfair_Display({
 });
 
 export const metadata: Metadata = {
-  ...(appConfig.envSiteUrl ? { metadataBase: new URL(appConfig.envSiteUrl) } : {}),
+  metadataBase: new URL(appConfig.metadataBaseUrl),
   title: {
     default: "CANBROAD",
     template: "%s | CANBROAD",

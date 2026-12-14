@@ -143,3 +143,43 @@ export async function getBlogPostByIdForAdmin(id: number): Promise<BlogPost | nu
   );
   return rows.length > 0 ? mapBlog(rows[0]) : null;
 }
+
+export interface BlogSitemapEntry {
+  slug: string;
+  updatedAt: Date | null;
+}
+
+async function fetchBlogSitemapCached(): Promise<BlogSitemapEntry[]> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(CACHE_TAGS.blogs);
+
+  interface SitemapRow extends RowDataPacket {
+    slug: string;
+    last_mod: Date | string | null;
+  }
+
+  const rows = await query<SitemapRow[]>(
+    `SELECT slug, COALESCE(updated_at, published_at) AS last_mod
+     FROM blog_posts
+     WHERE status = 'published'
+     ORDER BY display_order ASC, COALESCE(published_at, created_at) DESC, id DESC`,
+  );
+  return rows.map((r) => ({
+    slug: r.slug,
+    updatedAt: r.last_mod ? new Date(r.last_mod) : null,
+  }));
+}
+
+export async function getBlogSitemapEntries(): Promise<QueryResult<BlogSitemapEntry[]>> {
+  try {
+    const data = await fetchBlogSitemapCached();
+    return { data, dbAvailable: true };
+  } catch (err) {
+    console.error(
+      "[queries/blogs] Failed to fetch sitemap entries:",
+      err instanceof Error ? err.message : String(err),
+    );
+    return { data: [], dbAvailable: false };
+  }
+}

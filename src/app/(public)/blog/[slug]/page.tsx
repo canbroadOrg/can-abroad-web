@@ -15,6 +15,7 @@ import {
 } from "@/lib/queries/blogs";
 import { getActiveDestinations } from "@/lib/queries/destinations";
 import { getPublicShellData } from "@/lib/queries/navigation";
+import { getPublicSiteSettings } from "@/lib/queries/settings";
 import { requireLiveDatabaseForRequest } from "@/lib/db-availability";
 import { ButtonAnchor, ButtonLink } from "@/components/ui/Button";
 import { DatabaseUnavailableNotice } from "@/components/ui/DatabaseUnavailableNotice";
@@ -41,8 +42,11 @@ export async function generateMetadata({
     };
   }
   const { slug } = await params;
-  const { data: post, dbAvailable } = await getPublishedBlogPostBySlug(slug);
-  if (!dbAvailable) {
+  const [{ data: post, dbAvailable }, settingsRes] = await Promise.all([
+    getPublishedBlogPostBySlug(slug),
+    getPublicSiteSettings(),
+  ]);
+  if (!dbAvailable || !settingsRes.dbAvailable) {
     return {
       title: "Service Temporarily Unavailable",
       robots: { index: false, follow: false },
@@ -55,6 +59,9 @@ export async function generateMetadata({
     path: `/blog/${post.slug}`,
     image: post.image.src,
     imageAlt: post.image.alt,
+    siteName: settingsRes.data?.companyName || undefined,
+    locale: settingsRes.data?.locale || undefined,
+    siteUrl: settingsRes.data?.siteUrl || undefined,
   });
 }
 
