@@ -141,11 +141,19 @@ export async function upsertMediaAsset(input: {
     ],
   );
 
-  const row = await getMediaAssetByPublicId(input.cloudinaryPublicId);
-  if (!row) {
+  const rows = await query<MediaAssetRow[]>(
+    `SELECT id, cloudinary_public_id, secure_url, original_filename, resource_type, format,
+            width, height, bytes, folder, category, alt_text, uploaded_by_admin_id,
+            created_at, updated_at
+     FROM media_assets
+     WHERE cloudinary_public_id = ?
+     LIMIT 1`,
+    [input.cloudinaryPublicId],
+  );
+  if (rows.length === 0) {
     throw new Error("Failed to read saved media asset record.");
   }
-  return row;
+  return mapMediaRow(rows[0], []);
 }
 
 export async function syncCloudinaryResourcesToDb(
