@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Edit3, ExternalLink, Search, X } from "lucide-react";
 import type { MediaAssetItem } from "@/lib/media-library";
 import type { PageMetadataRecord } from "@/types";
+import { PRODUCTION_SITE_URL, normalizeSiteUrl } from "@/config/site";
 import { savePageMetadataAction } from "@/app/admin/actions/seo";
 import { MediaPicker } from "@/components/admin/MediaPicker";
 import {
@@ -22,7 +23,7 @@ export function SeoManager({
   mediaAssets: MediaAssetItem[];
   siteUrl?: string;
 }) {
-  const previewDomain = (siteUrl || "https://www.canbroadinfo.com")
+  const previewDomain = (normalizeSiteUrl(siteUrl) || PRODUCTION_SITE_URL)
     .replace(/^https?:\/\//, "")
     .replace(/\/$/, "");
   const router = useRouter();
