@@ -25,6 +25,9 @@ export async function saveCourseAction(input: {
   intakeMonths?: string | null;
   tuitionNote?: string | null;
   description?: string | null;
+  imageUrl?: string | null;
+  imageAlt?: string | null;
+  imagePublicId?: string | null;
   isFeatured: boolean;
   isActive: boolean;
   displayOrder: number;
@@ -42,6 +45,9 @@ export async function saveCourseAction(input: {
     const intakeMonths = (input.intakeMonths ?? "").trim() || null;
     const tuitionNote = (input.tuitionNote ?? "").trim() || null;
     const description = (input.description ?? "").trim() || null;
+    const imageUrl = (input.imageUrl ?? "").trim() || null;
+    const imageAlt = (input.imageAlt ?? "").trim() || null;
+    const imagePublicId = (input.imagePublicId ?? "").trim() || null;
     const isFeatured = input.isFeatured ? 1 : 0;
     const isActive = input.isActive ? 1 : 0;
     const displayOrder = parseNonNegativeInt(input.displayOrder, 1);
@@ -84,6 +90,7 @@ export async function saveCourseAction(input: {
         `UPDATE courses
          SET slug = ?, title = ?, destination_id = ?, study_level_id = ?, study_area_id = ?,
              university_id = ?, duration = ?, intake_months = ?, tuition_note = ?, description = ?,
+             image_url = ?, image_alt = ?, image_public_id = ?,
              is_featured = ?, is_active = ?, display_order = ?
          WHERE id = ?`,
         [
@@ -97,13 +104,16 @@ export async function saveCourseAction(input: {
           intakeMonths,
           tuitionNote,
           description,
+          imageUrl,
+          imageAlt,
+          imagePublicId,
           isFeatured,
           isActive,
           displayOrder,
           input.id,
         ],
       );
-      invalidatePublicCaches([CACHE_TAGS.courses], ["/courses"]);
+      invalidatePublicCaches([CACHE_TAGS.courses], ["/", "/courses"]);
       revalidatePath("/admin/courses");
       return { ok: true, message: `Course "${title}" updated.`, data: { id: input.id } };
     }
@@ -113,8 +123,9 @@ export async function saveCourseAction(input: {
     const res = await execute(
       `INSERT INTO courses
         (slug, title, destination_id, study_level_id, study_area_id, university_id,
-         duration, intake_months, tuition_note, description, is_featured, is_active, display_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         duration, intake_months, tuition_note, description, image_url, image_alt, image_public_id,
+         is_featured, is_active, display_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         slug,
         title,
@@ -126,13 +137,16 @@ export async function saveCourseAction(input: {
         intakeMonths,
         tuitionNote,
         description,
+        imageUrl,
+        imageAlt,
+        imagePublicId,
         isFeatured,
         isActive,
         displayOrder,
       ],
     );
 
-    invalidatePublicCaches([CACHE_TAGS.courses], ["/courses"]);
+    invalidatePublicCaches([CACHE_TAGS.courses], ["/", "/courses"]);
     revalidatePath("/admin/courses");
     return {
       ok: true,
@@ -167,7 +181,7 @@ export async function toggleCourseFieldAction(
     const nextVal = rows[0][col] ? 0 : 1;
     await execute(`UPDATE courses SET ${col} = ? WHERE id = ?`, [nextVal, courseId]);
 
-    invalidatePublicCaches([CACHE_TAGS.courses], ["/courses"]);
+    invalidatePublicCaches([CACHE_TAGS.courses], ["/", "/courses"]);
     revalidatePath("/admin/courses");
     return { ok: true, message: "Course updated." };
   } catch (err) {
@@ -182,7 +196,7 @@ export async function deleteCourseAction(id: number): Promise<ActionResult> {
     if (!courseId) return { ok: false, message: "Invalid course ID." };
 
     await execute("DELETE FROM courses WHERE id = ?", [courseId]);
-    invalidatePublicCaches([CACHE_TAGS.courses], ["/courses"]);
+    invalidatePublicCaches([CACHE_TAGS.courses], ["/", "/courses"]);
     revalidatePath("/admin/courses");
     return { ok: true, message: "Course deleted." };
   } catch (err) {
@@ -276,6 +290,9 @@ export async function saveStudyAreaAction(input: {
   slug: string;
   description: string;
   iconName: string;
+  imageUrl?: string | null;
+  imageAlt?: string | null;
+  imagePublicId?: string | null;
   displayOrder: number;
   isActive: boolean;
 }): Promise<ActionResult> {
@@ -285,6 +302,9 @@ export async function saveStudyAreaAction(input: {
     const slug = slugify(input.slug || label);
     const description = input.description.trim();
     const iconName = input.iconName.trim() || "Compass";
+    const imageUrl = (input.imageUrl ?? "").trim() || null;
+    const imageAlt = (input.imageAlt ?? "").trim() || null;
+    const imagePublicId = (input.imagePublicId ?? "").trim() || null;
     const displayOrder = parseNonNegativeInt(input.displayOrder, 1);
     const isActive = input.isActive ? 1 : 0;
 
@@ -302,14 +322,19 @@ export async function saveStudyAreaAction(input: {
         return { ok: false, message: `Slug "${slug}" already exists.` };
       }
       await execute(
-        `UPDATE study_areas SET slug = ?, label = ?, description = ?, icon_name = ?, display_order = ?, is_active = ? WHERE id = ?`,
-        [slug, label, description, iconName, displayOrder, isActive, input.id],
+        `UPDATE study_areas
+         SET slug = ?, label = ?, description = ?, icon_name = ?,
+             image_url = ?, image_alt = ?, image_public_id = ?,
+             display_order = ?, is_active = ?
+         WHERE id = ?`,
+        [slug, label, description, iconName, imageUrl, imageAlt, imagePublicId, displayOrder, isActive, input.id],
       );
     } else {
       if (dup.length > 0) return { ok: false, message: `Slug "${slug}" already exists.` };
       await execute(
-        `INSERT INTO study_areas (slug, label, description, icon_name, display_order, is_active) VALUES (?, ?, ?, ?, ?, ?)`,
-        [slug, label, description, iconName, displayOrder, isActive],
+        `INSERT INTO study_areas (slug, label, description, icon_name, image_url, image_alt, image_public_id, display_order, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [slug, label, description, iconName, imageUrl, imageAlt, imagePublicId, displayOrder, isActive],
       );
     }
 

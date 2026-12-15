@@ -125,8 +125,6 @@ export function PartnersAboutSection({
   const eyebrow = section?.eyebrow ?? "About CANBROAD";
   const viewAllLabel = section?.ctaSecondaryLabel ?? "View All";
   const viewAllHref = section?.ctaSecondaryHref ?? "/universities";
-  const fallbackImage = section?.imageUrl ?? "";
-  const fallbackAlt = section?.imageAlt ?? "University campus";
 
   const destinationBySlug = new Map(destinations.map((d) => [d.slug, d]));
   const hasUniversities = universities.length > 0;
@@ -175,8 +173,8 @@ export function PartnersAboutSection({
                 return (
                   <SplitCard
                     key={uni.slug ?? uni.name}
-                    imageSrc={dest?.image.src ?? fallbackImage}
-                    imageAlt={dest ? `${dest.name} – ${dest.image.alt}` : fallbackAlt}
+                    imageSrc={dest?.image.src ?? ""}
+                    imageAlt={dest ? `${dest.name} – ${dest.image.alt}` : uni.name}
                     overlayTitle={uni.name}
                     logo={uni.logo ? { src: uni.logo.src, alt: uni.logo.alt } : undefined}
                     initials={initialsOf(uni.name)}

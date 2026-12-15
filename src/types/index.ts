@@ -146,6 +146,9 @@ export interface StudyArea {
   label: string;
   description: string;
   iconName?: string;
+  imageUrl?: string | null;
+  imageAlt?: string | null;
+  imagePublicId?: string | null;
   displayOrder?: number;
   isActive?: boolean;
 }
@@ -187,6 +190,9 @@ export interface CourseItem {
   intakeMonths: string | null;
   tuitionNote: string | null;
   description: string | null;
+  imageUrl?: string | null;
+  imageAlt?: string | null;
+  imagePublicId?: string | null;
   isFeatured: boolean;
   isActive: boolean;
   displayOrder: number;

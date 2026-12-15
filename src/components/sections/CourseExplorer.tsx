@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowRight, BookOpen, Calendar, Clock, Filter, GraduationCap, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getOptimizedImageSrc } from "@/lib/cloudinary-url";
+import { getOptimizedImageSrc, isCloudinaryUrl } from "@/lib/cloudinary-url";
 import { ButtonLink } from "@/components/ui/Button";
 import { CardGrid } from "@/components/ui/CardGrid";
 import type { CourseItem, Destination, IntakeInfo, StudyArea, StudyLevel } from "@/types";
@@ -231,6 +231,18 @@ export function CourseExplorer({
                   className="flex flex-col justify-between rounded-2xl border border-line bg-white p-6 shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-lift"
                 >
                   <div>
+                    {course.imageUrl && (
+                      <div className="relative mb-4 h-36 w-full overflow-hidden rounded-xl bg-soft">
+                        <Image
+                          src={getOptimizedImageSrc(course.imageUrl, "card")}
+                          alt={course.imageAlt || course.title}
+                          fill
+                          unoptimized={isCloudinaryUrl(course.imageUrl)}
+                          sizes="(min-width: 1024px) 28vw, (min-width: 640px) 45vw, 92vw"
+                          className="object-cover"
+                        />
+                      </div>
+                    )}
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-full bg-surface px-3 py-1 text-xs font-medium text-navy">
                         {course.studyLevelName}

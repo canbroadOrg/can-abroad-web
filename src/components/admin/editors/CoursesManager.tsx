@@ -31,7 +31,9 @@ import {
   toggleCourseFieldAction,
 } from "@/app/admin/actions/courses";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import { MediaPicker } from "@/components/admin/MediaPicker";
 import { StatusBanner, type AdminBannerMessage } from "@/components/admin/StatusBanner";
+import type { MediaAssetItem } from "@/lib/media-library";
 
 interface CoursesManagerProps {
   initialCourses: CourseItem[];
@@ -39,6 +41,7 @@ interface CoursesManagerProps {
   initialAreas: StudyArea[];
   destinations: Destination[];
   universities: PartnerUniversity[];
+  mediaAssets: MediaAssetItem[];
 }
 
 export function CoursesManager({
@@ -47,6 +50,7 @@ export function CoursesManager({
   initialAreas,
   destinations,
   universities,
+  mediaAssets,
 }: CoursesManagerProps) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -78,6 +82,9 @@ export function CoursesManager({
     intakeMonths: "",
     tuitionNote: "",
     description: "",
+    imageUrl: "",
+    imageAlt: "",
+    imagePublicId: null as string | null,
     isFeatured: false,
     isActive: true,
     displayOrder: initialCourses.length + 1,
@@ -99,6 +106,9 @@ export function CoursesManager({
     slug: "",
     description: "",
     iconName: "Compass",
+    imageUrl: "",
+    imageAlt: "",
+    imagePublicId: null as string | null,
     displayOrder: initialAreas.length + 1,
     isActive: true,
   });
@@ -135,6 +145,9 @@ export function CoursesManager({
       intakeMonths: "",
       tuitionNote: "",
       description: "",
+      imageUrl: "",
+      imageAlt: "",
+      imagePublicId: null,
       isFeatured: false,
       isActive: true,
       displayOrder: initialCourses.length + 1,
@@ -155,6 +168,9 @@ export function CoursesManager({
       intakeMonths: c.intakeMonths ?? "",
       tuitionNote: c.tuitionNote ?? "",
       description: c.description ?? "",
+      imageUrl: c.imageUrl ?? "",
+      imageAlt: c.imageAlt ?? "",
+      imagePublicId: c.imagePublicId ?? null,
       isFeatured: c.isFeatured,
       isActive: c.isActive,
       displayOrder: c.displayOrder,
@@ -471,6 +487,9 @@ export function CoursesManager({
                   slug: "",
                   description: "",
                   iconName: "Compass",
+                  imageUrl: "",
+                  imageAlt: "",
+                  imagePublicId: null,
                   displayOrder: initialAreas.length + 1,
                   isActive: true,
                 });
@@ -512,6 +531,9 @@ export function CoursesManager({
                             slug: a.slug,
                             description: a.description,
                             iconName: a.iconName ?? "Compass",
+                            imageUrl: a.imageUrl ?? "",
+                            imageAlt: a.imageAlt ?? "",
+                            imagePublicId: a.imagePublicId ?? null,
                             displayOrder: a.displayOrder ?? 1,
                             isActive: a.isActive ?? true,
                           });
@@ -744,6 +766,23 @@ export function CoursesManager({
                 />
               </div>
 
+              <MediaPicker
+                key={courseForm.id ?? "course-new"}
+                label="Course Card Image (Optional)"
+                category="general"
+                value={courseForm.imageUrl}
+                altValue={courseForm.imageAlt}
+                publicIdValue={courseForm.imagePublicId}
+                assets={mediaAssets}
+                idPrefix="course-modal"
+                onChangeUrl={(url) => setCourseForm((p) => ({ ...p, imageUrl: url }))}
+                onChangeAlt={(alt) => setCourseForm((p) => ({ ...p, imageAlt: alt }))}
+                onChangePublicId={(pid) => setCourseForm((p) => ({ ...p, imagePublicId: pid }))}
+                onChangeMedia={({ url, publicId }) =>
+                  setCourseForm((p) => ({ ...p, imageUrl: url, imagePublicId: publicId }))
+                }
+              />
+
               <div className="grid gap-4 sm:grid-cols-2 items-center">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-navy-deep">
@@ -907,10 +946,19 @@ export function CoursesManager({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-navy-ink/50 p-4"
         >
-          <div className="w-full max-w-md rounded-2xl border border-line bg-white p-6 shadow-2xl">
-            <h2 className="!text-lg !font-semibold text-navy-deep mb-4">
-              {areaForm.id ? "Edit Study Area" : "Add Study Area"}
-            </h2>
+          <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-line px-6 py-4">
+              <h2 className="!text-lg !font-semibold text-navy-deep">
+                {areaForm.id ? "Edit Study Area" : "Add Study Area"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setAreaModalOpen(false)}
+                className="rounded-lg p-1.5 text-muted hover:bg-surface"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -923,7 +971,7 @@ export function CoursesManager({
                   }
                 });
               }}
-              className="space-y-3"
+              className="space-y-3 overflow-y-auto p-6"
             >
               <div>
                 <label className="mb-1 block text-xs font-medium">Label *</label>
@@ -978,6 +1026,47 @@ export function CoursesManager({
                   onChange={(e) => setAreaForm((p) => ({ ...p, description: e.target.value }))}
                   className="w-full rounded-xl border border-line px-3 py-2 text-sm"
                 />
+              </div>
+
+              <MediaPicker
+                key={areaForm.id ?? "area-new"}
+                label="Study Area Card Image (Optional)"
+                category="general"
+                value={areaForm.imageUrl}
+                altValue={areaForm.imageAlt}
+                publicIdValue={areaForm.imagePublicId}
+                assets={mediaAssets}
+                idPrefix="study-area-modal"
+                onChangeUrl={(url) => setAreaForm((p) => ({ ...p, imageUrl: url }))}
+                onChangeAlt={(alt) => setAreaForm((p) => ({ ...p, imageAlt: alt }))}
+                onChangePublicId={(pid) => setAreaForm((p) => ({ ...p, imagePublicId: pid }))}
+                onChangeMedia={({ url, publicId }) =>
+                  setAreaForm((p) => ({ ...p, imageUrl: url, imagePublicId: publicId }))
+                }
+              />
+
+              <div className="grid grid-cols-2 gap-3 items-center pt-1">
+                <div>
+                  <label className="mb-1 block text-xs font-medium">Display Order</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={areaForm.displayOrder}
+                    onChange={(e) =>
+                      setAreaForm((p) => ({ ...p, displayOrder: Number(e.target.value) || 0 }))
+                    }
+                    className="w-full rounded-xl border border-line px-3 py-2 text-sm"
+                  />
+                </div>
+                <label className="flex items-center gap-2 pt-4 text-sm text-navy-deep">
+                  <input
+                    type="checkbox"
+                    checked={areaForm.isActive}
+                    onChange={(e) => setAreaForm((p) => ({ ...p, isActive: e.target.checked }))}
+                    className="h-4 w-4 rounded border-line"
+                  />
+                  <span>Active on public site</span>
+                </label>
               </div>
               <div className="flex justify-end gap-2 pt-3">
                 <button
