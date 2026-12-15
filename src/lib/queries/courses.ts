@@ -22,6 +22,9 @@ interface StudyAreaRow extends RowDataPacket {
   label: string;
   description: string;
   icon_name: string;
+  image_url: string | null;
+  image_alt: string | null;
+  image_public_id: string | null;
   display_order: number;
   is_active: number;
 }
@@ -47,6 +50,9 @@ interface CourseRow extends RowDataPacket {
   intake_months: string | null;
   tuition_note: string | null;
   description: string | null;
+  image_url: string | null;
+  image_alt: string | null;
+  image_public_id: string | null;
   is_featured: number;
   is_active: number;
   display_order: number;
@@ -71,6 +77,9 @@ function mapArea(row: StudyAreaRow): StudyArea {
     label: row.label,
     description: row.description,
     iconName: row.icon_name,
+    imageUrl: row.image_url,
+    imageAlt: row.image_alt,
+    imagePublicId: row.image_public_id,
     displayOrder: Number(row.display_order),
     isActive: Boolean(row.is_active),
   };
@@ -102,6 +111,9 @@ function mapCourse(row: CourseRow): CourseItem {
     intakeMonths: row.intake_months,
     tuitionNote: row.tuition_note,
     description: row.description,
+    imageUrl: row.image_url,
+    imageAlt: row.image_alt,
+    imagePublicId: row.image_public_id,
     isFeatured: Boolean(row.is_featured),
     isActive: Boolean(row.is_active),
     displayOrder: Number(row.display_order),
@@ -128,7 +140,7 @@ async function fetchActiveStudyAreasCached(): Promise<StudyArea[]> {
   cacheTag(CACHE_TAGS.courses);
 
   const rows = await query<StudyAreaRow[]>(
-    `SELECT id, slug, label, description, icon_name, display_order, is_active
+    `SELECT id, slug, label, description, icon_name, image_url, image_alt, image_public_id, display_order, is_active
      FROM study_areas
      WHERE is_active = 1
      ORDER BY display_order ASC, id ASC`,
@@ -149,6 +161,7 @@ async function fetchActiveCoursesCached(): Promise<CourseItem[]> {
             c.university_id, u.name AS university_name,
             u.logo_url AS university_logo_url, u.logo_alt AS university_logo_alt,
             c.duration, c.intake_months, c.tuition_note, c.description,
+            c.image_url, c.image_alt, c.image_public_id,
             c.is_featured, c.is_active, c.display_order
      FROM courses c
      INNER JOIN destinations d ON d.id = c.destination_id
@@ -211,7 +224,7 @@ export async function getAllStudyLevelsForAdmin(): Promise<StudyLevel[]> {
 
 export async function getAllStudyAreasForAdmin(): Promise<StudyArea[]> {
   const rows = await query<StudyAreaRow[]>(
-    `SELECT id, slug, label, description, icon_name, display_order, is_active
+    `SELECT id, slug, label, description, icon_name, image_url, image_alt, image_public_id, display_order, is_active
      FROM study_areas
      ORDER BY display_order ASC, id ASC`,
   );
@@ -226,6 +239,7 @@ export async function getAllCoursesForAdmin(): Promise<CourseItem[]> {
             c.study_area_id, sa.slug AS study_area_slug, sa.label AS study_area_label,
             c.university_id, u.name AS university_name,
             c.duration, c.intake_months, c.tuition_note, c.description,
+            c.image_url, c.image_alt, c.image_public_id,
             c.is_featured, c.is_active, c.display_order
      FROM courses c
      INNER JOIN destinations d ON d.id = c.destination_id
@@ -245,6 +259,7 @@ export async function getCourseByIdForAdmin(id: number): Promise<CourseItem | nu
             c.study_area_id, sa.slug AS study_area_slug, sa.label AS study_area_label,
             c.university_id, u.name AS university_name,
             c.duration, c.intake_months, c.tuition_note, c.description,
+            c.image_url, c.image_alt, c.image_public_id,
             c.is_featured, c.is_active, c.display_order
      FROM courses c
      INNER JOIN destinations d ON d.id = c.destination_id

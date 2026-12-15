@@ -8,6 +8,7 @@ import {
 } from "@/lib/queries/courses";
 import { getAllDestinationsForAdmin } from "@/lib/queries/destinations";
 import { getAllPartnerUniversitiesForAdmin } from "@/lib/queries/universities";
+import { listCombinedMediaAssets } from "@/lib/media-library";
 import { AdminDatabaseUnavailable } from "@/components/admin/AdminDatabaseUnavailable";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminListSkeleton } from "@/components/admin/AdminSkeletons";
@@ -22,6 +23,7 @@ async function CoursesContent() {
       getAllStudyAreasForAdmin(),
       getAllDestinationsForAdmin(),
       getAllPartnerUniversitiesForAdmin(),
+      listCombinedMediaAssets(),
     ]);
   }, "courses");
 
@@ -29,7 +31,7 @@ async function CoursesContent() {
     return <AdminDatabaseUnavailable />;
   }
 
-  const [courses, levels, areas, destinations, universities] = res.data;
+  const [courses, levels, areas, destinations, universities, mediaAssets] = res.data;
 
   return (
     <CoursesManager
@@ -38,6 +40,7 @@ async function CoursesContent() {
       initialAreas={areas}
       destinations={destinations}
       universities={universities}
+      mediaAssets={mediaAssets}
     />
   );
 }
