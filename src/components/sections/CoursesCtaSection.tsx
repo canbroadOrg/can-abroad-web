@@ -133,22 +133,27 @@ export function CoursesCtaSection({
   settings,
 }: CoursesCtaSectionProps) {
   const extra = section?.extraJson ?? {};
-  const showCourses = courses.length > 0;
+  const hasCourses = courses.length > 0;
+  const hasStudyAreas = studyAreas.length > 0;
 
   const eyebrow = section?.eyebrow ?? "Academic Disciplines";
-  const cmsBefore = section?.headingBefore ?? "Explore";
-  const cmsHighlight = section?.headingHighlight ?? "Study Areas";
-  const headingBefore = showCourses
-    ? typeof extra.coursesHeadingBefore === "string"
+  const areaHeadingBefore = section?.headingBefore ?? "Explore";
+  const areaHeadingHighlight = section?.headingHighlight ?? "Study Areas";
+  const areaSubtitle = section?.subtitle ?? undefined;
+
+  const coursesHeadingBefore =
+    typeof extra.coursesHeadingBefore === "string" && extra.coursesHeadingBefore.trim()
       ? extra.coursesHeadingBefore
-      : "Hot"
-    : cmsBefore;
-  const headingHighlight = showCourses
-    ? typeof extra.coursesHeadingHighlight === "string"
+      : "Hot";
+  const coursesHeadingHighlight =
+    typeof extra.coursesHeadingHighlight === "string" && extra.coursesHeadingHighlight.trim()
       ? extra.coursesHeadingHighlight
-      : "Courses"
-    : cmsHighlight;
-  const subtitle = showCourses ? undefined : section?.subtitle ?? undefined;
+      : "Courses";
+  const coursesSubtitle =
+    typeof extra.coursesSubtitle === "string" && extra.coursesSubtitle.trim()
+      ? extra.coursesSubtitle
+      : undefined;
+
   const ctaLabel = section?.ctaPrimaryLabel ?? "View All";
   const ctaHref = section?.ctaPrimaryHref ?? "/courses";
   const bannerTitle = section?.headingFull ?? "Not Sure\nWhich Course to Take?";
@@ -159,84 +164,117 @@ export function CoursesCtaSection({
   const bannerCallLabel =
     typeof extra.bannerCallLabel === "string" ? extra.bannerCallLabel : "Take a Free Call";
 
-  const destBySlug = new Map(destinations.map((d) => [d.slug, d]));
-  const campusFallback = section?.imageUrl ?? "";
   const hasVideo = Boolean(settings?.tourVideoYoutubeId);
 
   return (
     <section className="section-pad overflow-x-clip bg-[linear-gradient(180deg,#303a96_0%,#2a3489_100%)] text-white">
       <div className="container">
-        <Reveal>
-          <SectionHeading
-            tone="light"
-            eyebrow={eyebrow}
-            before={headingBefore}
-            highlight={headingHighlight}
-            description={subtitle}
+        {!hasCourses && !hasStudyAreas ? (
+          <EmptyStateNotice
+            title="No Courses or Study Areas Listed"
+            description="Courses and academic disciplines will appear here once published in the CMS."
           />
-        </Reveal>
+        ) : (
+          <div className="space-y-16 md:space-y-24">
+            {hasStudyAreas && (
+              <div>
+                <Reveal>
+                  <SectionHeading
+                    tone="light"
+                    eyebrow={eyebrow}
+                    before={areaHeadingBefore}
+                    highlight={areaHeadingHighlight}
+                    description={areaSubtitle}
+                  />
+                </Reveal>
 
-        <Reveal delay={100} className="mt-10 md:mt-14">
-          {!showCourses && studyAreas.length === 0 ? (
-            <EmptyStateNotice
-              title="No Courses or Study Areas Listed"
-              description="Courses and academic disciplines will appear here once published in the CMS."
-            />
-          ) : (
-            <SnapCarousel
-              label={showCourses ? "Hot courses" : "Study areas"}
-              itemClassName={slideClass}
-              controls="center"
-              surface="dark"
-              viewAll={
-                <ButtonLink href={ctaHref} variant="accent" size="md">
-                  {ctaLabel}
-                </ButtonLink>
-              }
-            >
-              {showCourses
-                ? courses.slice(0, MAX_HOME_COURSES).map((course) => {
-                    const dest = destBySlug.get(course.destinationSlug);
-                    const logo = course.universityLogo;
-                    return (
-                      <HotCard
-                        key={course.id}
-                        imageSrc={dest?.image.src ?? campusFallback}
-                        imageAlt={dest ? `${dest.name} – ${dest.image.alt}` : "University campus"}
-                        badge={
-                          logo
-                            ? { kind: "logo", src: logo.src, alt: logo.alt }
-                            : {
-                                kind: "icon",
-                                icon: <GraduationCap className="h-7 w-7" aria-hidden="true" />,
-                              }
-                        }
-                        title={course.title}
-                        subtitle={[course.universityName, course.destinationName]
-                          .filter(Boolean)
-                          .join(" · ")}
-                        href={`/courses?area=${course.studyAreaSlug}`}
-                      />
-                    );
-                  })
-                : studyAreas.map((area) => {
-                    const Icon =
-                      areaIcons[(area.iconName ?? area.slug) as keyof typeof areaIcons] ?? Compass;
-                    return (
-                      <HotCard
-                        key={area.slug}
-                        imageSrc={campusFallback}
-                        imageAlt=""
-                        badge={{ kind: "icon", icon: <Icon className="h-7 w-7" aria-hidden="true" /> }}
-                        title={area.label}
-                        subtitle={area.description}
-                        href={`/courses?area=${area.slug}`}
-                      />
-                    );
-                  })}
-            </SnapCarousel>
-          )}
-        </Reveal>
+                <Reveal delay={100} className="mt-10 md:mt-14">
+                  <SnapCarousel
+                    label="Study areas"
+                    itemClassName={slideClass}
+                    controls="center"
+                    surface="dark"
+                    viewAll={
+                      !hasCourses ? (
+                        <ButtonLink href={ctaHref} variant="accent" size="md">
+                          {ctaLabel}
+                        </ButtonLink>
+                      ) : undefined
+                    }
+                  >
+                    {studyAreas.map((area) => {
+                      const Icon =
+                        areaIcons[(area.iconName ?? area.slug) as keyof typeof areaIcons] ?? Compass;
+                      return (
+                        <HotCard
+                          key={area.slug}
+                          imageSrc={area.imageUrl ?? ""}
+                          imageAlt={area.imageUrl ? area.imageAlt || area.label : ""}
+                          badge={{ kind: "icon", icon: <Icon className="h-7 w-7" aria-hidden="true" /> }}
+                          title={area.label}
+                          subtitle={area.description}
+                          href={`/courses?area=${area.slug}`}
+                        />
+                      );
+                    })}
+                  </SnapCarousel>
+                </Reveal>
+              </div>
+            )}
+
+            {hasCourses && (
+              <div>
+                <Reveal>
+                  <SectionHeading
+                    tone="light"
+                    eyebrow="Featured Programmes"
+                    before={coursesHeadingBefore}
+                    highlight={coursesHeadingHighlight}
+                    description={coursesSubtitle}
+                  />
+                </Reveal>
+
+                <Reveal delay={100} className="mt-10 md:mt-14">
+                  <SnapCarousel
+                    label="Hot courses"
+                    itemClassName={slideClass}
+                    controls="center"
+                    surface="dark"
+                    viewAll={
+                      <ButtonLink href={ctaHref} variant="accent" size="md">
+                        {ctaLabel}
+                      </ButtonLink>
+                    }
+                  >
+                    {courses.slice(0, MAX_HOME_COURSES).map((course) => {
+                      const logo = course.universityLogo;
+                      return (
+                        <HotCard
+                          key={course.id}
+                          imageSrc={course.imageUrl ?? ""}
+                          imageAlt={course.imageUrl ? course.imageAlt || course.title : ""}
+                          badge={
+                            logo
+                              ? { kind: "logo", src: logo.src, alt: logo.alt }
+                              : {
+                                  kind: "icon",
+                                  icon: <GraduationCap className="h-7 w-7" aria-hidden="true" />,
+                                }
+                          }
+                          title={course.title}
+                          subtitle={[course.universityName, course.destinationName]
+                            .filter(Boolean)
+                            .join(" · ")}
+                          href={`/courses?area=${course.studyAreaSlug}`}
+                        />
+                      );
+                    })}
+                  </SnapCarousel>
+                </Reveal>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Rounded "Not sure which course?" panel: copy left, video right */}
         <Reveal delay={120} className="mt-14 md:mt-24">

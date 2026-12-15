@@ -126,6 +126,9 @@ const SECTION_LABELS: Record<string, SectionFieldLabels> = {
     imageUrl: "Counselling Banner Image",
     extraLabels: {
       bannerCallLabel: "Banner Phone Button Label",
+      coursesHeadingBefore: "Hot Courses Heading Prefix",
+      coursesHeadingHighlight: "Hot Courses Heading Highlight",
+      coursesSubtitle: "Hot Courses Subtitle",
     },
   },
   "home.blog_events": {
@@ -242,6 +245,14 @@ function buildFormState(sec: PageSectionRecord): FormState {
     if (k === "paragraphs") continue;
     if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
       extraScalars[k] = String(v);
+    }
+  }
+  const definedExtraLabels = SECTION_LABELS[`${sec.pageKey}.${sec.sectionKey}`]?.extraLabels;
+  if (definedExtraLabels) {
+    for (const k of Object.keys(definedExtraLabels)) {
+      if (!(k in extraScalars)) {
+        extraScalars[k] = "";
+      }
     }
   }
   return {
